@@ -36,7 +36,8 @@ checklist cho bước chưa có đặc tả.
 - **Không vượt cổng duyệt.** Hết mỗi bước phải dừng, trình kết quả và chờ người dùng duyệt rõ ràng.
 - **Chỉ ghi vào thư mục tài liệu thiết kế.** Không viết hay sửa mã nguồn ứng dụng.
 - **Không tự suy diễn ngầm.** Điều chưa được người dùng xác nhận mà phải ghi tạm vào tài liệu thì
-  gắn nhãn `[Giả định]` và đưa vào câu hỏi ở các lượt sau.
+  gắn nhãn `[Giả định]` và đưa vào câu hỏi ở các lượt sau. Người dùng giao quyền ("bạn đề xuất đi")
+  thì chốt theo đề xuất, gắn `(Claude đề xuất)` và liệt kê lại ở cổng duyệt.
 - **Giữ phạm vi bước hiện tại.** Vấn đề thuộc bước sau thì ghi vào Câu hỏi treo, không bàn sâu.
 
 ## Thêm một bước mới vào skill (dành cho người bảo trì skill)

@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
+
+Dùng:   python render_check.py [thư mục tài liệu] [--out FILE] [--serve PORT]
+        (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/index.html)
+
+Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi kết quả vào
+window.__renderResults, mỗi khối một mục:
+  {source, kind, ok, error, missing: [...], overlaps: [...]}
+  - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
+  - overlaps: nhãn mũi tên C4 chồng lên nhau hoặc đè lên một hộp.
+<body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu.
+
+Trang cần mạng để tải Mermaid. Trình duyệt tích hợp của Claude chặn mạng với trang file://,
+nên dùng --serve PORT để phục vụ qua http://127.0.0.1:PORT/ (chạy nền, dừng khi xong).
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_step1 as chk  # noqa: E402
+
+MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+ER_REL_LABEL_RE = re.compile(r':\s*"([^"]*)"\s*$')
+
+
+def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
+    """(nhãn phần tử/thực thể, nhãn quan hệ) mà hình render phải có."""
+    shapes, rels = [], []
+    for line in lines:
+        s = line.strip()
+        if kind == "C4Context":
+            m = chk.C4_CALL_RE.match(s)
+            if not m:
+                continue
+            func, args = m.group(1), chk.split_args(m.group(2))
+            if func in chk.REL:
+                args = args[1:] if func == "RelIndex" else args
+                if len(args) >= 3:
+                    rels.append(chk.unquote(args[2]))
+            elif func in chk.PERSON | chk.INTERNAL_SYSTEM | chk.EXTERNAL_SYSTEM | chk.BOUNDARY:
+                if len(args) >= 2:
+                    shapes.append(chk.unquote(args[1]))
+        elif kind == "erDiagram":
+            m = chk.ER_REL_RE.match(s)
+            if m:
+                shapes += [m.group("a"), m.group("b")]
+                lab = ER_REL_LABEL_RE.search(s)
+                if lab:
+                    rels.append(lab.group(1))
+    return sorted(set(shapes)), rels
+
+
+def collect(directory: Path) -> list[dict]:
+    blocks = []
+    for path in sorted(directory.rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for block in chk.mermaid_blocks(text):
+            if not block.lines:
+                continue
+            code = "\n".join(line for _, line in block.lines)
+            shapes, rels = expected_labels(block.kind, [line for _, line in block.lines])
+            blocks.append({
+                "source": f"{path.relative_to(directory).as_posix()}:{block.lines[0][0]}",
+                "kind": block.kind, "code": code, "shapes": shapes, "rels": rels,
+            })
+    return blocks
+
+
+PAGE = r"""<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Render check — __TITLE__</title>
+<style>
+ body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #222; }
+ section { border: 1px solid #ccc; margin: 14px 0; padding: 8px; }
+ h2 { font-size: 14px; margin: 0 0 6px; }
+ .ok h2::before { content: "OK  "; color: #080; }
+ .warn h2::before { content: "CHỒNG/THIẾU  "; color: #b60; }
+ .err h2::before { content: "LỖI  "; color: #c00; }
+ ul.problems { color: #b60; margin: 4px 0 8px; }
+ pre.error { color: #c00; white-space: pre-wrap; }
+ #summary { font-weight: 600; }
+</style></head>
+<body data-done="0">
+<h1>Render check — __TITLE__</h1>
+<div id="summary">Đang render…</div>
+<div id="out"></div>
+<script type="module">
+import mermaid from "__URL__";
+const blocks = __DATA__;
+mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+const squash = s => String(s).replace(/\s+/g, "");
+const area = r => Math.max(0, r.width) * Math.max(0, r.height);
+const inter = (a, b) => {
+  const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return w > 0 && h > 0 ? w * h : 0;
+};
+function audit(b, svg) {
+  const texts = [...svg.querySelectorAll("text")].filter(t => t.textContent.trim());
+  // erDiagram vẽ chữ bằng HTML trong foreignObject, nên lấy textContent của cả SVG.
+  const all = squash(svg.textContent);
+  const missing = [...b.shapes, ...b.rels].filter(l => l && !all.includes(squash(l)));
+  const overlaps = [];
+  if (b.kind !== "C4Context") return { missing, overlaps };
+  const relSet = new Set(b.rels.map(squash));
+  const relTexts = texts.filter(t => relSet.has(squash(t.textContent)));
+  const boxes = [...svg.querySelectorAll("rect")].filter(r => {
+    const dash = r.getAttribute("stroke-dasharray") || r.style.strokeDasharray;
+    const box = r.getBoundingClientRect();
+    return !dash && box.width > 40 && box.height > 30;
+  });
+  const boxName = rect => {
+    const rb = rect.getBoundingClientRect();
+    const inside = texts.filter(t => !relTexts.includes(t)).find(t => {
+      const tb = t.getBoundingClientRect();
+      const cx = tb.left + tb.width / 2, cy = tb.top + tb.height / 2;
+      return cx > rb.left && cx < rb.right && cy > rb.top && cy < rb.bottom;
+    });
+    return inside ? inside.textContent.trim() : "một hộp";
+  };
+  const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p });
+  for (let i = 0; i < relTexts.length; i++) {
+    const a = relTexts[i].getBoundingClientRect();
+    for (let j = i + 1; j < relTexts.length; j++) {
+      // Hai nhãn chạm nhau (cách dưới ~3px) đã đọc thành một dòng liền, nên tính là chồng.
+      if (inter(pad(a, 2), pad(relTexts[j].getBoundingClientRect(), 2)) > 0)
+        overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" chồng nhãn "${relTexts[j].textContent.trim()}"`);
+    }
+    const hitBoxes = new Set();
+    for (const r of boxes) {
+      if (inter(a, r.getBoundingClientRect()) > 0.15 * area(a)) {
+        hitBoxes.add(boxName(r));
+        overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" đè lên hộp "${boxName(r)}"`);
+      }
+    }
+    // Chữ khác (tiêu đề khung, chữ trong hộp) bị nhãn đè lên.
+    for (const t of texts) {
+      if (relTexts.includes(t) || hitBoxes.has(t.textContent.trim())) continue;
+      if (inter(pad(a, 1), t.getBoundingClientRect()) > 0)
+        overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" đè lên chữ "${t.textContent.trim()}"`);
+    }
+  }
+  // Mũi tên đi xuyên qua một hộp không phải hai đầu của nó.
+  for (const el of svg.querySelectorAll("line[marker-end], path[marker-end]")) {
+    if (typeof el.getTotalLength !== "function") continue;
+    const len = el.getTotalLength(), ctm = el.getScreenCTM();
+    if (!len || !ctm) continue;
+    const crossed = new Set();
+    for (let k = 1; k < 20; k++) {
+      const t = len * (0.12 + 0.76 * k / 20);
+      const p = el.getPointAtLength(t);
+      const sp = new DOMPoint(p.x, p.y).matrixTransform(ctm);
+      for (const r of boxes) {
+        const rb = pad(r.getBoundingClientRect(), -4);
+        if (sp.x > rb.left && sp.x < rb.right && sp.y > rb.top && sp.y < rb.bottom) crossed.add(boxName(r));
+      }
+    }
+    for (const name of crossed) overlaps.push(`một mũi tên đi xuyên qua hộp "${name}"`);
+  }
+  return { missing, overlaps };
+}
+const results = [];
+const out = document.getElementById("out");
+for (let i = 0; i < blocks.length; i++) {
+  const b = blocks[i];
+  const sec = document.createElement("section");
+  sec.innerHTML = `<h2></h2>`;
+  sec.querySelector("h2").textContent = `${b.source} (${b.kind})`;
+  out.appendChild(sec);
+  try {
+    await mermaid.parse(b.code);
+    const { svg } = await mermaid.render("d" + i, b.code);
+    const holder = document.createElement("div");
+    holder.innerHTML = svg;
+    sec.appendChild(holder);
+    const { missing, overlaps } = audit(b, holder.querySelector("svg"));
+    const problems = [...missing.map(m => `không thấy trên hình: "${m}"`), ...overlaps];
+    if (problems.length) {
+      const ul = document.createElement("ul");
+      ul.className = "problems";
+      for (const p of problems) { const li = document.createElement("li"); li.textContent = p; ul.appendChild(li); }
+      sec.insertBefore(ul, holder);
+    }
+    sec.className = problems.length ? "warn" : "ok";
+    results.push({ source: b.source, kind: b.kind, ok: true, missing, overlaps });
+  } catch (e) {
+    sec.className = "err";
+    const pre = document.createElement("pre");
+    pre.className = "error";
+    pre.textContent = String(e && e.message || e);
+    sec.appendChild(pre);
+    results.push({ source: b.source, kind: b.kind, ok: false, error: String(e && e.message || e), missing: [], overlaps: [] });
+  }
+}
+window.__renderResults = results;
+const err = results.filter(r => !r.ok).length;
+const warn = results.filter(r => r.ok && (r.missing.length || r.overlaps.length)).length;
+document.getElementById("summary").textContent =
+  `${results.length} sơ đồ: ${results.length - err - warn} OK, ${warn} có nhãn chồng/thiếu, ${err} lỗi cú pháp.`;
+document.body.dataset.done = "1";
+</script>
+</body></html>
+"""
+
+
+def build(directory: Path, out: Path) -> int:
+    blocks = collect(directory)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(blocks, ensure_ascii=False).replace("</", "<\\/")
+    page = (PAGE.replace("__TITLE__", directory.as_posix())
+            .replace("__URL__", MERMAID_URL).replace("__DATA__", data))
+    out.write_text(page, encoding="utf-8")
+    return len(blocks)
+
+
+def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except AttributeError:
+            pass
+    ap = argparse.ArgumentParser(description="Render các khối Mermaid của tài liệu thiết kế.")
+    ap.add_argument("directory", nargs="?", default="docs/design")
+    ap.add_argument("--out", type=Path,
+                    default=Path(tempfile.gettempdir()) / "software-design-render" / "index.html")
+    ap.add_argument("--serve", type=int, metavar="PORT",
+                    help="phục vụ thư mục chứa trang qua http://127.0.0.1:PORT/ (chặn tới khi dừng)")
+    args = ap.parse_args(argv[1:])
+    directory = Path(args.directory)
+    if not directory.is_dir():
+        print(f"Không thấy thư mục {directory}")
+        return 2
+    count = build(directory, args.out)
+    print(f"{count} khối Mermaid → {args.out}")
+    if args.serve:
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.out.parent))
+        with http.server.ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as httpd:
+            print(f"Mở http://127.0.0.1:{args.serve}/{args.out.name} — Ctrl+C để dừng", flush=True)
+            httpd.serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

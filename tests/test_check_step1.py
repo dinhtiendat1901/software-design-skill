@@ -19,6 +19,13 @@ import check_step1 as chk  # noqa: E402
 EXAMPLE = ROOT / "assets" / "examples" / "banking"
 
 
+def re_sub_out(row: str) -> str:
+    """Xóa trắng ô thứ 2 (Ngoài phạm vi) của một dòng bảng Phạm vi."""
+    cells = row.split("|")
+    cells[2] = "  "
+    return "|".join(cells)
+
+
 class CheckStep1Test(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
@@ -208,6 +215,72 @@ class CheckStep1Test(unittest.TestCase):
     def test_bad_oq_id(self) -> None:
         self.edit("open-questions.md", "| `OQ-02` |", "| Q2 |")
         self.assertFails(8, "không đúng dạng")
+
+    # -- scope table (criterion 1)
+    def test_scope_table_missing(self) -> None:
+        path = self.dir / "01-context.md"
+        text = path.read_text(encoding="utf-8")
+        start, end = text.index("### Phạm vi"), text.index("## 2.")
+        path.write_text(text[:start] + text[end:], encoding="utf-8")
+        self.assertFails(1, "thiếu bảng Phạm vi")
+
+    def test_scope_out_column_empty(self) -> None:
+        path = self.dir / "01-context.md"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = [re_sub_out(l) if l.startswith("| ") and "—" in l else l for l in lines]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.assertFails(1, "cột Ngoài phạm vi")
+
+    def test_scope_out_without_owner_warns(self) -> None:
+        self.edit("01-context.md", "Định danh và mở hồ sơ khách hàng — làm tay tại quầy giao dịch",
+                  "Định danh và mở hồ sơ khách hàng")
+        self.assertWarns(1, "chưa xác định")
+
+    # -- naming: ASCII English only
+    def test_vietnamese_entity_name(self) -> None:
+        self.edit("01-context.md", 'BENEFICIARY ||--o{ TRANSFER_ORDER', 'NGƯỜI_THỤ_HƯỞNG ||--o{ TRANSFER_ORDER')
+        self.assertFails(3, "ngoài ASCII")
+        rep = self.run_check()
+        # Không được kéo theo lỗi cú pháp giả.
+        self.assertFalse(any("cú pháp" in i.msg or "không hợp lệ" in i.msg for i in rep.issues[3]))
+
+    def test_vietnamese_glossary_term(self) -> None:
+        self.edit("glossary.md", "| `DAILY_LIMIT` |", "| `HẠN_MỨC_NGÀY` |")
+        self.assertFails(7, "ngoài ASCII")
+
+    # -- tags do not break name matching
+    def test_assumption_tag_in_person_label(self) -> None:
+        self.edit("01-context.md", 'Person(opsStaff, "Nhân viên Đối soát"', 'Person(opsStaff, "Nhân viên Đối soát [Giả định]"')
+        rep = self.run_check()
+        self.assertEqual([i for i in rep.issues[6] if i.level == "FAIL"], [])
+        self.assertWarns(9, "[Giả định]")
+
+    def test_claude_proposal_is_info(self) -> None:
+        self.edit("glossary.md", "Tổng số tiền tối đa", "(Claude đề xuất) Tổng số tiền tối đa")
+        rep, code = chk.run(self.dir)
+        self.assertEqual(code, 0)
+        self.assertEqual(rep.count("WARN"), 0)
+        self.assertEqual(rep.count("INFO"), 1)
+
+    # -- glossary size: only Domain Concept rows are capped
+    def test_domain_concept_cap(self) -> None:
+        rows = "".join(f"| `RULE_{i}` | Quy tắc {i} | Domain Concept | Quy tắc số {i}. | Không gọi là luật {i}. |\n"
+                       for i in range(7))
+        path = self.dir / "glossary.md"
+        path.write_text(path.read_text(encoding="utf-8") + rows, encoding="utf-8")
+        self.assertWarns(7, "Domain Concept")
+
+    def test_many_mandatory_rows_no_warn(self) -> None:
+        rep = self.run_check()
+        self.assertFalse(any("dòng" in i.msg and i.level == "WARN" for i in rep.issues[7]))
+
+    # -- gate flag
+    def test_gate_requires_waiting_status(self) -> None:
+        self.edit("README.md", "| Đã duyệt (2026-12-18) |", "| Đang làm |")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertTrue(any("Chờ duyệt" in i.msg for i in rep.issues[9] if i.level == "WARN"))
+        rep, _ = chk.run(self.dir, gate=False)
+        self.assertFalse(any("Chờ duyệt" in i.msg and "đang xin duyệt" in i.msg for i in rep.issues[9]))
 
     # -- other
     def test_assumption_warns(self) -> None:

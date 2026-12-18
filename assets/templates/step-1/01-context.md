@@ -14,6 +14,7 @@ C4Context
         System(sys, "{{Tên hệ thống}}", "{{Trách nhiệm cốt lõi, 1 câu}}")
     }
 
+    %% Không có hệ thống ngoài nào thì xóa cả khối Boundary(bx…) này.
     Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
         System_Ext(ext1, "{{Tên hệ thống ngoài}}", "{{Vai trò của nó, 1 câu}}")
     }
@@ -21,14 +22,18 @@ C4Context
     Rel(actor1, sys, "{{Động từ + thông tin trao đổi}}")
     Rel(sys, ext1, "{{Động từ + thông tin trao đổi}}")
 
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
+    %% Nhãn so le: Person thứ 1,3… -50, thứ 2,4… 10; System_Ext thứ 1,3… -40, thứ 2,4… 0
+    UpdateRelStyle(actor1, sys, $offsetY="-50")
+    UpdateRelStyle(sys, ext1, $offsetY="-40")
+    %% N = max(3, số Person, số System_Ext), tối đa 4
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### Phạm vi
 
 | Trong phạm vi (hệ thống tự động hóa / quản lý) | Ngoài phạm vi (ai / hệ thống nào làm thay) |
 | :--- | :--- |
-| {{Trách nhiệm}} | {{Trách nhiệm}} — {{bên làm thay}} |
+| {{Trách nhiệm}} | {{Trách nhiệm}} — {{ai / hệ thống nào làm thay, hoặc: chưa xác định}} |
 
 ## 2. Thực thể hạt nhân — `erDiagram` Chặng 1
 

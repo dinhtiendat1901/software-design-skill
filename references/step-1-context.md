@@ -9,7 +9,7 @@
 6. Quy chuẩn: `erDiagram` Chặng 1
 7. Câu hỏi treo ở Bước 1
 8. Rào chắn cứng
-9. Checklist 8 tiêu chí & script kiểm
+9. Checklist 8 tiêu chí, script kiểm & script render
 10. Ví dụ đầy đủ
 
 ---
@@ -44,8 +44,8 @@ Ba thành phần chính dùng chung một bộ từ vựng:
 
 ## 3. Trình tự chạy Bước 1
 
-**a. Thu đầu vào.** Đọc mô tả của người dùng và các tài liệu yêu cầu họ chỉ ra. Không phân tích
-mã nguồn ứng dụng ở bước này: hệ thống là hộp đen.
+**a. Thu đầu vào.** Mở đầu theo `foundations.md` mục 3.0. Đọc mô tả của người dùng và các tài
+liệu yêu cầu họ chỉ ra. Không phân tích mã nguồn ứng dụng ở bước này: hệ thống là hộp đen.
 
 **b. Ngưỡng dựng nháp.** Đủ để dựng nháp khi đã biết (1) hệ thống làm gì, trong một câu, và
 (2) ít nhất một tác nhân dùng nó.
@@ -75,51 +75,80 @@ nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng tr
 | Quan hệ | `Rel(from, to, "Động từ + thông tin trao đổi")` | Mọi mũi tên có nhãn bắt đầu bằng **động từ cụ thể + đối tượng thông tin** ("Đặt đơn hàng và tra cứu trạng thái vận đơn"). Chiều mũi tên là bên chủ động khởi phát. | Nhãn vô nghĩa: "Sử dụng", "Kết nối", "Tương tác", "API", "Dữ liệu". Chi tiết giao thức sớm: "POST /api/v2/checkout JSON", hay tham số công nghệ thứ 4 của `Rel`. |
 
 **Bảng Phạm vi** ngay dưới sơ đồ trả lời câu hỏi 1: liệt kê ngắn từng trách nhiệm *Trong phạm vi*
-và *Ngoài phạm vi*. Mục *Ngoài phạm vi* ghi rõ ai/hệ thống nào làm thay. Sơ đồ chỉ cho thấy cái
-gì nằm trong ranh giới. Bảng này giữ lại những gì đã chủ động loại ra, để khỏi bàn lại.
+và *Ngoài phạm vi*. Sơ đồ chỉ cho thấy cái gì nằm trong ranh giới. Bảng này giữ lại những gì đã
+chủ động loại ra, để khỏi bàn lại.
+- Mỗi cột có ít nhất một dòng.
+- Mỗi mục *Ngoài phạm vi* viết dạng `<trách nhiệm> — <ai / hệ thống nào làm thay>`. Bên làm thay
+  không ảnh hưởng thiết kế và người dùng không biết thì ghi `— chưa xác định`.
+- Hai cột không cần cùng số dòng. Ô trống để trống.
 
 Cú pháp và bố cục đã kiểm render (Mermaid 11.17):
 ```mermaid
 C4Context
     title Sơ đồ bối cảnh — Hệ thống X
-    Person(alias1, "Tên vai trò", "Mục đích dùng hệ thống")
+    Person(actor1, "Vai trò A", "Mục đích dùng hệ thống")
+    Person(actor2, "Vai trò B", "Mục đích dùng hệ thống")
     System_Boundary(b0, "Ranh giới hệ thống (In-scope)") {
         System(sys, "Hệ thống X", "Trách nhiệm cốt lõi trong một câu")
     }
     Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
-        System_Ext(ext1, "Tên hệ thống ngoài", "Vai trò của nó với hệ thống X")
+        System_Ext(ext1, "Hệ thống ngoài 1", "Vai trò của nó với hệ thống X")
+        System_Ext(ext2, "Hệ thống ngoài 2", "Vai trò của nó với hệ thống X")
     }
-    Rel(alias1, sys, "Động từ + thông tin trao đổi")
+    Rel(actor1, sys, "Động từ + thông tin trao đổi")
+    Rel(actor2, sys, "Động từ + thông tin trao đổi")
     Rel(sys, ext1, "Động từ + thông tin trao đổi")
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
+    Rel(sys, ext2, "Động từ + thông tin trao đổi")
+    UpdateRelStyle(actor1, sys, $offsetY="-50")
+    UpdateRelStyle(actor2, sys, $offsetY="10")
+    UpdateRelStyle(sys, ext1, $offsetY="-40")
+    UpdateRelStyle(sys, ext2, $offsetY="0")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-**Bố cục.** Mermaid tự xếp `C4Context` theo thứ tự khai báo, không cho kéo thả. Để sơ đồ dễ đọc:
-- Khai báo theo thứ tự: mọi `Person` → `System_Boundary` chứa hệ thống trung tâm → một
-  `Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi")` gom mọi `System_Ext` → các `Rel` →
-  `UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")`. Kết quả: tác nhân ở hàng trên,
-  hệ thống ở giữa, hệ thống ngoài bên phải. Khung "Hệ thống bên ngoài" chỉ để gom cho gọn, không
-  phải một hệ thống. Không đặt `System_Ext` hay `Person` vào trong `System_Boundary`.
-- Có trên 3 tác nhân thì tăng `$c4ShapeInRow` lên 3 hoặc 4.
-- Nhãn mũi tên chồng lên nhau thì dời nhãn bằng
-  `UpdateRelStyle(from, to, $offsetX="-150", $offsetY="-40")` (đặt trước `UpdateLayoutConfig`).
-  Ví dụ ngân hàng ở mục 10 có dùng. Người dùng thấy sơ đồ rối thì hỏi họ chỗ nào chồng để dời.
+**Bố cục chuẩn.** Mermaid tự xếp `C4Context` theo thứ tự khai báo, không cho kéo thả. Bố cục dưới
+đây đã thử trên sơ đồ 2–4 tác nhân và 2–3 hệ thống ngoài, ra 0 nhãn chồng:
+1. **Thứ tự khai báo:** mọi `Person` → `System_Boundary` chứa hệ thống trung tâm → một
+   `Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi")` gom mọi `System_Ext` → các `Rel` →
+   các `UpdateRelStyle` → `UpdateLayoutConfig`. Khung "Hệ thống bên ngoài" chỉ để gom cho gọn,
+   không phải một hệ thống. Không đặt `System_Ext` hay `Person` vào trong `System_Boundary`.
+   Không có hệ thống ngoài nào thì bỏ cả khối `Boundary(bx…)`.
+2. **Ba tầng dọc:** `UpdateLayoutConfig($c4ShapeInRow="N", $c4BoundaryInRow="1")`, với
+   N = số lớn nhất trong (3, số `Person`, số `System_Ext`), tối đa 4. Kết quả: tác nhân hàng trên,
+   hệ thống ở giữa, hệ thống ngoài hàng dưới. N nhỏ hơn số hộp thì các hộp xếp chồng và mũi tên đi
+   xuyên qua hộp.
+3. **Nhãn so le:** mọi mũi tên đổ vào cùng một hệ thống nên nhãn dồn vào giữa và chồng lên nhau.
+   Dời theo thứ tự khai báo:
+   - `Rel` từ `Person` thứ 1, 3, … dùng `$offsetY="-50"`; thứ 2, 4, … dùng `$offsetY="10"`;
+   - `Rel` tới `System_Ext` thứ 1, 3, … dùng `$offsetY="-40"`; thứ 2, 4, … dùng `$offsetY="0"`.
+4. **Kiểm bằng script render** (mục 9). Còn báo chồng thì chỉnh thêm `$offsetX` / `$offsetY` của
+   đúng nhãn đó, rồi render lại. Không render được thì hỏi người dùng có thấy nhãn chồng không.
 
 **Bẫy cú pháp.** Trình phân tích `C4Context` của Mermaid rất dễ dãi: một dòng thiếu `)` hay thiếu
 `"` không báo lỗi mà phần tử đó **biến mất im lặng** khỏi sơ đồ. Mỗi phần tử một dòng, đóng đủ
-ngoặc và dấu nháy. Script kiểm ở mục 9 báo những dòng như vậy.
+ngoặc và dấu nháy. Script kiểm báo dòng sai cú pháp; script render báo nhãn có trong mã nhưng
+không có trên hình.
 
 ## 5. Quy chuẩn: Từ điển Cốt lõi
 
-Bảng Markdown, không viết đoạn văn. Ở Bước 1 khoảng **5–15** khái niệm gốc toàn cục, gồm:
-1. mọi `Person` và `System_Ext` trên `C4Context`;
-2. mọi thực thể trên `erDiagram` Chặng 1, không sót cái nào;
+Bảng Markdown, không viết đoạn văn. Gồm các khái niệm gốc toàn cục:
+1. mọi `Person` và `System_Ext` trên `C4Context` (bắt buộc);
+2. mọi thực thể trên `erDiagram` Chặng 1, không sót cái nào (bắt buộc);
 3. khái niệm, quy tắc hay đại lượng nghiệp vụ toàn cục không thành thực thể nhưng đã xuất hiện khi
-   bàn phạm vi (ví dụ *Kỳ đối soát*, *Hạn mức ngày*, *Đơn vị tiền tệ gốc*).
+   bàn phạm vi (ví dụ *Kỳ đối soát*, *Hạn mức ngày*, *Đơn vị tiền tệ gốc*). Phân loại là
+   `Domain Concept`, **tối đa 8 dòng** (người dùng chốt ngày 2026-12-18). Chi tiết chỉ thuộc một
+   vùng hay một luồng thì để các tầng sau.
+
+Dòng bắt buộc (mục 1–2) không bị giới hạn số lượng: nhiều tác nhân và thực thể thì Từ điển dài
+theo. Mức "5–15 dòng" của đặc tả gốc được thay bằng giới hạn trên cho `Domain Concept`.
+
+**Một tên, một nghĩa.** Một tên hiển thị mà mang hai nghĩa (ví dụ "Hành khách" vừa là người đặt vé
+online, vừa là người ngồi trên xe) thì tách thành hai thuật ngữ với hai tên hiển thị khác nhau,
+ghi phân biệt ở cả hai dòng, rồi hỏi người dùng tên nào dùng cho nghĩa nào.
 
 | Cột | Quy tắc |
 | :--- | :--- |
-| Thuật ngữ chuẩn | Không có dấu cách. Với thực thể: đúng kiểu đặt tên của `erDiagram` (mặc định `UPPER_SNAKE_CASE`). Các dòng khác dùng cùng kiểu cho đồng bộ. Viết trong backtick. |
+| Thuật ngữ chuẩn | **Tiếng Anh, chỉ ASCII**, không dấu cách, `UPPER_SNAKE_CASE` (hoặc `PascalCase` thống nhất toàn dự án), cho mọi dòng. Với thực thể: trùng tên trên `erDiagram`. Viết trong backtick. |
 | Tên hiển thị | Tên tiếng Việt. Với tác nhân và hệ thống ngoài: trùng từng ký tự nhãn trên `C4Context`. |
 | Phân loại | Một hoặc nhiều giá trị, nối bằng ` / `: `Actor`, `External System`, `Entity (Seed)`, `Domain Concept`. Một khái niệm vừa là tác nhân vừa là thực thể (Khách hàng) → `Entity (Seed) / Actor`. |
 | Định nghĩa nghiệp vụ | 1–2 câu, gắn với ngữ cảnh hệ thống này, không định nghĩa chung chung. |
@@ -130,11 +159,15 @@ Bảng Markdown, không viết đoạn văn. Ở Bước 1 khoảng **5–15** k
 Bản đồ khái niệm định hướng, trước khi phân rã vùng nghiệp vụ. Chỉ **Nhóm 1**: thực thể kinh
 doanh cốt lõi, thường 5–10 thực thể.
 
-1. **Tên thực thể:** `UPPER_SNAKE_CASE` (hoặc `PascalCase` thống nhất toàn dự án), trùng cột
-   *Thuật ngữ chuẩn* của Từ điển.
+1. **Tên thực thể:** tiếng Anh, chỉ ASCII, `UPPER_SNAKE_CASE` (hoặc `PascalCase` thống nhất toàn
+   dự án), trùng cột *Thuật ngữ chuẩn* của Từ điển.
 2. **Quan hệ:** mọi đường nối có ký hiệu bội số Mermaid (`||--||`, `||--o|`, `||--|{`, `||--o{`,
    `}o--o{`…) và nhãn động từ trong `"..."` phản ánh quan hệ nghiệp vụ. Nhiều-nhiều mà bảng trung
    gian chưa có ý nghĩa nghiệp vụ nổi bật thì giữ `}o--o{`. Việc tách bảng để Chặng 2.
+   - **Bội số là một khẳng định.** `||` ("đúng một") hay `|{` ("ít nhất một") nói điều người dùng
+     phải xác nhận. Ví dụ `DRIVER ||--o{ TRIP` khẳng định mỗi chuyến đúng một tài xế. Bội số chưa
+     được xác nhận thì dùng dạng ít cam kết nhất (`}o--o{`, hoặc `o` ở đầu chưa chắc) và đặt
+     `[Giả định]` ở đầu nhãn quan hệ, rồi hỏi.
 3. **Thuộc tính:** ưu tiên để khối rỗng hoặc bỏ khối. Nếu có thì **tối đa 3** thuộc tính định
    danh nghiệp vụ, dùng kiểu khái niệm `string`, `number`, `money`, `datetime`, `date`, `boolean`,
    `enum`, `text`, kèm chú thích ngắn trong `"..."`.
@@ -167,8 +200,10 @@ Ghi vào `open-questions.md` (cột: Mã, Vấn đề, Phát sinh từ đâu, Ch
 - hành vi chi tiết: xử lý đồng thời, retry/timeout với đối tác, chống trùng lệnh, hoàn tiền một phần, máy trạng thái;
 - thực thể Nhóm 2 hoặc Nhóm 3, cột, khóa, chỉ mục.
 
-Chặng giải quyết dự kiến ghi theo tên bước trong bảng bước của `SKILL.md` (ví dụ `Bước 2 — Phân
-rã vùng nghiệp vụ`, `Bước 4 — Thiết kế chi tiết`). Đây chỉ là dự kiến, bước sau có thể đổi.
+Cột *Chặng giải quyết dự kiến* ghi **bước** theo bảng bước của `SKILL.md`, thêm chặng Entity nếu
+vấn đề liên quan thực thể: `Bước 2 — Phân rã vùng nghiệp vụ (Chặng 2 Entity)`, `Bước 3 — Kiến trúc
+tổng thể`, `Bước 4 — Thiết kế chi tiết (Chặng 3 Entity)`. Vấn đề có phần thuộc hai bước thì ghi cả
+hai: `Bước 2 (quy tắc nghiệp vụ); Bước 4 (xử lý kỹ thuật)`. Đây chỉ là dự kiến, bước sau có thể đổi.
 
 ## 8. Rào chắn cứng
 
@@ -183,31 +218,51 @@ Trong Bước 1, **không được**:
 Người dùng tự kéo sang các chủ đề trên thì ghi Câu hỏi treo, nói ngắn rằng sẽ bàn ở bước nào, rồi
 quay lại Bước 1.
 
-## 9. Checklist 8 tiêu chí & script kiểm
+## 9. Checklist 8 tiêu chí, script kiểm & script render
 
-Trước khi xin duyệt, chạy script (đường dẫn `scripts/` tính từ thư mục của skill):
+Hai script nằm trong thư mục `scripts/` **của skill**. Chạy chúng **ở gốc dự án**, trỏ tới thư
+mục tài liệu (thay `<skill>` bằng đường dẫn thư mục của skill):
 
 ```
-python scripts/check_step1.py docs/design
+python "<skill>/scripts/check_step1.py" docs/design            # trong lúc làm
+python "<skill>/scripts/check_step1.py" docs/design --gate     # sau khi đặt "Chờ duyệt"
 ```
 
-Script in `PASS` / `FAIL` / `WARN` cho phần đo được của từng tiêu chí, kèm file:dòng, và trả mã
-thoát 1 nếu còn `FAIL`. Sửa hết `FAIL`. Với `WARN`, xét từng cái: sửa, hoặc giữ nếu có lý do đúng.
-Phần ghi *Claude tự xét* thì tự đọc tài liệu mà đánh giá. Không chạy được Python thì kiểm cả 8
-tiêu chí bằng cách đọc.
+Script kiểm in `PASS` / `FAIL` / `WARN` / `INFO` cho phần đo được của từng tiêu chí, kèm file:dòng,
+và trả mã thoát 1 nếu còn `FAIL`.
+- Sửa hết `FAIL`.
+- Với `WARN`, xét từng cái: sửa, hoặc giữ nếu có lý do đúng, rồi nói lý do ở cổng duyệt.
+- `INFO` liệt kê các điểm `(Claude đề xuất)` để trình ở cổng duyệt.
+- Phần *Claude tự xét* thì tự đọc tài liệu mà đánh giá.
+- Không chạy được Python thì kiểm cả 8 tiêu chí bằng cách đọc.
+
+**Script render** vẽ mọi khối Mermaid bằng Mermaid 11 và báo ba loại lỗi: nhãn có trong mã nhưng
+không có trên hình, nhãn mũi tên chồng lên nhau hoặc đè lên hộp hay chữ, mũi tên đi xuyên qua hộp.
+Trang cần mạng để tải Mermaid, mà trình duyệt tích hợp chặn mạng với trang `file://`, nên phục vụ
+trang qua HTTP:
+
+```
+python "<skill>/scripts/render_check.py" docs/design --serve 8765   # chạy nền
+```
+
+Mở `http://127.0.0.1:8765/index.html` bằng công cụ trình duyệt nếu có. Đọc `window.__renderResults`
+sau khi `document.body.dataset.done === "1"`; chụp ảnh nếu cần xem tận mắt. Xem xong thì dừng tiến
+trình. Không có trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ có nhãn
+chồng không.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |
-| 1 | `C4Context` có đúng 1 hệ thống trung tâm trong `System_Boundary`, không có Container/Component | Đếm phần tử, vị trí trong ranh giới, từ khóa công nghệ (WARN) | Mô tả hệ thống có đang lộ kiến trúc bên trong không |
-| 2 | Mọi `Person` là vai trò nghiệp vụ; mọi `Rel` có nhãn động từ + thông tin | Nhãn rỗng, nhãn chung chung, chi tiết giao thức | `Person` là vai trò nghiệp vụ; nhãn bắt đầu bằng động từ cụ thể |
-| 3 | `erDiagram` đúng cú pháp, chỉ thực thể hạt nhân, có bội số và nhãn động từ | Cú pháp quan hệ, nhãn, kiểu đặt tên, số thực thể (WARN) | Thực thể có đúng là Nhóm 1 cơ bản |
+| 1 | `C4Context` có đúng 1 hệ thống trung tâm trong `System_Boundary`, không có Container/Component; có bảng Phạm vi | Đếm phần tử, vị trí trong ranh giới, dòng C4 sai cú pháp, từ khóa công nghệ (WARN); bảng Phạm vi có đủ hai cột, mục Ngoài phạm vi ghi bên làm thay (WARN) | Mô tả hệ thống không lộ kiến trúc bên trong; script render không báo chồng |
+| 2 | Mọi `Person` là vai trò nghiệp vụ; mọi `Rel` có nhãn động từ + thông tin | Nhãn rỗng, nhãn chung chung, chi tiết giao thức, alias chưa khai báo | `Person` là vai trò nghiệp vụ; nhãn bắt đầu bằng động từ cụ thể |
+| 3 | `erDiagram` đúng cú pháp, chỉ thực thể hạt nhân, có bội số và nhãn động từ | Cú pháp quan hệ, nhãn, tên ASCII thống nhất một kiểu, số thực thể (WARN) | Thực thể là Nhóm 1 cơ bản; mỗi đầu `||` / `|{` đã được người dùng xác nhận |
 | 4 | Không rò rỉ thực thể kỹ thuật, khóa vật lý, kiểu cột DBMS | Tên thực thể Nhóm 3 (FAIL) / Nhóm 2 (WARN), `PK/FK/UK`, kiểu ngoài danh sách khái niệm, cột kỹ thuật, quá 3 thuộc tính | — |
 | 5 | `Entity ⊂ Từ điển`: 100% thực thể có trong Từ điển, tên khớp từng ký tự | Đối chiếu đủ | Dòng thực thể trong Từ điển có Phân loại `Entity` |
-| 6 | Mọi `Person` và `System_Ext` khớp Từ điển | Nhãn hiển thị = cột *Tên hiển thị* | — |
-| 7 | Mỗi dòng Từ điển có định nghĩa 1–2 câu và phần phân biệt | Cột rỗng (FAIL), quá 2 câu, số dòng ngoài 5–15, Phân loại lạ (WARN) | Định nghĩa gắn ngữ cảnh hệ thống, phân biệt có nghĩa |
+| 6 | Mọi `Person` và `System_Ext` khớp Từ điển | Nhãn hiển thị = cột *Tên hiển thị* (bỏ qua nhãn `[Giả định]`) | — |
+| 7 | Mỗi dòng Từ điển có định nghĩa 1–2 câu và phần phân biệt | Cột rỗng, Thuật ngữ chuẩn ngoài ASCII (FAIL); quá 2 câu, quá 8 dòng `Domain Concept`, Phân loại lạ (WARN) | Định nghĩa gắn ngữ cảnh hệ thống, phân biệt có nghĩa, Thuật ngữ chuẩn là tiếng Anh |
 | 8 | Câu hỏi vượt phạm vi đã ghi đủ vào Câu hỏi treo | Bảng đúng cột, mã `OQ-xx` không trùng, không ô rỗng | Rà lại cuộc trao đổi: còn vấn đề nào chưa ghi |
 
-Script còn báo các `[Giả định]` còn sót và chỗ trống `{{...}}` của file mẫu chưa điền.
+Script kiểm còn báo các `[Giả định]` còn sót, chỗ trống `{{...}}` của file mẫu chưa điền, và (với
+`--gate`) trạng thái Bước 1 chưa là `Chờ duyệt`.
 
 ## 10. Ví dụ đầy đủ
 

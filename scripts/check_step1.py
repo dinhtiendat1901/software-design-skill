@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Kiểm phần đo được của checklist 8 tiêu chí Bước 1 (skill software-design).
 
-Dùng:   python check_step1.py [thư mục tài liệu]      (mặc định: docs/design)
+Dùng:   python check_step1.py [thư mục tài liệu] [--gate]   (mặc định: docs/design)
+        --gate: chạy lúc xin duyệt; thêm kiểm trạng thái Bước 1 phải là 'Chờ duyệt'.
 Đọc:    01-context.md, glossary.md, open-questions.md, README.md
 In:     PASS / FAIL / WARN cho từng tiêu chí, kèm file:dòng.
 Mã thoát: 0 = không có FAIL, 1 = còn FAIL, 2 = thiếu file bắt buộc.
@@ -51,14 +52,14 @@ TECH_WORDS_RE = re.compile(
 # ---------------------------------------------------------------- ER vocabulary
 ER_LEFT = r"(?:\|o|\|\||\}o|\}\|)"
 ER_RIGHT = r"(?:o\||\|\||o\{|\|\{)"
-ER_NAME = r"[A-Za-z_][A-Za-z0-9_\-]*"
+ER_NAME = r"[^\W\d][\w\-]*"  # nhận cả chữ có dấu để báo lỗi rõ ràng
 ER_REL_RE = re.compile(
     rf"^\s*(?P<a>{ER_NAME})\s*(?P<card>{ER_LEFT}(?:--|\.\.){ER_RIGHT})\s*(?P<b>{ER_NAME})"
     rf"\s*:\s*(?P<label>.*?)\s*$")
 ER_BLOCK_START_RE = re.compile(rf"^\s*(?P<name>{ER_NAME})\s*\{{\s*$")
 ER_DECL_RE = re.compile(rf"^\s*(?P<name>{ER_NAME})\s*$")
 ER_ATTR_RE = re.compile(
-    r'^\s*(?P<type>[A-Za-z_][A-Za-z0-9_\-\[\]\(\)]*)\s+(?P<name>\*?[A-Za-z_][A-Za-z0-9_\-]*)'
+    r'^\s*(?P<type>[A-Za-z_][A-Za-z0-9_\-\[\]\(\)]*)\s+(?P<name>\*?[^\W\d][\w\-]*)'
     r'(?P<rest>.*)$')
 CONCEPT_TYPES = {"string", "text", "number", "money", "datetime", "date", "time", "boolean", "enum"}
 TECH_COLUMNS = {"id", "uuid", "guid", "created_at", "updated_at", "deleted_at", "created_by",
@@ -76,10 +77,13 @@ GLOSSARY_KINDS = {"Actor", "External System", "Entity (Seed)", "Domain Concept"}
 OQ_ID_RE = re.compile(r"^OQ-\d{2,}$")
 PLACEHOLDER_RE = re.compile(r"\{\{[^}\n]*\}\}")
 ASSUMPTION_RE = re.compile(r"\[Giả định\]", re.IGNORECASE)
+PROPOSAL_RE = re.compile(r"\(Claude đề xuất\)", re.IGNORECASE)
+TAG_RE = re.compile(r"\s*(\[Giả định\]|\(Claude đề xuất\))\s*", re.IGNORECASE)
+DOMAIN_CONCEPT_MAX = 8
 STATUS_RE = re.compile(r"^(Chưa bắt đầu|Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\))$")
 
 CRITERIA = {
-    1: "C4Context: một hệ thống hộp đen trong System_Boundary, không Container/Component",
+    1: "C4Context: một hệ thống hộp đen trong System_Boundary, không Container/Component; có bảng Phạm vi",
     2: "Person là vai trò nghiệp vụ; Rel có nhãn động từ + thông tin trao đổi",
     3: "erDiagram Chặng 1: cú pháp, bội số, nhãn quan hệ, kiểu đặt tên",
     4: "erDiagram không rò rỉ thực thể kỹ thuật, khóa, kiểu cột vật lý",
@@ -92,8 +96,8 @@ CRITERIA = {
 MANUAL = {
     1: "Mô tả hệ thống trung tâm không lộ kiến trúc bên trong.",
     2: "Mỗi Person là vai trò nghiệp vụ; mỗi nhãn Rel bắt đầu bằng động từ cụ thể.",
-    3: "Mỗi thực thể là thực thể kinh doanh cơ bản (Nhóm 1).",
-    7: "Định nghĩa gắn ngữ cảnh hệ thống này; phần phân biệt có nghĩa.",
+    3: "Mỗi thực thể là thực thể kinh doanh cơ bản (Nhóm 1); mỗi đầu \"đúng một\" (||) đã được người dùng xác nhận.",
+    7: "Định nghĩa gắn ngữ cảnh hệ thống này; phần phân biệt có nghĩa; Thuật ngữ chuẩn là tiếng Anh.",
     8: "Rà lại cuộc trao đổi: mọi vấn đề vượt phạm vi Bước 1 đã có dòng.",
 }
 
@@ -101,7 +105,7 @@ MANUAL = {
 # ---------------------------------------------------------------- report
 @dataclass
 class Issue:
-    level: str  # FAIL | WARN
+    level: str  # FAIL | WARN | INFO (INFO không ảnh hưởng kết quả)
     where: str
     msg: str
 
@@ -116,6 +120,9 @@ class Report:
 
     def warn(self, crit: int, where: str, msg: str) -> None:
         self.issues[crit].append(Issue("WARN", where, msg))
+
+    def info(self, crit: int, where: str, msg: str) -> None:
+        self.issues[crit].append(Issue("INFO", where, msg))
 
     def status(self, crit: int) -> str:
         levels = {i.level for i in self.issues[crit]}
@@ -133,6 +140,11 @@ def norm(text: str) -> str:
 
 def clean_cell(cell: str) -> str:
     return norm(cell.replace("**", "").replace("__", "").replace("`", ""))
+
+
+def strip_tags(text: str) -> str:
+    """Bỏ nhãn [Giả định] / (Claude đề xuất) trước khi so tên."""
+    return norm(TAG_RE.sub(" ", text))
 
 
 @dataclass
@@ -340,7 +352,7 @@ def check_c4_elements(elements: list[C4Element], glossary: dict, rep: Report) ->
         if len(args) < 3:
             rep.fail(2, at(el), f"{el.func} thiếu nhãn (cần from, to, \"nhãn\")")
             continue
-        src, dst, label = args[0], args[1], norm(unquote(args[2]))
+        src, dst, label = args[0], args[1], strip_tags(unquote(args[2]))
         related.update({src, dst})
         for alias in (src, dst):
             if alias not in aliases:
@@ -370,7 +382,7 @@ def check_c4_elements(elements: list[C4Element], glossary: dict, rep: Report) ->
     for el in elements:
         if el.func not in PERSON | EXTERNAL_SYSTEM or len(el.args) < 2:
             continue
-        label = norm(unquote(el.args[1]))
+        label = strip_tags(unquote(el.args[1]))
         used_display.add(label)
         row = by_display.get(label)
         if row is None:
@@ -456,10 +468,16 @@ def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
         rep.fail(3, CONTEXT_FILE, "erDiagram không có thực thể nào")
         return
     names = list(entities)
-    snake = all(UPPER_SNAKE_RE.match(n) for n in names)
-    pascal = all(PASCAL_RE.match(n) for n in names)
+    for name, no in entities.items():
+        if not name.isascii():
+            rep.fail(3, f"{CONTEXT_FILE}:{no}",
+                     f"tên thực thể '{name}' có ký tự ngoài ASCII — Thuật ngữ chuẩn viết bằng tiếng Anh, "
+                     "UPPER_SNAKE_CASE; tên tiếng Việt để ở cột Tên hiển thị")
+    ascii_names = [n for n in names if n.isascii()]  # tên có dấu đã báo ở trên
+    snake = all(UPPER_SNAKE_RE.match(n) for n in ascii_names)
+    pascal = all(PASCAL_RE.match(n) for n in ascii_names)
     if not (snake or pascal):
-        bad = [n for n in names if not UPPER_SNAKE_RE.match(n)]
+        bad = [n for n in ascii_names if not UPPER_SNAKE_RE.match(n)]
         rep.fail(3, CONTEXT_FILE, "tên thực thể phải thống nhất UPPER_SNAKE_CASE (hoặc PascalCase): "
                  + ", ".join(bad[:6]))
     if len(names) > 10:
@@ -533,13 +551,15 @@ def load_glossary(text: str, rep: Report) -> dict:
     for line, cells in table.rows:
         where = f"{GLOSSARY_FILE}:{line}"
         get = lambda key: clean_cell(cells[cols[key]]) if cols[key] < len(cells) else ""  # noqa: E731
-        term, display = get("term"), get("display")
+        term, display = strip_tags(get("term")), strip_tags(get("display"))
         kind_raw, definition, disamb = get("kind"), get("definition"), get("disambiguation")
         if not term:
             rep.fail(7, where, "thiếu Thuật ngữ chuẩn")
             continue
         if " " in term:
             rep.fail(7, where, f"Thuật ngữ chuẩn '{term}' có dấu cách")
+        if not term.isascii():
+            rep.fail(7, where, f"Thuật ngữ chuẩn '{term}' có ký tự ngoài ASCII — viết bằng tiếng Anh")
         if not display:
             rep.fail(7, where, f"{term}: thiếu Tên hiển thị")
         if not definition:
@@ -562,9 +582,12 @@ def load_glossary(text: str, rep: Report) -> dict:
             if display in by_display:
                 rep.fail(7, where, f"Tên hiển thị \"{display}\" bị trùng (dòng {by_display[display]['line']})")
             by_display.setdefault(display, row)
-    n = len(table.rows)
-    if not 5 <= n <= 15:
-        rep.warn(7, GLOSSARY_FILE, f"Từ điển Cốt lõi có {n} dòng — Bước 1 thường 5–15")
+    # Dòng của tác nhân, hệ thống ngoài, thực thể là bắt buộc nên không giới hạn; chỉ giới hạn
+    # khái niệm nghiệp vụ toàn cục để Tầng 1 không phình thành nơi chứa mọi chi tiết.
+    concepts = [t for t, r in by_term.items() if r["kinds"] == ["Domain Concept"]]
+    if len(concepts) > DOMAIN_CONCEPT_MAX:
+        rep.warn(7, GLOSSARY_FILE, f"{len(concepts)} dòng Domain Concept — Tầng 1 nên tối đa "
+                 f"{DOMAIN_CONCEPT_MAX}; chi tiết riêng một vùng/luồng để tầng sau")
     return {"by_term": by_term, "by_display": by_display}
 
 
@@ -600,9 +623,31 @@ def check_common(texts: dict[str, str], rep: Report) -> None:
                 rep.fail(9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
             if ASSUMPTION_RE.search(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if PROPOSAL_RE.search(line):
+                rep.info(9, f"{name}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
 
 
-def check_state(directory: Path, rep: Report) -> None:
+def check_scope(text: str, rep: Report) -> None:
+    """Bảng Phạm vi dưới C4Context: trả lời câu hỏi hộp đen số 1."""
+    table = find_table(md_tables(text), "Trong phạm vi", "Ngoài phạm vi")
+    if table is None:
+        rep.fail(1, CONTEXT_FILE, "thiếu bảng Phạm vi (cột 'Trong phạm vi' và 'Ngoài phạm vi')")
+        return
+    inside, outside = column(table, "Trong phạm vi"), column(table, "Ngoài phạm vi")
+    cell = lambda cells, i: clean_cell(cells[i]) if i is not None and i < len(cells) else ""  # noqa: E731
+    ins = [(line, cell(cells, inside)) for line, cells in table.rows if cell(cells, inside)]
+    outs = [(line, cell(cells, outside)) for line, cells in table.rows if cell(cells, outside)]
+    if not ins:
+        rep.fail(1, CONTEXT_FILE, "bảng Phạm vi chưa có dòng nào ở cột Trong phạm vi")
+    if not outs:
+        rep.fail(1, CONTEXT_FILE, "bảng Phạm vi chưa có dòng nào ở cột Ngoài phạm vi")
+    for line, value in outs:
+        if "—" not in value and " - " not in value:
+            rep.warn(1, f"{CONTEXT_FILE}:{line}",
+                     f"Ngoài phạm vi '{value[:40]}': ghi '— <ai / hệ thống nào làm thay>' hoặc '— chưa xác định'")
+
+
+def check_state(directory: Path, rep: Report, gate: bool = False) -> None:
     path = directory / STATE_FILE
     if not path.exists():
         rep.warn(9, STATE_FILE, "chưa có file trạng thái")
@@ -615,15 +660,20 @@ def check_state(directory: Path, rep: Report) -> None:
         rep.warn(9, STATE_FILE, "không tìm thấy bảng trạng thái các bước")
         return
     col = column(table, "Trạng thái")
+    step_col = column(table, "Bước")
     for line, cells in table.rows:
         value = clean_cell(cells[col]) if col is not None and col < len(cells) else ""
         if not STATUS_RE.match(value):
             rep.warn(9, f"{STATE_FILE}:{line}", f"trạng thái '{value}' không hợp lệ "
                      "(Chưa bắt đầu / Đang làm / Chờ duyệt / Đã duyệt (YYYY-MM-DD))")
+        step = clean_cell(cells[step_col]) if step_col is not None and step_col < len(cells) else ""
+        if gate and step == "1" and not (value == "Chờ duyệt" or value.startswith("Đã duyệt")):
+            rep.warn(9, f"{STATE_FILE}:{line}",
+                     f"đang xin duyệt nhưng trạng thái Bước 1 là '{value}' — đặt 'Chờ duyệt' trước khi trình")
 
 
 # ---------------------------------------------------------------- main
-def run(directory: Path) -> tuple[Report, int]:
+def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     rep = Report()
     paths = {name: directory / name for name in (CONTEXT_FILE, GLOSSARY_FILE, OQ_FILE)}
     rep.missing = [n for n, p in paths.items() if not p.exists()]
@@ -633,10 +683,11 @@ def run(directory: Path) -> tuple[Report, int]:
     glossary = load_glossary(texts[GLOSSARY_FILE], rep)
     blocks = mermaid_blocks(texts[CONTEXT_FILE])
     check_c4(blocks, glossary, rep)
+    check_scope(texts[CONTEXT_FILE], rep)
     check_er(blocks, glossary, rep)
     check_open_questions(texts[OQ_FILE], rep)
     check_common(texts, rep)
-    check_state(directory, rep)
+    check_state(directory, rep, gate)
     return rep, 1 if rep.count("FAIL") else 0
 
 
@@ -649,7 +700,9 @@ def print_report(directory: Path, rep: Report) -> None:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
             print(f"       Claude tự xét: {MANUAL[crit]}")
-    print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN")
+    info = rep.count("INFO")
+    extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
+    print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
 
 
 def main(argv: list[str]) -> int:
@@ -658,8 +711,10 @@ def main(argv: list[str]) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except AttributeError:
             pass
-    directory = Path(argv[1]) if len(argv) > 1 else Path("docs/design")
-    rep, code = run(directory)
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    gate = "--gate" in argv[1:]
+    directory = Path(args[0]) if args else Path("docs/design")
+    rep, code = run(directory, gate)
     if code == 2:
         print(f"Thiếu file trong {directory}: {', '.join(rep.missing)}")
     else:

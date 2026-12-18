@@ -17,4 +17,5 @@ Câu hỏi treo của mọi bước: [open-questions.md](open-questions.md)
 
 | Ngày | Bước | Sự kiện | Ghi chú |
 | :--- | :--- | :--- | :--- |
+| 2026-12-18 | 1 | Xin duyệt | Script kiểm 0 FAIL, 0 WARN; script render 0 nhãn chồng |
 | 2026-12-18 | 1 | Duyệt | Đạt 8/8 tiêu chí; 2 câu hỏi treo chuyển sang Bước 2 và Bước 4 |

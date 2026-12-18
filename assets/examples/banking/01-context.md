@@ -25,10 +25,11 @@ C4Context
     Rel(ledgerSys, interbank, "Gửi lệnh chuyển liên ngân hàng và nhận kết quả quyết toán")
     Rel(ledgerSys, notifySvc, "Yêu cầu gửi OTP và thông báo biến động số dư")
 
-    UpdateRelStyle(customer, ledgerSys, $offsetX="-190", $offsetY="-30")
-    UpdateRelStyle(opsStaff, ledgerSys, $offsetX="10", $offsetY="-60")
-    UpdateRelStyle(ledgerSys, interbank, $offsetX="-150", $offsetY="-60")
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
+    UpdateRelStyle(customer, ledgerSys, $offsetY="-50")
+    UpdateRelStyle(opsStaff, ledgerSys, $offsetY="10")
+    UpdateRelStyle(ledgerSys, interbank, $offsetY="-40")
+    UpdateRelStyle(ledgerSys, notifySvc, $offsetY="0")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### Phạm vi
