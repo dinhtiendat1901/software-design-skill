@@ -202,8 +202,9 @@ erDiagram
 
 ## 7. Câu hỏi treo ở Bước 1
 
-Ghi vào `open-questions.md` (cột: Mã, Vấn đề, Phát sinh từ đâu, Chặng giải quyết dự kiến) mọi chủ
-đề sau khi nó xuất hiện:
+Ghi vào `open-questions.md` (cột: Mã, Vấn đề, Phát sinh từ đâu, Chặng giải quyết dự kiến, Trạng
+thái) mọi chủ đề sau khi nó xuất hiện. Dòng mới có Trạng thái `Mở`; bước sau giải quyết thì đổi
+thành `Đã giải quyết — <ở đâu>`. Các chủ đề cần ghi:
 - kiến trúc nội bộ: chia frontend/backend, microservice hay monolith, worker, hàng đợi;
 - chọn công nghệ: ngôn ngữ, framework, CSDL, message queue, hạ tầng;
 - hành vi chi tiết: xử lý đồng thời, retry/timeout với đối tác, chống trùng lệnh, hoàn tiền một phần, máy trạng thái;
@@ -269,13 +270,15 @@ có nhãn chồng không.
 | 5 | `Entity ⊂ Từ điển`: 100% thực thể có trong Từ điển, tên khớp từng ký tự | Đối chiếu đủ | Dòng thực thể trong Từ điển có Phân loại `Entity` |
 | 6 | Mọi `Person` và `System_Ext` khớp Từ điển | Nhãn hiển thị = cột *Tên hiển thị* (bỏ qua nhãn `[Giả định]`) | — |
 | 7 | Mỗi dòng Từ điển có định nghĩa 1–2 câu và phần phân biệt | Cột rỗng, Thuật ngữ chuẩn ngoài ASCII (FAIL); quá 2 câu, quá 8 dòng `Domain Concept`, Phân loại lạ (WARN) | Định nghĩa gắn ngữ cảnh hệ thống, phân biệt có nghĩa, Thuật ngữ chuẩn là tiếng Anh |
-| 8 | Câu hỏi vượt phạm vi đã ghi đủ vào Câu hỏi treo | Bảng đúng cột, mã `OQ-xx` không trùng, không ô rỗng | Rà lại cuộc trao đổi: còn vấn đề nào chưa ghi |
+| 8 | Câu hỏi vượt phạm vi đã ghi đủ vào Câu hỏi treo | Bảng đúng cột, mã `OQ-xx` không trùng, không ô rỗng, Trạng thái hợp lệ | Rà lại cuộc trao đổi: còn vấn đề nào chưa ghi |
 
 Script kiểm còn báo các `[Giả định]` còn sót, chỗ trống `{{...}}` của file mẫu chưa điền, và (với
 `--gate`) trạng thái Bước 1 chưa là `Chờ duyệt`.
 
 ## 10. Ví dụ đầy đủ
 
-`assets/examples/banking/` là một bộ tài liệu Bước 1 hoàn chỉnh (hệ thống Thanh toán & Sổ cái),
-qua hết script kiểm. Dùng nó để xem mức chi tiết mong muốn. Không chép nội dung nghiệp vụ của ví
+`assets/examples/banking/` là một bộ tài liệu hoàn chỉnh (hệ thống Thanh toán & Sổ cái), qua hết
+script kiểm. Phần của Bước 1 là `01-context.md`, `glossary.md`, `open-questions.md`; bộ này đã đi
+tiếp qua Bước 2, nên `glossary.md` có ghi chú trỏ tới và `open-questions.md` có câu đã đóng. Dùng
+nó để xem mức chi tiết mong muốn. Không chép nội dung nghiệp vụ của ví
 dụ sang dự án khác.

@@ -8,7 +8,8 @@ Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi k
 window.__renderResults, mỗi khối một mục:
   {source, kind, ok, error, missing: [...], overlaps: [...]}
   - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
-  - overlaps: nhãn mũi tên C4 chồng lên nhau hoặc đè lên một hộp.
+  - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
+              (C4Context, flowchart, stateDiagram-v2, erDiagram).
 <body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu.
 
 Trang cần mạng để tải Mermaid. Trình duyệt tích hợp của Claude chặn mạng với trang file://,
@@ -28,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_step1 as chk  # noqa: E402
+import check_step2 as chk2  # noqa: E402
 
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
 ER_REL_LABEL_RE = re.compile(r':\s*"([^"]*)"\s*$')
@@ -57,6 +59,16 @@ def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
                 lab = ER_REL_LABEL_RE.search(s)
                 if lab:
                     rels.append(lab.group(1))
+    block = chk.Block(kind, list(enumerate(lines, 1)))
+    if kind in ("flowchart", "graph"):
+        flow = chk2.parse_flowchart(block)
+        shapes += [n.label for n in flow.nodes.values() if n.label]
+        shapes += [label for label, _, _ in flow.lanes.values()]
+        rels += [e.label for e in flow.edges if e.label]
+    elif kind in ("stateDiagram-v2", "stateDiagram"):
+        sd = chk2.parse_state(block)
+        shapes += list(sd.states)
+        rels += [label for _, _, label, _ in sd.transitions if label]
     return sorted(set(shapes)), rels
 
 
@@ -110,7 +122,7 @@ function audit(b, svg) {
   const all = squash(svg.textContent);
   const missing = [...b.shapes, ...b.rels].filter(l => l && !all.includes(squash(l)));
   const overlaps = [];
-  if (b.kind !== "C4Context") return { missing, overlaps };
+  if (b.kind !== "C4Context") return { missing, overlaps: auditGeneric(svg) };
   const relSet = new Set(b.rels.map(squash));
   const relTexts = texts.filter(t => relSet.has(squash(t.textContent)));
   const boxes = [...svg.querySelectorAll("rect")].filter(r => {
@@ -167,6 +179,61 @@ function audit(b, svg) {
     for (const name of crossed) overlaps.push(`một mũi tên đi xuyên qua hộp "${name}"`);
   }
   return { missing, overlaps };
+}
+// flowchart, stateDiagram, erDiagram: Mermaid tự đặt nhãn, nên dò chồng sau khi vẽ.
+function auditGeneric(svg) {
+  const overlaps = [];
+  const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p,
+                           width: r.width + 2 * p, height: r.height + 2 * p });
+  const short = s => { s = s.replace(/\s+/g, " ").trim(); return s.length > 40 ? s.slice(0, 40) + "…" : s; };
+  const labels = [...svg.querySelectorAll("g.edgeLabel")].map(g => {
+    const text = g.textContent.trim();
+    const el = g.querySelector("span.edgeLabel") || g.querySelector("div") || g;
+    return { text, rect: el.getBoundingClientRect() };
+  }).filter(l => l.text && l.rect.width > 0 && l.rect.height > 0);
+  const nodes = [...svg.querySelectorAll("g.node")].map(n => {
+    const r = n.getBoundingClientRect();
+    // Hình thoi: chỉ phần lõi ở giữa (nửa rộng, nửa cao) mới thật sự là hình.
+    const diamond = !!n.querySelector("polygon");
+    const core = diamond ? { left: r.left + r.width / 4, right: r.right - r.width / 4,
+                             top: r.top + r.height / 4, bottom: r.bottom - r.height / 4 } : r;
+    return { text: short(n.textContent) || "một nút", rect: r, core };
+  }).filter(n => n.rect.width > 0 && n.rect.height > 0);
+  const titles = [...svg.querySelectorAll("g.cluster-label")].map(g => ({ text: short(g.textContent), rect: g.getBoundingClientRect() }))
+    .filter(t => t.text && t.rect.width > 0);
+  for (let i = 0; i < labels.length; i++) {
+    const a = labels[i].rect;
+    for (let j = i + 1; j < labels.length; j++)
+      if (inter(pad(a, 2), pad(labels[j].rect, 2)) > 0)
+        overlaps.push(`nhãn "${short(labels[i].text)}" chồng nhãn "${short(labels[j].text)}"`);
+    for (const n of nodes)
+      if (inter(a, n.core) > 0.15 * area(a))
+        overlaps.push(`nhãn "${short(labels[i].text)}" đè lên hộp "${n.text}"`);
+    for (const t of titles)
+      if (inter(pad(a, 2), t.rect) > 0)
+        overlaps.push(`nhãn "${short(labels[i].text)}" đè lên tiêu đề khung "${t.text}"`);
+  }
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++)
+      if (inter(nodes[i].core, nodes[j].core) > 0)
+        overlaps.push(`hộp "${nodes[i].text}" chồng hộp "${nodes[j].text}"`);
+  const edges = new Set([...svg.querySelectorAll(".edgePaths path, path.flowchart-link, path.transition, path.relationshipLine")]);
+  for (const el of edges) {
+    if (typeof el.getTotalLength !== "function") continue;
+    const len = el.getTotalLength(), ctm = el.getScreenCTM();
+    if (!len || !ctm) continue;
+    const crossed = new Set();
+    for (let k = 1; k < 20; k++) {
+      const p = el.getPointAtLength(len * (0.12 + 0.76 * k / 20));
+      const sp = new DOMPoint(p.x, p.y).matrixTransform(ctm);
+      for (const n of nodes) {
+        const c = pad(n.core, -4);
+        if (sp.x > c.left && sp.x < c.right && sp.y > c.top && sp.y < c.bottom) crossed.add(n.text);
+      }
+    }
+    for (const name of crossed) overlaps.push(`một mũi tên đi xuyên qua hộp "${name}"`);
+  }
+  return [...new Set(overlaps)];
 }
 const results = [];
 const out = document.getElementById("out");

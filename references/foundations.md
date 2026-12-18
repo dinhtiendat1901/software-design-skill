@@ -25,14 +25,17 @@
 
 Mặc định toàn bộ tài liệu thiết kế nằm trong `docs/design/` của dự án đang làm. Nếu dự án đã có
 quy ước thư mục tài liệu khác (ví dụ `doc/`, `documentation/`), đặt `design/` bên trong thư mục đó
-và dùng nhất quán. Mỗi bước thêm file của mình; file của Bước 1:
+và dùng nhất quán. Mỗi bước thêm file của mình:
 
 ```
 docs/design/
-  README.md            ← file trạng thái: các bước, trạng thái, nhật ký cổng duyệt
+  README.md            ← file trạng thái: các bước, trạng thái, nhật ký cổng duyệt, tiến độ trong bước
   01-context.md        ← Bước 1: sơ đồ C4Context, phạm vi, erDiagram Chặng 1
-  glossary.md          ← Từ điển (Tầng 1 Cốt lõi; tầng sau do các bước sau thêm)
+  glossary.md          ← Từ điển Tầng 1 Cốt lõi (+ mục lục trỏ tới Tầng 2)
   open-questions.md    ← Câu hỏi treo, dùng chung cho mọi bước
+  02-domains.md        ← Bước 2, Mục 1: bản đồ vùng nghiệp vụ (sơ đồ 1A, 1B, Hồ sơ Vùng)
+  domains/<MÃ VÙNG>.md ← Bước 2: mỗi vùng một file (erDiagram Chặng 2, lưu đồ, vòng đời,
+                          Từ điển Tầng 2, Bất biến, Bảng Quyết định)
 ```
 
 **File trạng thái** `README.md` có dòng đánh dấu `<!-- software-design:state -->` ở đầu và bảng:
@@ -51,6 +54,14 @@ Cách xác định bước hiện tại khi bắt đầu một phiên:
 
 **Nhật ký cổng duyệt** (bảng cuối `README.md`) ghi một dòng cho mỗi sự kiện: `Xin duyệt`,
 `Cần sửa` (kèm điều người dùng muốn sửa), `Duyệt` (kèm tiêu chí chưa đạt nếu có), `Mở lại`.
+
+**Điểm duyệt giữa bước.** File hướng dẫn của một bước có thể đặt thêm điểm duyệt chính thức bên
+trong bước (ví dụ Bước 2 duyệt bản đồ vùng trước khi đi sâu từng vùng). Điểm duyệt đó đi đúng thủ
+tục cổng duyệt ở mục 4, ghi nhật ký với cột Bước dạng `2 (Mục 1)`, và trạng thái của nó ghi ở phần
+tiến độ của bước trong `README.md`. Bước vẫn ở `Đang làm` cho tới cổng duyệt cuối bước.
+
+**Tiến độ trong bước.** Bước dài (nhiều vùng, nhiều vòng) ghi tiến độ vào một mục riêng của
+`README.md` do file hướng dẫn của bước quy định. Phiên mới đọc mục đó là biết làm tiếp từ đâu.
 
 Mẫu file: `assets/templates/step-1/README.md`. Cập nhật trạng thái ngay khi nó đổi (bắt đầu bước,
 xin duyệt, được duyệt), không đợi cuối phiên.
@@ -129,13 +140,15 @@ không bỏ quên. Mã `OQ-01`, `OQ-02`… tăng dần, không dùng lại mã c
 tự ưu tiên:
 1. ô **Định nghĩa** của dòng Từ điển nói về điểm đó, nếu có;
 2. nếu không, chỗ đầu tiên điểm đó xuất hiện: ô bảng Phạm vi, nhãn `Rel`, nhãn quan hệ `erDiagram`,
-   tên hoặc mô tả của `System` trung tâm, ô Câu hỏi treo.
+   tên hoặc mô tả của `System` trung tâm, ô Hồ sơ Vùng, nhãn mũi tên của sơ đồ 1B, ô Bảng Bất
+   biến hay Bảng Quyết định, nhãn nút lưu đồ, nhãn chuyển trạng thái, ô Câu hỏi treo.
 
 Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
 Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.
 
 Không bao giờ đặt ở: nhãn hiển thị (tham số thứ 2) của `Person` và `System_Ext`, tên thực thể, tên
-thuộc tính, cột Thuật ngữ chuẩn, cột Tên hiển thị. Đó là những chỗ phải khớp tên từng ký tự.
+thuộc tính, cột Thuật ngữ chuẩn, cột Tên hiển thị, mã vùng, tên vùng, nhãn làn của lưu đồ, tên
+trạng thái, giá trị `enum`. Đó là những chỗ phải khớp tên từng ký tự.
 Không dùng comment `%%` để đánh dấu: comment không hiện khi render.
 
 Khi điểm được xác nhận hoặc bị bác bỏ: bỏ nhãn ở chỗ chính, rồi sửa mọi chỗ nhắc tới điểm đó nếu
@@ -185,15 +198,18 @@ không bắt tên cũ còn sót trong câu chữ.
 | Tầng | Tên | Lập ở | Nằm ở đâu | Chứa gì |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Từ điển Cốt lõi | Bước 1 | `glossary.md`, mục Tầng 1 | Khái niệm gốc toàn cục: tác nhân, hệ thống ngoài, thực thể hạt nhân, quy tắc/đại lượng toàn cục |
-| 2 | Từ điển Vùng nghiệp vụ | Bước sau | đi kèm tài liệu của từng vùng | Thực thể, trạng thái, ngữ nghĩa riêng của vùng |
-| 3 | Từ điển Cục bộ | Bước sau | ngay dưới từng sơ đồ chức năng (vd. `sequenceDiagram`) | Lệnh, sự kiện, công thức (vd. `AvailableStock = PhysicalStock - SoftReservation`), tham số (vd. `HoldTTL`) mới xuất hiện trong sơ đồ đó |
+| 2 | Từ điển Vùng nghiệp vụ | Bước 2 | `domains/<MÃ VÙNG>.md`, mục Từ điển Vùng | Thực thể Nhóm 1 và Nhóm 2 của vùng, công thức dẫn xuất (vd. `AVAILABLE_BALANCE`), chính sách của vùng (vd. `HOLD_TTL`), vết tái cấu trúc từ Bước 1 |
+| 3 | Từ điển Cục bộ | Bước 3–4 | ngay dưới từng sơ đồ kỹ thuật (vd. `sequenceDiagram`) | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
 
-Vị trí và khuôn bảng cụ thể của Tầng 2 và Tầng 3 do đặc tả của bước tương ứng quy định.
+Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước lập ra tầng đó quy định.
 
-**Tham số nghiệp vụ thuộc tầng nào:** giá trị người dùng nêu như một quy tắc kinh doanh (giữ chỗ
-15 phút, phụ thu ngày lễ 20%, hủy trước 24h hoàn 90%) thuộc **Tầng 1**, khi nó áp dụng toàn hệ
-thống. Tên tham số kỹ thuật chỉ xuất hiện trong một sơ đồ hành vi (ví dụ `HoldTTL`) thuộc
-**Tầng 3**, và trỏ về dòng Tầng 1 chứa giá trị nghiệp vụ của nó.
+**Tham số nghiệp vụ thuộc tầng nào:**
+- Giá trị người dùng nêu như một quy tắc kinh doanh áp dụng **toàn hệ thống** (giữ chỗ 15 phút,
+  phụ thu ngày lễ 20%, hủy trước 24h hoàn 90%) thuộc **Tầng 1**.
+- Công thức và chính sách **chỉ một vùng dùng** (số dư khả dụng, thời hạn giữ tiền) thuộc
+  **Tầng 2** của vùng đó, kèm giá trị nghiệp vụ nếu người dùng đã nêu.
+- Tham số kỹ thuật chỉ xuất hiện trong một sơ đồ của Bước 3–4 (chu kỳ quét, số lần thử lại) thuộc
+  **Tầng 3**, và trỏ về dòng tầng trên chứa giá trị nghiệp vụ của nó nếu có.
 
 **Luật bất biến `Entity ⊂ Từ điển`:**
 - Mọi thực thể trên **mọi** `erDiagram` phải có một dòng định nghĩa ở tầng tương ứng, và tên phải
@@ -202,8 +218,14 @@ thống. Tên tham số kỹ thuật chỉ xuất hiện trong một sơ đồ h
   lệnh, sự kiện.
 
 **Khi khái niệm thay đổi ở bước sau** (đổi tên, tách nhỏ, gộp, hạ cấp thành công thức): không xóa
-dòng từ điển cũ một cách im lặng. Ghi ngay trong dòng đó là nó đã được thay bằng gì và ở đâu, để
-không ai đọc tài liệu cũ rồi làm ra thiết kế hay code mâu thuẫn với tài liệu mới.
+dòng từ điển cũ một cách im lặng. Làm cả hai việc (người dùng chốt ngày 2026-12-18):
+1. **Ghi chú trỏ tới** ở cuối ô Định nghĩa của dòng cũ, dạng `→ Bước N: <thay bằng gì, ở đâu>`.
+   Ví dụ: `→ Bước 2: tách thành LEDGER_ENTRY và BALANCE_HOLD, số dư khả dụng thành công thức
+   AVAILABLE_BALANCE (vùng LEDGER)`. Ghi chú này không đổi nghĩa đã duyệt nên **không phải mở lại**
+   bước cũ. Không sửa gì khác trong dòng cũ.
+2. **Ghi vết** ở cột Nguồn gốc của dòng tầng mới, nêu tên cũ.
+
+Nhờ vậy không ai đọc tài liệu cũ rồi làm ra thiết kế hay code mâu thuẫn với tài liệu mới.
 
 ## 6. Cơ chế B — erDiagram duy nhất, tiến hóa qua 3 chặng
 
@@ -215,7 +237,10 @@ không ai đọc tài liệu cũ rồi làm ra thiết kế hay code mâu thuẫ
 | :--- | :--- | :--- |
 | 1 | Thực thể kinh doanh cốt lõi | Khách hàng, Đơn hàng, Tài khoản, Hóa đơn |
 | 2 | Thực thể trung gian & trạng thái nghiệp vụ | `SOFT_RESERVATION`, `BALANCE_HOLD`, `STATUS_HISTORY`, yêu cầu hoàn tiền |
-| 3 | Thực thể kỹ thuật & vận hành | `IDEMPOTENCY_RECORD`, `OUTBOX_EVENT`, `RECONCILIATION_BATCH`, nhật ký gọi webhook |
+| 3 | Thực thể kỹ thuật & vận hành | `IDEMPOTENCY_RECORD`, `OUTBOX_EVENT`, `DEAD_LETTER_MESSAGE`, nhật ký gọi webhook |
+
+Cùng một chữ có thể ở hai nhóm: lô chạy máy để khớp file với đối tác là Nhóm 3, còn phiên đối
+soát mà nhân viên nghiệp vụ mở, xử lý và đóng (`RECON_BATCH`) là Nhóm 1.
 
 **Không bao giờ** đưa vào `erDiagram` các thành phần hạ tầng hay mã nguồn: server, module,
 controller, service, repository, middleware, worker. Ở đây là nghĩa kỹ thuật (lớp `OrderService`,
@@ -227,15 +252,17 @@ controller, service, repository, middleware, worker. Ở đây là nghĩa kỹ t
 | Chặng | Ở đâu | Nội dung |
 | :--- | :--- | :--- |
 | 1 | Bước 1 | Thực thể hạt nhân: chỉ Nhóm 1 cơ bản, mức khái niệm |
-| 2 | Sau khi phân rã vùng nghiệp vụ | Tái cấu trúc Chặng 1, thêm Nhóm 2, chia thực thể về từng vùng |
+| 2 | Bước 2, sau khi phân rã vùng nghiệp vụ | Tái cấu trúc Chặng 1, thêm Nhóm 2, mỗi vùng một `erDiagram` |
 | 3 | Khi thiết kế chi tiết luồng kỹ thuật | Thêm Nhóm 3, đủ cột và khóa |
 
-Quy chuẩn chi tiết của Chặng 2 và 3 do đặc tả các bước sau quy định.
+Quy chuẩn chi tiết của Chặng 2 nằm trong `references/step-2-domains.md`; của Chặng 3 do đặc tả
+Bước 4 quy định.
 
 **Quyền tái cấu trúc:** sơ đồ của chặng trước là bản nháp, không phải khuôn cứng. Chặng sau được
 quyền xóa, tách, gộp, đổi tên hay hạ cấp thực thể của chặng trước. Ví dụ: `BALANCE` ở Chặng 1 có
 thể thành bút toán `LEDGER_ENTRY` cộng `BALANCE_HOLD` ở Chặng 2, còn *Số dư khả dụng* về Từ điển
-dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ điển theo mục 5.
+dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ điển theo mục 5. Sơ đồ của chặng trước
+**giữ nguyên** trong tài liệu của bước cũ làm lịch sử; không sửa đè.
 
 ## 7. Quy ước Mermaid chung
 
@@ -246,5 +273,12 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   (mặc định) hoặc `PascalCase`. Người dùng chốt ngày 2026-12-18, vì các bước sau ánh xạ tên này
   sang code. Tên tiếng Việt đặt ở cột Tên hiển thị.
 - Không dùng thẻ HTML (`<br>`) trong nhãn. Nhãn dài thì rút gọn câu.
+- **Nhãn mũi tên ngắn** (`flowchart`, `stateDiagram-v2`, `erDiagram`): khoảng 2–8 từ. Mermaid
+  không cho đặt vị trí nhãn bằng tay ở các loại sơ đồ này, nên nhãn dài là nguyên nhân chính của
+  chồng chữ. Chi tiết để ở bảng ngay dưới sơ đồ.
+- Id nút và id `subgraph` viết ASCII, không dấu cách; mỗi dòng một khai báo hoặc một mũi tên.
 - Sau khi sửa sơ đồ, đọc lại khối mã một lượt: thiếu ngoặc, thiếu dấu `"` hay alias chưa khai báo
   đều làm cả sơ đồ không render.
+- Kiểm mọi sơ đồ bằng script render của skill (`scripts/render_check.py`): nó dò nhãn thiếu, nhãn
+  chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `flowchart`,
+  `stateDiagram-v2` và `erDiagram`.

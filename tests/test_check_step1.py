@@ -293,8 +293,8 @@ class CheckStep1Test(unittest.TestCase):
     def test_domain_concept_cap(self) -> None:
         rows = "".join(f"| `RULE_{i}` | Quy tắc {i} | Domain Concept | Quy tắc số {i}. | Không gọi là luật {i}. |\n"
                        for i in range(7))
-        path = self.dir / "glossary.md"
-        path.write_text(path.read_text(encoding="utf-8") + rows, encoding="utf-8")
+        anchor = "không gọi là `quota`. |\n"
+        self.edit("glossary.md", anchor, anchor + rows)
         self.assertWarns(7, "Domain Concept")
 
     def test_many_mandatory_rows_no_warn(self) -> None:

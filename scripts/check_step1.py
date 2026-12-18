@@ -86,6 +86,8 @@ PROPOSAL_RE = re.compile(r"\(Claude đề xuất\)", re.IGNORECASE)
 TAG_RE = re.compile(r"\s*(\[Giả định\]|\(Claude đề xuất\))\s*", re.IGNORECASE)
 DOMAIN_CONCEPT_MAX = 8
 STATUS_RE = re.compile(r"^(Chưa bắt đầu|Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\))$")
+# Ghi chú trỏ tới do bước sau thêm vào ô Định nghĩa (luật nền mục 5): không tính vào số câu.
+POINTER_RE = re.compile(r"\s*→\s*Bước\s*\d+\s*:.*$")
 
 CRITERIA = {
     1: "C4Context: một hệ thống hộp đen trong System_Boundary, không Container/Component; có bảng Phạm vi",
@@ -573,7 +575,7 @@ def load_glossary(text: str, rep: Report) -> dict:
             rep.fail(7, where, f"{term}: thiếu Tên hiển thị")
         if not definition:
             rep.fail(7, where, f"{term}: thiếu Định nghĩa nghiệp vụ")
-        elif len([s for s in re.split(r"(?<=[.!?])\s+", definition) if s.strip()]) > 2:
+        elif len([s for s in re.split(r"(?<=[.!?])\s+", POINTER_RE.sub("", definition)) if s.strip()]) > 2:
             rep.warn(7, where, f"{term}: định nghĩa dài hơn 2 câu")
         if not disamb:
             rep.fail(7, where, f"{term}: thiếu phần Phân biệt & từ cấm dùng lẫn")
@@ -607,7 +609,7 @@ def check_open_questions(text: str, rep: Report) -> None:
         rep.fail(8, OQ_FILE, "không tìm thấy bảng Câu hỏi treo (cột 'Mã')")
         return
     if len(table.header) < 4:
-        rep.fail(8, OQ_FILE, "bảng Câu hỏi treo cần 4 cột: Mã, Vấn đề, Phát sinh từ đâu, Chặng giải quyết dự kiến")
+        rep.fail(8, OQ_FILE, "bảng Câu hỏi treo cần các cột: Mã, Vấn đề, Phát sinh từ đâu, Chặng giải quyết dự kiến, Trạng thái")
         return
     seen: dict[str, int] = {}
     for line, cells in table.rows:
@@ -622,6 +624,11 @@ def check_open_questions(text: str, rep: Report) -> None:
         for head, cell in zip(table.header, cells):
             if not cell:
                 rep.fail(8, where, f"{qid or '(không mã)'}: ô '{head}' trống")
+        status_idx = column(table, "Trạng thái")
+        if status_idx is not None and status_idx < len(cells):
+            status = cells[status_idx]
+            if status and status != "Mở" and not status.startswith("Đã giải quyết"):
+                rep.fail(8, where, f"{qid}: Trạng thái '{status}' không hợp lệ (Mở / Đã giải quyết — <ở đâu>)")
 
 
 # ---------------------------------------------------------------- other checks
