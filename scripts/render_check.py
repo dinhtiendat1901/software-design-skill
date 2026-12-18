@@ -2,7 +2,7 @@
 """Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
 
 Dùng:   python render_check.py [thư mục tài liệu] [--out FILE] [--serve PORT]
-        (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/index.html)
+        (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/<mã>/index.html)
 
 Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi kết quả vào
 window.__renderResults, mỗi khối một mục:
@@ -13,11 +13,12 @@ window.__renderResults, mỗi khối một mục:
 
 Trang cần mạng để tải Mermaid. Trình duyệt tích hợp của Claude chặn mạng với trang file://,
 nên dùng --serve PORT để phục vụ qua http://127.0.0.1:PORT/ (chạy nền, dừng khi xong).
+Khi serve, mỗi lần tải trang là dựng lại từ tài liệu hiện tại: sửa xong chỉ cần tải lại trang.
 """
 from __future__ import annotations
 
 import argparse
-import functools
+import hashlib
 import http.server
 import json
 import re
@@ -144,7 +145,7 @@ function audit(b, svg) {
     // Chữ khác (tiêu đề khung, chữ trong hộp) bị nhãn đè lên.
     for (const t of texts) {
       if (relTexts.includes(t) || hitBoxes.has(t.textContent.trim())) continue;
-      if (inter(pad(a, 1), t.getBoundingClientRect()) > 0)
+      if (inter(pad(a, 2), pad(t.getBoundingClientRect(), 2)) > 0)
         overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" đè lên chữ "${t.textContent.trim()}"`);
     }
   }
@@ -229,8 +230,8 @@ def main(argv: list[str]) -> int:
             pass
     ap = argparse.ArgumentParser(description="Render các khối Mermaid của tài liệu thiết kế.")
     ap.add_argument("directory", nargs="?", default="docs/design")
-    ap.add_argument("--out", type=Path,
-                    default=Path(tempfile.gettempdir()) / "software-design-render" / "index.html")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="mặc định: <thư mục tạm>/software-design-render/<mã của thư mục tài liệu>/index.html")
     ap.add_argument("--serve", type=int, metavar="PORT",
                     help="phục vụ thư mục chứa trang qua http://127.0.0.1:PORT/ (chặn tới khi dừng)")
     args = ap.parse_args(argv[1:])
@@ -238,14 +239,36 @@ def main(argv: list[str]) -> int:
     if not directory.is_dir():
         print(f"Không thấy thư mục {directory}")
         return 2
-    count = build(directory, args.out)
-    print(f"{count} khối Mermaid → {args.out}")
+    out = args.out or default_out(directory)
+    count = build(directory, out)
+    print(f"{count} khối Mermaid → {out}")
     if args.serve:
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.out.parent))
-        with http.server.ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as httpd:
-            print(f"Mở http://127.0.0.1:{args.serve}/{args.out.name} — Ctrl+C để dừng", flush=True)
-            httpd.serve_forever()
+        serve(directory, out, args.serve)
     return 0
+
+
+def default_out(directory: Path) -> Path:
+    """Mỗi thư mục tài liệu một trang riêng, để hai dự án không ghi đè nhau."""
+    key = hashlib.sha1(str(directory.resolve()).encode("utf-8")).hexdigest()[:10]
+    return Path(tempfile.gettempdir()) / "software-design-render" / key / "index.html"
+
+
+def serve(directory: Path, out: Path, port: int) -> None:
+    """Phục vụ trang qua HTTP; mỗi lần tải trang thì dựng lại từ tài liệu hiện tại."""
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=str(out.parent), **kw)
+
+        def do_GET(self):  # noqa: N802
+            if self.path.split("?")[0] in ("/", f"/{out.name}"):
+                build(directory, out)
+                self.path = f"/{out.name}"
+            super().do_GET()
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler) as httpd:
+        print(f"Mở http://127.0.0.1:{port}/{out.name} — tải lại trang sau mỗi lần sửa; Ctrl+C để dừng",
+              flush=True)
+        httpd.serve_forever()
 
 
 if __name__ == "__main__":

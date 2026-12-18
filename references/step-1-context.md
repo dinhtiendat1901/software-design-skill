@@ -77,7 +77,9 @@ nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng tr
 **Bảng Phạm vi** ngay dưới sơ đồ trả lời câu hỏi 1: liệt kê ngắn từng trách nhiệm *Trong phạm vi*
 và *Ngoài phạm vi*. Sơ đồ chỉ cho thấy cái gì nằm trong ranh giới. Bảng này giữ lại những gì đã
 chủ động loại ra, để khỏi bàn lại.
-- Mỗi cột có ít nhất một dòng.
+- Mỗi cột có ít nhất một dòng trước cổng duyệt. Lúc dựng nháp, chưa biết việc gì nằm ngoài phạm vi
+  thì để trống cột đó và hỏi; không bịa ra cho đủ (script kiểm sẽ FAIL tới khi hỏi xong). Người
+  dùng xác nhận không có việc gì ngoài phạm vi thì ghi `(Không có mục nào — người dùng xác nhận)`.
 - Mỗi mục *Ngoài phạm vi* viết dạng `<trách nhiệm> — <ai / hệ thống nào làm thay>`. Bên làm thay
   không ảnh hưởng thiết kế và người dùng không biết thì ghi `— chưa xác định`.
 - Hai cột không cần cùng số dòng. Ô trống để trống.
@@ -99,15 +101,16 @@ C4Context
     Rel(actor2, sys, "Động từ + thông tin trao đổi")
     Rel(sys, ext1, "Động từ + thông tin trao đổi")
     Rel(sys, ext2, "Động từ + thông tin trao đổi")
-    UpdateRelStyle(actor1, sys, $offsetY="-50")
-    UpdateRelStyle(actor2, sys, $offsetY="10")
+    UpdateRelStyle(actor1, sys, $offsetY="-15")
+    UpdateRelStyle(actor2, sys, $offsetY="-45")
     UpdateRelStyle(sys, ext1, $offsetY="-40")
     UpdateRelStyle(sys, ext2, $offsetY="0")
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 **Bố cục chuẩn.** Mermaid tự xếp `C4Context` theo thứ tự khai báo, không cho kéo thả. Bố cục dưới
-đây đã thử trên sơ đồ 2–4 tác nhân và 2–3 hệ thống ngoài, ra 0 nhãn chồng:
+đây đã thử trên ba sơ đồ thật (2 tác nhân + 2 hệ thống ngoài; 4 + 3; 4 + 3 có nhãn dài), cả ba ra
+0 nhãn chồng. Sơ đồ khác vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng script render:
 1. **Thứ tự khai báo:** mọi `Person` → `System_Boundary` chứa hệ thống trung tâm → một
    `Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi")` gom mọi `System_Ext` → các `Rel` →
    các `UpdateRelStyle` → `UpdateLayoutConfig`. Khung "Hệ thống bên ngoài" chỉ để gom cho gọn,
@@ -117,12 +120,15 @@ C4Context
    N = số lớn nhất trong (3, số `Person`, số `System_Ext`), tối đa 4. Kết quả: tác nhân hàng trên,
    hệ thống ở giữa, hệ thống ngoài hàng dưới. N nhỏ hơn số hộp thì các hộp xếp chồng và mũi tên đi
    xuyên qua hộp.
-3. **Nhãn so le:** mọi mũi tên đổ vào cùng một hệ thống nên nhãn dồn vào giữa và chồng lên nhau.
-   Dời theo thứ tự khai báo:
-   - `Rel` từ `Person` thứ 1, 3, … dùng `$offsetY="-50"`; thứ 2, 4, … dùng `$offsetY="10"`;
+3. **Nhãn so le:** mọi mũi tên đổ vào cùng một hệ thống nên nhãn dồn vào giữa, chồng lên nhau và
+   đè lên tiêu đề khung "Ranh giới hệ thống". Dời theo thứ tự khai báo:
+   - `Rel` từ `Person` thứ 1, 2, 3, 4 dùng `$offsetY` lần lượt `"-15"`, `"-45"`, `"-75"`, `"0"`;
+     từ người thứ 5 lặp lại từ đầu;
    - `Rel` tới `System_Ext` thứ 1, 3, … dùng `$offsetY="-40"`; thứ 2, 4, … dùng `$offsetY="0"`.
 4. **Kiểm bằng script render** (mục 9). Còn báo chồng thì chỉnh thêm `$offsetX` / `$offsetY` của
-   đúng nhãn đó, rồi render lại. Không render được thì hỏi người dùng có thấy nhãn chồng không.
+   đúng nhãn đó rồi tải lại trang. `$offset` tính theo đơn vị SVG; sơ đồ bị co theo bề rộng trang
+   nên dời 10 có thể chỉ thấy vài điểm ảnh, vì vậy hãy chỉnh từng bước 20–30. Nhãn dài dễ chạm
+   hơn: rút gọn nhãn cũng là một cách sửa. Không render được thì hỏi người dùng có thấy nhãn chồng không.
 
 **Bẫy cú pháp.** Trình phân tích `C4Context` của Mermaid rất dễ dãi: một dòng thiếu `)` hay thiếu
 `"` không báo lỗi mà phần tử đó **biến mất im lặng** khỏi sơ đồ. Mỗi phần tử một dòng, đóng đủ
@@ -165,9 +171,12 @@ doanh cốt lõi, thường 5–10 thực thể.
    `}o--o{`…) và nhãn động từ trong `"..."` phản ánh quan hệ nghiệp vụ. Nhiều-nhiều mà bảng trung
    gian chưa có ý nghĩa nghiệp vụ nổi bật thì giữ `}o--o{`. Việc tách bảng để Chặng 2.
    - **Bội số là một khẳng định.** `||` ("đúng một") hay `|{` ("ít nhất một") nói điều người dùng
-     phải xác nhận. Ví dụ `DRIVER ||--o{ TRIP` khẳng định mỗi chuyến đúng một tài xế. Bội số chưa
-     được xác nhận thì dùng dạng ít cam kết nhất (`}o--o{`, hoặc `o` ở đầu chưa chắc) và đặt
-     `[Giả định]` ở đầu nhãn quan hệ, rồi hỏi.
+     phải xác nhận. Ví dụ `DRIVER ||--o{ TRIP` khẳng định mỗi chuyến đúng một tài xế.
+     - Suy thẳng từ điều người dùng đã nói ("một lịch hẹn chiếm một ghế") thì coi là đã xác nhận,
+       không hỏi lại.
+     - Chưa được xác nhận thì dùng dạng ít cam kết nhất (`}o--o{`, hoặc `o` ở đầu chưa chắc), đặt
+       `[Giả định]` ở đầu nhãn quan hệ, rồi đưa vào câu xác nhận gộp.
+     - Người dùng giao quyền thì chọn bội số hợp lý nhất và gắn `(Claude đề xuất)`. Như vậy là đã chốt.
 3. **Thuộc tính:** ưu tiên để khối rỗng hoặc bỏ khối. Nếu có thì **tối đa 3** thuộc tính định
    danh nghiệp vụ, dùng kiểu khái niệm `string`, `number`, `money`, `datetime`, `date`, `boolean`,
    `enum`, `text`, kèm chú thích ngắn trong `"..."`.
@@ -246,15 +255,16 @@ python "<skill>/scripts/render_check.py" docs/design --serve 8765   # chạy n�
 ```
 
 Mở `http://127.0.0.1:8765/index.html` bằng công cụ trình duyệt nếu có. Đọc `window.__renderResults`
-sau khi `document.body.dataset.done === "1"`; chụp ảnh nếu cần xem tận mắt. Xem xong thì dừng tiến
-trình. Không có trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ có nhãn
-chồng không.
+sau khi `document.body.dataset.done === "1"`; chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang,
+script dựng lại trang từ tài liệu hiện tại: sửa xong chỉ cần tải lại. Xong việc thì dừng tiến trình
+mình đã chạy. Không có trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ
+có nhãn chồng không.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |
 | 1 | `C4Context` có đúng 1 hệ thống trung tâm trong `System_Boundary`, không có Container/Component; có bảng Phạm vi | Đếm phần tử, vị trí trong ranh giới, dòng C4 sai cú pháp, từ khóa công nghệ (WARN); bảng Phạm vi có đủ hai cột, mục Ngoài phạm vi ghi bên làm thay (WARN) | Mô tả hệ thống không lộ kiến trúc bên trong; script render không báo chồng |
 | 2 | Mọi `Person` là vai trò nghiệp vụ; mọi `Rel` có nhãn động từ + thông tin | Nhãn rỗng, nhãn chung chung, chi tiết giao thức, alias chưa khai báo | `Person` là vai trò nghiệp vụ; nhãn bắt đầu bằng động từ cụ thể |
-| 3 | `erDiagram` đúng cú pháp, chỉ thực thể hạt nhân, có bội số và nhãn động từ | Cú pháp quan hệ, nhãn, tên ASCII thống nhất một kiểu, số thực thể (WARN) | Thực thể là Nhóm 1 cơ bản; mỗi đầu `||` / `|{` đã được người dùng xác nhận |
+| 3 | `erDiagram` đúng cú pháp, chỉ thực thể hạt nhân, có bội số và nhãn động từ | Cú pháp quan hệ, nhãn, tên ASCII thống nhất một kiểu, số thực thể (WARN) | Thực thể là Nhóm 1 cơ bản; mỗi đầu `||` / `|{` đã được xác nhận, suy thẳng từ lời người dùng, hoặc mang `(Claude đề xuất)` |
 | 4 | Không rò rỉ thực thể kỹ thuật, khóa vật lý, kiểu cột DBMS | Tên thực thể Nhóm 3 (FAIL) / Nhóm 2 (WARN), `PK/FK/UK`, kiểu ngoài danh sách khái niệm, cột kỹ thuật, quá 3 thuộc tính | — |
 | 5 | `Entity ⊂ Từ điển`: 100% thực thể có trong Từ điển, tên khớp từng ký tự | Đối chiếu đủ | Dòng thực thể trong Từ điển có Phân loại `Entity` |
 | 6 | Mọi `Person` và `System_Ext` khớp Từ điển | Nhãn hiển thị = cột *Tên hiển thị* (bỏ qua nhãn `[Giả định]`) | — |

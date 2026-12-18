@@ -65,11 +65,16 @@ CONCEPT_TYPES = {"string", "text", "number", "money", "datetime", "date", "time"
 TECH_COLUMNS = {"id", "uuid", "guid", "created_at", "updated_at", "deleted_at", "created_by",
                 "updated_by", "deleted_by", "version", "row_version", "lock_version",
                 "is_deleted", "etag"}
-GROUP3_RE = re.compile(
-    r"(^|_)(IDEMPOTENCY|IDEMPOTENT|OUTBOX|INBOX|AUDIT|DEAD_LETTER|DLQ|WEBHOOK|CACHE|LOCK|JOB|"
-    r"RETRY|MIGRATION|LOG|LOGS|EVENT_STORE|QUEUE|SAGA|CHECKPOINT)(_|$)")
-INFRA_RE = re.compile(r"(^|_)(SERVER|MODULE|CONTROLLER|REPOSITORY|MIDDLEWARE|WORKER|HANDLER)(_|$)")
-GROUP2_RE = re.compile(r"(^|_)(HOLD|RESERVATION|HISTORY|SNAPSHOT|TRANSITION|STATUS|SERVICE)(_|$)")
+# FAIL chỉ cho tên chắc chắn là kỹ thuật/mã nguồn. Từ có thể là nghiệp vụ (JOB_POSTING,
+# DRIVER_LOG, AUDIT_REPORT, DENTAL_SERVICE, MEDICAL_HISTORY…) chỉ WARN hoặc không báo.
+TECH_FAIL_RE = re.compile(
+    r"(^|_)(IDEMPOTENCY|IDEMPOTENT|OUTBOX|INBOX|DEAD_LETTER|DLQ|EVENT_STORE|SAGA|MIGRATION|CACHE|"
+    r"WEBHOOK|RETRY|CONTROLLER|REPOSITORY|MIDDLEWARE)(_|$)"
+    r"|^(AUDIT_LOG|AUDIT_TRAIL|EVENT_LOG|ERROR_LOG|ACCESS_LOG|JOB_QUEUE|MESSAGE_QUEUE|BACKGROUND_JOB|"
+    r"CRON_JOB|DISTRIBUTED_LOCK)$")
+TECH_WARN_RE = re.compile(
+    r"(^|_)(LOG|LOGS|JOB|JOBS|QUEUE|LOCK|CHECKPOINT|AUDIT|SESSION|TOKEN|SERVER|MODULE|WORKER|HANDLER)(_|$)")
+GROUP2_RE = re.compile(r"(^|_)(HOLD|SNAPSHOT|TRANSITION)(_|$)|(STATUS|STATE)_HISTORY")
 UPPER_SNAKE_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
 PASCAL_RE = re.compile(r"^[A-Z][a-z0-9]+([A-Z][a-z0-9]*)*$")
 
@@ -489,10 +494,14 @@ def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
         if name not in linked and len(names) > 1:
             rep.warn(3, where, f"{name} không có quan hệ nào")
         key = to_upper_snake(name)
-        if GROUP3_RE.search(key) or INFRA_RE.search(key):
-            rep.fail(4, where, f"{name} là thực thể kỹ thuật/hạ tầng — không thuộc Chặng 1")
+        if TECH_FAIL_RE.search(key):
+            rep.fail(4, where, f"{name} là thực thể kỹ thuật/mã nguồn (Nhóm 3) — không thuộc Chặng 1")
+        elif TECH_WARN_RE.search(key):
+            rep.warn(4, where, f"{name} chứa từ hay dùng cho thành phần kỹ thuật — nếu là khái niệm kinh "
+                     "doanh (vd. JOB_POSTING, DRIVER_LOG) thì bỏ qua cảnh báo này")
         elif GROUP2_RE.search(key):
-            rep.warn(4, where, f"{name} có vẻ là thực thể trạng thái trung gian (Nhóm 2) — để Chặng 2 nếu đúng vậy")
+            rep.warn(4, where, f"{name} có thể là thực thể trạng thái trung gian (Nhóm 2) — nếu là khái "
+                     "niệm kinh doanh cơ bản thì bỏ qua cảnh báo này")
 
     # --- Tiêu chí 5
     terms = glossary.get("by_term", {})
@@ -642,6 +651,8 @@ def check_scope(text: str, rep: Report) -> None:
     if not outs:
         rep.fail(1, CONTEXT_FILE, "bảng Phạm vi chưa có dòng nào ở cột Ngoài phạm vi")
     for line, value in outs:
+        if value.startswith("(Không có"):  # người dùng xác nhận không có gì ngoài phạm vi
+            continue
         if "—" not in value and " - " not in value:
             rep.warn(1, f"{CONTEXT_FILE}:{line}",
                      f"Ngoài phạm vi '{value[:40]}': ghi '— <ai / hệ thống nào làm thay>' hoặc '— chưa xác định'")

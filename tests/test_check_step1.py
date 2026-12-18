@@ -170,6 +170,33 @@ class CheckStep1Test(unittest.TestCase):
                   "    TRANSFER_ORDER ||--o{ OUTBOX_EVENT : \"phát\"")
         self.assertFails(4, "thực thể kỹ thuật")
 
+    def test_business_names_not_flagged_as_technical(self) -> None:
+        # Tên nghiệp vụ trùng từ kỹ thuật không được FAIL (chặn cổng duyệt).
+        for name in ["DENTAL_SERVICE", "MEDICAL_HISTORY", "TABLE_RESERVATION", "JOB_POSTING",
+                     "AUDIT_REPORT", "DRIVER_LOG", "SERVICE_PACKAGE"]:
+            with self.subTest(name=name):
+                shutil.rmtree(self.dir)
+                shutil.copytree(EXAMPLE, self.dir)
+                self.edit("01-context.md", "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"",
+                          "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"\n"
+                          f"    CUSTOMER ||--o{{ {name} : \"có\"")
+                rep = self.run_check()
+                self.assertEqual([i.msg for i in rep.issues[4] if i.level == "FAIL"], [])
+                if name in ("DENTAL_SERVICE", "MEDICAL_HISTORY", "TABLE_RESERVATION", "SERVICE_PACKAGE"):
+                    self.assertEqual([i.msg for i in rep.issues[4] if i.level == "WARN"], [])
+
+    def test_code_component_entity_fails(self) -> None:
+        self.edit("01-context.md", "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"",
+                  "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"\n"
+                  "    ACCOUNT ||--o{ ACCOUNT_REPOSITORY : \"lưu\"")
+        self.assertFails(4, "Nhóm 3")
+
+    def test_scope_none_marker_accepted(self) -> None:
+        self.edit("01-context.md", "Định danh và mở hồ sơ khách hàng — làm tay tại quầy giao dịch",
+                  "(Không có mục nào — người dùng xác nhận)")
+        rep = self.run_check()
+        self.assertEqual([i for i in rep.issues[1] if i.level in ("FAIL", "WARN")], [])
+
     def test_group2_entity_warns(self) -> None:
         self.edit("01-context.md", "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"",
                   "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"\n"

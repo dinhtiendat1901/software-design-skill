@@ -72,14 +72,22 @@ Chỗ nào phải đoán để dựng nháp thì gắn nhãn `[Giả định]` n
 - Mỗi lượt **tối đa 2–3 câu hỏi**. Không bao giờ đổ 8–10 câu một lượt.
 - Chọn những điểm mờ ảnh hưởng lớn nhất tới đầu ra của bước hiện tại (mỗi file bước ghi thứ tự ưu tiên).
 - Mỗi câu hỏi kèm 2–4 phương án gợi ý phổ biến.
-  - **Câu hỏi lựa chọn thiết kế** (hai cách đều hợp lệ): phương án khuyến nghị đặt đầu, ghi rõ là khuyến nghị.
-  - **Câu hỏi thu thập sự thật** (hệ thống làm gì, ai dùng, nối với hệ thống nào): không gắn
-    khuyến nghị, vì Claude không biết sự thật hơn người dùng.
+  - **Câu hỏi thu thập sự thật:** hỏi về điều **đã tồn tại**: quy trình đang chạy, hệ thống đang
+    dùng, quy tắc đang áp dụng, ai đang làm việc gì. Không gắn khuyến nghị, vì Claude không biết sự
+    thật hơn người dùng. Ví dụ: "Hiện phòng khám nhắc lịch bệnh nhân bằng kênh nào?"
+  - **Câu hỏi lựa chọn thiết kế:** hỏi hệ thống mới **nên** làm gì, khi doanh nghiệp chưa có quy
+    định sẵn. Phương án khuyến nghị đặt đầu, ghi rõ là khuyến nghị và lý do một vế. Ví dụ: "Bệnh
+    nhân có được tự chọn bác sĩ khi đặt lịch không?" khi phòng khám chưa có quy trình đặt online.
+    Không chắc người dùng đã có sẵn câu trả lời thì hỏi theo kiểu này: họ chọn một lần là xong,
+    đỡ phải giao quyền.
   - **Câu hỏi dạng danh sách** (những vai trò nào, hệ thống ngoài nào): cho chọn nhiều.
-  - **Câu hỏi phạm vi:** hỏi từng mục *Trong / Ngoài / Chưa biết*, hoặc nói rõ mục không chọn
-    nghĩa là gì. Không để "không chọn" mang hai nghĩa.
-  - **Câu hỏi xác nhận gộp:** khi có nhiều `[Giả định]` nhỏ, được gộp thành một câu liệt kê chúng,
-    với phương án `Đúng hết` / `Có chỗ sai`. Chọn `Có chỗ sai` thì hỏi tiếp chỗ nào.
+  - **Câu hỏi phạm vi:** một câu chọn nhiều "Việc nào nằm NGOÀI phạm vi?", liệt kê tối đa 4 việc
+    cụ thể, và ghi rõ trong câu: việc không chọn được coi là *trong phạm vi*, chưa biết thì ghi vào ô
+    khác. Không để "không chọn" mang hai nghĩa.
+  - **Câu hỏi xác nhận gộp:** khi có nhiều `[Giả định]` nhỏ (kể cả bội số quan hệ), được gộp thành
+    một câu liệt kê chúng. Mỗi mục ghi rõ phương án Claude đang đề xuất. Ba phương án:
+    `Đúng hết` / `Có chỗ sai` / `Có mục để Claude quyết`. Chọn `Có chỗ sai` thì hỏi tiếp chỗ nào.
+    Mục người dùng để Claude quyết thì xử lý như giao quyền (mục 3.5).
 - Có công cụ hỏi lựa chọn (ví dụ `AskUserQuestion`) thì dùng nó: mỗi câu hỏi một mục, mỗi phương
   án có mô tả một dòng, bật chọn nhiều khi cần. Không có thì viết câu hỏi đánh số với phương án a/b/c.
 - Câu hỏi phải tự đứng được: nêu rõ nó nói về phần tử nào trong tài liệu.
@@ -110,19 +118,34 @@ không bỏ quên. Mã `OQ-01`, `OQ-02`… tăng dần, không dùng lại mã c
   câu, ghi vào tài liệu với nhãn `(Claude đề xuất)` thay cho `[Giả định]`, không hỏi lại. Mọi điểm
   `(Claude đề xuất)` được liệt kê lại ở cổng duyệt để người dùng xem một lần.
 - Tên và nhãn Claude ghép từ dữ kiện đã được xác nhận thì không cần nhãn. Riêng **tên hệ thống
-  trung tâm** phải được người dùng xác nhận một lần trước cổng duyệt (có thể nằm trong câu xác nhận gộp).
+  trung tâm** phải được người dùng xác nhận một lần trước cổng duyệt (có thể nằm trong câu xác nhận
+  gộp). Người dùng giao quyền đặt tên thì tên đó mang `(Claude đề xuất)`, và được trình ở cổng duyệt
+  như mọi điểm đề xuất khác. Duyệt bước là đã xác nhận.
 - Không dùng hai tên cho một khái niệm. Tên chuẩn là tên trong Từ điển (mục 5).
 
 ### 3.6. Đặt nhãn `[Giả định]` và `(Claude đề xuất)` ở đâu
-Nhãn phải nhìn thấy được khi render, nhưng không được làm hỏng việc khớp tên:
+**Mỗi điểm chỉ gắn nhãn ở một chỗ chính** (người dùng chốt ngày 2026-12-18). Các chỗ khác nhắc tới
+điểm đó viết bình thường. Nhờ vậy sơ đồ gọn và nhãn mũi tên ít chồng hơn. Chỗ chính chọn theo thứ
+tự ưu tiên:
+1. ô **Định nghĩa** của dòng Từ điển nói về điểm đó, nếu có;
+2. nếu không, chỗ đầu tiên điểm đó xuất hiện: ô bảng Phạm vi, nhãn `Rel`, nhãn quan hệ `erDiagram`,
+   tên hoặc mô tả của `System` trung tâm, ô Câu hỏi treo.
 
-| Được đặt | Không đặt |
-| :--- | :--- |
-| Mô tả (tham số thứ 3) của `Person`, `System`, `System_Ext` | Nhãn hiển thị (tham số thứ 2) của `Person`, `System_Ext` |
-| Đầu nhãn `Rel` và đầu nhãn quan hệ `erDiagram` | Tên thực thể, tên thuộc tính |
-| Ô Định nghĩa của Từ điển, ô của bảng Phạm vi, ô của Câu hỏi treo | Cột Thuật ngữ chuẩn, cột Tên hiển thị |
+Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
+Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.
 
+Không bao giờ đặt ở: nhãn hiển thị (tham số thứ 2) của `Person` và `System_Ext`, tên thực thể, tên
+thuộc tính, cột Thuật ngữ chuẩn, cột Tên hiển thị. Đó là những chỗ phải khớp tên từng ký tự.
 Không dùng comment `%%` để đánh dấu: comment không hiện khi render.
+
+Khi điểm được xác nhận hoặc bị bác bỏ: bỏ nhãn ở chỗ chính, rồi sửa mọi chỗ nhắc tới điểm đó nếu
+nội dung đổi.
+
+### 3.7. Đổi tên trong lúc làm
+Người dùng đổi tên một khái niệm (tên hiển thị hay thuật ngữ chuẩn): tìm tên cũ trong **toàn bộ**
+thư mục tài liệu và sửa hết, gồm nhãn và alias trên sơ đồ, dòng Từ điển, ô bảng Phạm vi, Câu hỏi
+treo, và văn bản trong các ô định nghĩa khác. Script kiểm chỉ bắt chỗ lệch giữa sơ đồ và Từ điển,
+không bắt tên cũ còn sót trong câu chữ.
 
 ## 4. Cổng duyệt cuối bước
 
@@ -131,8 +154,8 @@ Không dùng comment `%%` để đánh dấu: comment không hiện khi render.
 1. **Tự kiểm.** Chạy script kiểm và script render của bước (nếu có), rồi tự rà các tiêu chí cần
    đánh giá nghĩa trong checklist của bước. Sửa hết lỗi tìm được. Còn `[Giả định]` thì hỏi cho xong
    trước (một câu xác nhận gộp thường là đủ).
-2. **Đặt trạng thái** bước là `Chờ duyệt` trong `README.md`, ghi dòng nhật ký `Xin duyệt`, rồi chạy
-   lại script kiểm với `--gate`.
+2. **Đặt trạng thái** bước là `Chờ duyệt` trong `README.md`, chạy lại script kiểm với `--gate`.
+   Còn FAIL thì đặt lại `Đang làm` và sửa. Đạt thì ghi dòng nhật ký `Xin duyệt`.
 3. **Trình kết quả** trong một tin nhắn gọn:
    - danh sách file đầu ra, mỗi file một dòng nói nó chứa gì (số phần tử, số thuật ngữ…);
    - kết quả từng tiêu chí của checklist: đạt / chưa đạt, kèm lý do nếu chưa đạt;
@@ -140,12 +163,15 @@ Không dùng comment `%%` để đánh dấu: comment không hiện khi render.
    - các Câu hỏi treo phát sinh trong bước và bước dự kiến giải quyết;
    - các `[Giả định]` còn lại, nếu người dùng chọn để lại.
 4. **Hỏi duyệt** bằng câu hỏi lựa chọn: `Duyệt Bước N` / `Cần sửa`. Người dùng chọn `Cần sửa` thì
-   ghi nhật ký, đặt lại `Đang làm`, sửa, rồi quay lại bước 1 của cổng.
+   ghi nhật ký, đặt lại `Đang làm`, sửa, rồi quay lại bước 1 của cổng. Lần trình sau chỉ nêu
+   **những gì đã đổi** so với lần trước, kèm kết quả checklist đầy đủ và danh sách `(Claude đề xuất)`.
 5. **Chỉ coi là đã duyệt** khi người dùng trả lời rõ ràng là duyệt bước này. Câu như "ok", "tiếp
    đi" nói về việc khác thì không tính. Người dùng duyệt dù còn tiêu chí chưa đạt thì vẫn tính,
    nhưng ghi các tiêu chí đó vào cột Ghi chú của nhật ký.
-6. **Sau khi duyệt:** đổi trạng thái thành `Đã duyệt (YYYY-MM-DD)`, ghi dòng nhật ký `Duyệt`, rồi
-   dừng. Không tự bắt đầu bước sau trong cùng lượt.
+6. **Sau khi duyệt:** đổi trạng thái thành `Đã duyệt (YYYY-MM-DD)`. Các điểm `(Claude đề xuất)` nay
+   là quyết định đã được duyệt: **bỏ nhãn khỏi tài liệu** và liệt kê chúng trong cột Ghi chú của dòng
+   nhật ký `Duyệt` (người dùng chốt ngày 2026-12-18). Rồi dừng. Không tự bắt đầu bước sau trong cùng
+   lượt.
    - Bước sau **đã có** trong skill: gợi ý người dùng mở phiên chat mới để bắt đầu nó (Phase Reset:
      ngữ cảnh sạch; phiên mới đọc `README.md` là biết làm tiếp từ đâu). Người dùng muốn làm tiếp
      ngay trong phiên này thì được.
@@ -191,8 +217,10 @@ không ai đọc tài liệu cũ rồi làm ra thiết kế hay code mâu thuẫ
 | 2 | Thực thể trung gian & trạng thái nghiệp vụ | `SOFT_RESERVATION`, `BALANCE_HOLD`, `STATUS_HISTORY`, yêu cầu hoàn tiền |
 | 3 | Thực thể kỹ thuật & vận hành | `IDEMPOTENCY_RECORD`, `OUTBOX_EVENT`, `RECONCILIATION_BATCH`, nhật ký gọi webhook |
 
-**Không bao giờ** đưa vào `erDiagram`: `Server`, `Module`, `Controller`, `Service`, `Repository`,
-`Middleware`, `Worker` hay thành phần hạ tầng/mã nguồn khác.
+**Không bao giờ** đưa vào `erDiagram` các thành phần hạ tầng hay mã nguồn: server, module,
+controller, service, repository, middleware, worker. Ở đây là nghĩa kỹ thuật (lớp `OrderService`,
+`UserRepository`…). Khái niệm kinh doanh trùng chữ vẫn là thực thể bình thường: dịch vụ nha khoa
+(`DENTAL_SERVICE`), tin tuyển dụng (`JOB_POSTING`), sổ hành trình (`DRIVER_LOG`).
 
 **Ba chặng:**
 
