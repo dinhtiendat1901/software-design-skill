@@ -23,7 +23,8 @@ erDiagram
 ## Quy trình nghiệp vụ (Mục 3)
 
 <!-- Một mục con cho mỗi quy trình qua bộ lọc. Không có quy trình nào qua bộ lọc thì thay cả mục
-bằng một dòng: Không có quy trình qua bộ lọc: <lý do> -->
+bằng một dòng: Không có quy trình qua bộ lọc: <lý do>
+Chưa tới Nhịp 2 thì để một dòng "Chưa làm (tới Nhịp 2)." thay cho khối mẫu bên dưới. -->
 
 ### Quy trình: {{Tên quy trình}}
 

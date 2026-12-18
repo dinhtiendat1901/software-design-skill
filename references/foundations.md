@@ -210,7 +210,8 @@ Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước
 - Giá trị người dùng nêu như một quy tắc kinh doanh áp dụng **toàn hệ thống** (giữ chỗ 15 phút,
   phụ thu ngày lễ 20%, hủy trước 24h hoàn 90%) thuộc **Tầng 1**.
 - Công thức và chính sách **chỉ một vùng dùng** (số dư khả dụng, thời hạn giữ tiền) thuộc
-  **Tầng 2** của vùng đó, kèm giá trị nghiệp vụ nếu người dùng đã nêu.
+  **Tầng 2** của vùng đó, kèm giá trị nghiệp vụ nếu người dùng đã nêu. Giá trị đã có ở Tầng 1 thì
+  không chép xuống Tầng 2: nhãn và công thức gọi thẳng tên dòng Tầng 1.
 - Tham số kỹ thuật chỉ xuất hiện trong một sơ đồ của Bước 3–4 (chu kỳ quét, số lần thử lại) thuộc
   **Tầng 3**, và trỏ về dòng tầng trên chứa giá trị nghiệp vụ của nó nếu có.
 

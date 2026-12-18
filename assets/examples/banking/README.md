@@ -17,12 +17,12 @@ Câu hỏi treo của mọi bước: [open-questions.md](open-questions.md)
 
 Bản đồ vùng (Mục 1): Đã duyệt (2026-12-18)
 
-| Thứ tự | Mã vùng | Vai trò | Trạng thái | Vòng | Việc còn dở (Delta Queue) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `LEDGER` | Core | Đã khóa | 2 | — |
-| 2 | `PAYMENT` | Core | Đã khóa | 1 | — |
-| 3 | `PROFILE` | Supporting | Đã khóa | 1 | — |
-| 4 | `RECON` | Supporting | Đã khóa | 1 | — |
+| Thứ tự | Mã vùng | Vai trò | Trạng thái | Vòng | Gợn sóng | Việc còn dở (Delta Queue) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `LEDGER` | Core | Đã khóa | 2 | 0 | — |
+| 2 | `PAYMENT` | Core | Đã khóa | 1 | 0 | — |
+| 3 | `PROFILE` | Supporting | Đã khóa | 1 | 0 | — |
+| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | — |
 
 Đang chờ người dùng: —
 

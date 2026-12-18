@@ -46,6 +46,9 @@ MAP_LINE_RE = re.compile(r"^\s*Bản đồ vùng \(Mục 1\):\s*(?P<value>.+?)\s
 CYCLE_ACK_RE = re.compile(r"Vòng phụ thuộc đã xác nhận:\s*(?P<codes>[^—\n]+)")
 NO_FLOW_RE = re.compile(r"Không có quy trình qua bộ lọc")
 NO_STATE_RE = re.compile(r"Không vẽ vòng đời:\s*`?([A-Z][A-Z0-9_]*)`?")
+NO_REL_RE = re.compile(r"Không có quan hệ:\s*`?([A-Z][A-Z0-9_]*)`?")
+WAITING_LINE_RE = re.compile(r"^\s*Đang chờ người dùng:", re.MULTILINE)
+TIME_LABEL_RE = re.compile(r"^\s*(Hết|Quá)\b")
 DT_RE = re.compile(r"\bDT-([A-Z][A-Z0-9_]*)-(\d{2,})\b")
 INV_RE = re.compile(r"^INV-(?P<code>[A-Z][A-Z0-9_]*)-\d{2,}$")
 POINTER_RE = re.compile(r"→\s*Bước\s*2\s*:")
@@ -586,7 +589,9 @@ def load_progress(ctx: Ctx, text: str) -> None:
     if t is None:
         rep.fail(9, STATE_FILE, "thiếu bảng tiến độ Bước 2 (cột 'Mã vùng', 'Trạng thái', 'Vòng', 'Việc còn dở')")
         return
-    ci = {k: col(t, k) for k in ("Thứ tự", "Mã vùng", "Vai trò", "Trạng thái", "Vòng", "Việc còn dở")}
+    ci = {k: col(t, k) for k in ("Thứ tự", "Mã vùng", "Vai trò", "Trạng thái", "Vòng", "Gợn sóng", "Việc còn dở")}
+    if not WAITING_LINE_RE.search(text):
+        rep.warn(9, STATE_FILE, "thiếu dòng 'Đang chờ người dùng: …' dưới bảng tiến độ — phiên sau dựa vào nó để hỏi tiếp")
     for line, cells in t.rows:
         code = s1.strip_tags(cell(cells, ci["Mã vùng"]))
         if not code:
@@ -595,7 +600,7 @@ def load_progress(ctx: Ctx, text: str) -> None:
         ctx.progress[code] = {
             "line": line, "order": cell(cells, ci["Thứ tự"]), "role": cell(cells, ci["Vai trò"]),
             "status": cell(cells, ci["Trạng thái"]), "rounds": rounds_raw,
-            "delta": cell(cells, ci["Việc còn dở"]),
+            "delta": cell(cells, ci["Việc còn dở"]), "ripples": cell(cells, ci["Gợn sóng"]),
         }
 
 
@@ -852,9 +857,11 @@ def check_unlinked(ctx: Ctx, doc: DomainDoc) -> None:
         return
     linked = {n for a, b, _ in doc.er.rels for n in (a, b)}
     referenced = {e.base for d in ctx.docs.values() if d.er for e in d.er.entities.values() if e.is_ref}
+    escaped = set(NO_REL_RE.findall(doc.text))
     for name, ent in doc.er.entities.items():
-        if name not in linked and name not in referenced:
-            ctx.rep.warn(3, f"{doc.rel}:{ent.line}", f"{name} không có quan hệ nào")
+        if name not in linked and name not in referenced and name not in escaped:
+            ctx.rep.warn(3, f"{doc.rel}:{ent.line}", f"{name} không có quan hệ nào — thiếu quan hệ, hoặc là danh mục áp "
+                         f"theo giá trị thì ghi 'Không có quan hệ: `{name}` — <lý do>'")
 
 
 def check_refs(ctx: Ctx, doc: DomainDoc) -> None:
@@ -1007,7 +1014,7 @@ def check_flows(ctx: Ctx, doc: DomainDoc, terms: set[str]) -> None:
                              f"{len(diamonds)} hình thoi, {len(rects)} hành động — vùng khác chỉ vẽ hộp ủy thác")
 
 
-def check_states(ctx: Ctx, doc: DomainDoc) -> None:
+def check_states(ctx: Ctx, doc: DomainDoc, terms: set[str]) -> None:
     rep = ctx.rep
     sds = [loc for loc in doc.located if loc.block.kind in ("stateDiagram-v2", "stateDiagram")]
     escaped = set(NO_STATE_RE.findall(doc.text))
@@ -1035,6 +1042,18 @@ def check_states(ctx: Ctx, doc: DomainDoc) -> None:
                 rep.fail(6, f"{doc.rel}:{no}", f"mũi tên {a} → {b} thiếu nhãn sự kiện")
             if label and len(label.split()) > 10:
                 rep.warn(6, f"{doc.rel}:{no}", f"nhãn {a} → {b} dài hơn 10 từ — dễ chồng chữ")
+            tokens = TERM_TOKEN_RE.findall(label or "")
+            for tok in tokens:
+                if tok not in terms:
+                    rep.warn(6, f"{doc.rel}:{no}", f"nhãn {a} → {b}: '{tok}' không có trong Từ điển hay erDiagram — sai chính tả?")
+            if label and TIME_LABEL_RE.match(label) and not tokens:
+                rep.warn(6, f"{doc.rel}:{no}", f"nhãn {a} → {b} là chuyển theo thời gian — gọi tên chính sách "
+                         "(Hết <CHÍNH_SÁCH>), giá trị ghi ở dòng Domain Policy hoặc dòng Tầng 1")
+        if ctx.gate or ctx.progress.get(doc.code, {}).get("status") == "Chờ xác nhận khóa":
+            waiting = [s for s in sd.states if not any(a == s and b == "[*]" for a, b, _, _ in sd.transitions)]
+            if waiting:
+                rep.info(6, where, "trạng thái chưa phải cuối — rà 3 câu ép biên (hủy ngang, quá hạn, thất bại) cho: "
+                         + ", ".join(waiting))
         for state, no in sd.states.items():
             if not s1.UPPER_SNAKE_RE.match(state):
                 rep.fail(6, f"{doc.rel}:{no}", f"trạng thái '{state}' phải là UPPER_SNAKE_CASE")
@@ -1061,7 +1080,7 @@ def check_states(ctx: Ctx, doc: DomainDoc) -> None:
             if ent.is_ref or name in drawn or name in escaped:
                 continue
             values = ent.enum_values()
-            if values and len(values) >= 3:
+            if values and len(values) >= 3 and ctx.level(doc.code, "behaviour"):
                 rep.warn(6, f"{doc.rel}:{ent.line}", f"{name} có enum status {len(values)} giá trị nhưng chưa có vòng đời — "
                          f"vẽ, hoặc ghi 'Không vẽ vòng đời: `{name}` — <lý do>'")
 
@@ -1092,10 +1111,8 @@ def check_glossary_links(ctx: Ctx, doc: DomainDoc) -> None:
                 rep.fail(7, at, f"{name}: Tầng 1 phân loại {'/'.join(row1['kinds'])} — thực thể mới cần dòng Entity ở Từ điển Vùng")
             elif group == "2":
                 rep.warn(7, at, f"{name}: thực thể Tầng 1 giữ nguyên thường là Nhóm 1")
-            if POINTER_RE.search(row1["definition"]):
-                rep.warn(7, at, f"{name}: dòng Tầng 1 có ghi chú '→ Bước 2' (đã bị thay) nhưng thực thể vẫn dùng nguyên tên")
     for term, row in doc.tier2.items():
-        if row.kind.startswith("Entity") and term not in doc.er.entities:
+        if row.kind.startswith("Entity") and term not in doc.er.entities and ctx.level(doc.code, "er"):
             rep.warn(7, f"{doc.rel}:{row.line}", f"{term} phân loại Entity nhưng không có trên erDiagram của vùng")
 
 
@@ -1215,6 +1232,8 @@ def check_progress(ctx: Ctx) -> None:
         except ValueError:
             rounds = None
             rep.warn(9, at, f"{code}: cột Vòng phải là số (đang là '{p['rounds']}')")
+        if p["ripples"].isdigit() and int(p["ripples"]) >= 2 and status != "Đã khóa":
+            rep.warn(9, at, f"{code}: bị gợn sóng mở lại {p['ripples']} lần — hỏi người dùng có nên gộp vùng này với vùng gây gợn sóng không")
         if rounds is not None and rounds > 3:
             rep.warn(9, at, f"{code}: đã {rounds} vòng — quá cầu dao 3 vòng, phải hỏi người dùng tách vùng hay thu phạm vi")
         delta_empty = p["delta"] in ("", "—", "-")
@@ -1341,7 +1360,7 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     for doc in ctx.docs.values():
         check_refs(ctx, doc)
         check_flows(ctx, doc, terms)
-        check_states(ctx, doc)
+        check_states(ctx, doc, terms)
         check_glossary_links(ctx, doc)
         check_invariants(ctx, doc, inv_codes, terms)
         check_role_depth(ctx, doc)
@@ -1373,7 +1392,7 @@ def print_report(directory: Path, rep: Report, mode: str) -> None:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
             print(f"       Claude tự xét (script không kiểm, PASS ở trên không tính phần này): {MANUAL[crit]}")
-    info = rep.count("INFO")
+    info = sum(1 for i in rep.issues[11] if i.level == "INFO")
     extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
     print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
 

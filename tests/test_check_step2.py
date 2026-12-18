@@ -310,16 +310,16 @@ class CheckStep2Test(unittest.TestCase):
 
     # -- criterion 9: tiến độ, đồng bộ ngược
     def test_gate_requires_all_locked(self) -> None:
-        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | — |", "| 4 | `RECON` | Supporting | Đang làm — Nhịp 2 | 1 | Vẽ vòng đời RECON_BATCH |")
+        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | — |", "| 4 | `RECON` | Supporting | Đang làm — Nhịp 2 | 1 | 0 | Vẽ vòng đời RECON_BATCH |")
         self.assertFails(9, "Đã khóa", gate=True)
         self.assertClean(9, "trước cổng duyệt")
 
     def test_locked_with_delta(self) -> None:
-        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | — |", "| 4 | `RECON` | Supporting | Đã khóa | 1 | Vẽ vòng đời RECON_BATCH |")
+        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | — |", "| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | Vẽ vòng đời RECON_BATCH |")
         self.assertFails(9, "còn việc dở")
 
     def test_circuit_breaker(self) -> None:
-        self.edit("README.md", "| 1 | `LEDGER` | Core | Đã khóa | 2 | — |", "| 1 | `LEDGER` | Core | Đã khóa | 4 | — |")
+        self.edit("README.md", "| 1 | `LEDGER` | Core | Đã khóa | 2 | 0 | — |", "| 1 | `LEDGER` | Core | Đã khóa | 4 | 0 | — |")
         self.assertWarns(9, "cầu dao")
 
     def test_flow_lane_needs_1b_channel(self) -> None:
@@ -331,7 +331,7 @@ class CheckStep2Test(unittest.TestCase):
         self.assertFails(9, "chưa có trên 1A")
 
     def test_domain_missing_from_progress(self) -> None:
-        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | — |\n", "")
+        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | — |\n", "")
         self.assertFails(9, "chưa có dòng")
 
     def test_order_core_first(self) -> None:
@@ -339,7 +339,7 @@ class CheckStep2Test(unittest.TestCase):
         self.assertWarns(9, "nên làm trước")
 
     def test_not_started_domain_is_lenient(self) -> None:
-        self.edit("README.md", "| 3 | `PROFILE` | Supporting | Đã khóa | 1 | — |", "| 3 | `PROFILE` | Supporting | Chưa làm | 0 | — |")
+        self.edit("README.md", "| 3 | `PROFILE` | Supporting | Đã khóa | 1 | 0 | — |", "| 3 | `PROFILE` | Supporting | Chưa làm | 0 | 0 | — |")
         self.edit(PROFILE, "Không có quy trình qua bộ lọc:", "Ghi chú:")
         self.assertClean(5, "chưa có lưu đồ")
         self.assertFails(5, "chưa có lưu đồ", gate=True)
@@ -351,8 +351,8 @@ class CheckStep2Test(unittest.TestCase):
         text = (self.dir / PAYMENT).read_text(encoding="utf-8")
         start, end = text.index("| Mã luật |"), text.index("## Bảng Quyết định")
         (self.dir / PAYMENT).write_text(text[:start] + text[end:], encoding="utf-8")
-        row = "| 2 | `PAYMENT` | Core | Đã khóa | 1 | — |"
-        self.edit("README.md", row, "| 2 | `PAYMENT` | Core | Đang làm — Nhịp 1 | 1 | Vẽ lưu đồ |")
+        row = "| 2 | `PAYMENT` | Core | Đã khóa | 1 | 0 | — |"
+        self.edit("README.md", row, "| 2 | `PAYMENT` | Core | Đang làm — Nhịp 1 | 1 | 0 | Vẽ lưu đồ |")
         self.assertClean(5, "chưa có lưu đồ")
         self.assertClean(8, "chưa có Bảng Bất biến")
         self.edit("README.md", "Đang làm — Nhịp 1 |", "Đang làm — Nhịp 2 |")
@@ -360,6 +360,43 @@ class CheckStep2Test(unittest.TestCase):
         self.assertClean(8, "chưa có Bảng Bất biến")
         self.edit("README.md", "Đang làm — Nhịp 2 |", "Đang làm — Nhịp 3 |")
         self.assertWarns(8, "chưa có Bảng Bất biến")
+
+    def test_waiting_line_required(self) -> None:
+        self.edit("README.md", "Đang chờ người dùng: —\n", "")
+        self.assertWarns(9, "Đang chờ người dùng")
+
+    def test_repeated_ripples_ask_to_merge(self) -> None:
+        self.edit("README.md", "| 4 | `RECON` | Supporting | Đã khóa | 1 | 0 | — |",
+                  "| 4 | `RECON` | Supporting | Đang làm — Nhịp 2 | 3 | 2 | Sửa kết luận |")
+        self.assertWarns(9, "gợn sóng mở lại 2 lần")
+
+    def test_time_label_names_policy(self) -> None:
+        self.edit(LEDGER, "HELD --> EXPIRED_PENDING_RECON : Hết HOLD_TTL chưa có kết quả",
+                  "HELD --> EXPIRED_PENDING_RECON : Hết 30 phút chưa có kết quả")
+        self.assertWarns(6, "chuyển theo thời gian")
+
+    def test_unknown_term_in_state_label(self) -> None:
+        self.edit(LEDGER, "Hết HOLD_TTL chưa có kết quả", "Hết HOLD_TIME chưa có kết quả")
+        self.assertWarns(6, "HOLD_TIME")
+
+    def test_lifecycle_reminder_waits_for_beat_2(self) -> None:
+        self.edit(LEDGER, "Không vẽ vòng đời: `ACCOUNT`", "Ghi chú về `ACCOUNT`")
+        self.edit("README.md", "| 1 | `LEDGER` | Core | Đã khóa | 2 | 0 | — |", "| 1 | `LEDGER` | Core | Đang làm — Nhịp 1 | 2 | 0 | Rà lại |")
+        self.assertClean(6, "ACCOUNT có enum status")
+        self.edit("README.md", "Đang làm — Nhịp 1 |", "Đang làm — Nhịp 2 |")
+        self.assertWarns(6, "ACCOUNT có enum status")
+
+    def test_unrelated_catalog_needs_reason(self) -> None:
+        self.edit(PROFILE, "    BENEFICIARY {\n", "    BANK_HOLIDAY {\n        id holiday_date \"Nhóm 1: Ngày nghỉ\"\n    }\n    BENEFICIARY {\n")
+        self.edit(PROFILE, "| `CUSTOMER_STATUS` |", "| `BANK_HOLIDAY` | Ngày nghỉ | Entity (Nhóm 1) | Ngày ngân hàng nghỉ. | Mới ở Bước 2. |\n| `CUSTOMER_STATUS` |")
+        self.edit(MAP, '        BENEFICIARY[("BENEFICIARY")]\n', '        BENEFICIARY[("BENEFICIARY")]\n        BANK_HOLIDAY[("BANK_HOLIDAY")]\n')
+        self.assertWarns(3, "BANK_HOLIDAY không có quan hệ")
+        self.edit(PROFILE, "## Quy trình nghiệp vụ (Mục 3)", "Không có quan hệ: `BANK_HOLIDAY` — danh mục áp theo ngày.\n\n## Quy trình nghiệp vụ (Mục 3)")
+        self.assertClean(3, "BANK_HOLIDAY không có quan hệ")
+
+    def test_pointer_note_on_kept_entity_is_fine(self) -> None:
+        self.edit("glossary.md", "để thực hiện thu chi. |", "để thực hiện thu chi. → Bước 2: giữ tên, nay thuộc vùng `LEDGER`. |")
+        self.assertClean(7, "ACCOUNT")
 
     # -- criterion 10: câu hỏi treo
     def test_open_questions_need_status_column(self) -> None:

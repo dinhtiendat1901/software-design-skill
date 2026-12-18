@@ -8,7 +8,8 @@ Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--ou
 
 Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi kết quả vào
 window.__renderResults, mỗi khối một mục:
-  {source, kind, ok, error, missing: [...], overlaps: [...]}
+  {source, kind, ok, clean, hidden, error, missing: [...], overlaps: [...]}
+  - ok:       render được (không lỗi cú pháp);  clean: ok và không thiếu, không chồng — dùng clean để lọc;
   - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
   - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
               (C4Context, flowchart, stateDiagram-v2, erDiagram).
@@ -275,14 +276,14 @@ for (let i = 0; i < blocks.length; i++) {
       sec.insertBefore(ul, holder);
     }
     sec.className = problems.length ? "warn" : "ok";
-    results.push({ source: b.source, kind: b.kind, ok: true, hidden, missing, overlaps });
+    results.push({ source: b.source, kind: b.kind, ok: true, clean: !problems.length, hidden, missing, overlaps });
   } catch (e) {
     sec.className = "err";
     const pre = document.createElement("pre");
     pre.className = "error";
     pre.textContent = String(e && e.message || e);
     sec.appendChild(pre);
-    results.push({ source: b.source, kind: b.kind, ok: false, hidden, error: String(e && e.message || e), missing: [], overlaps: [] });
+    results.push({ source: b.source, kind: b.kind, ok: false, clean: false, hidden, error: String(e && e.message || e), missing: [], overlaps: [] });
   }
 }
 window.__renderResults = results;

@@ -255,8 +255,10 @@ trang qua HTTP:
 python "<skill>/scripts/render_check.py" docs/design --serve 8765   # chạy nền
 ```
 
-Mở `http://127.0.0.1:8765/index.html` bằng công cụ trình duyệt nếu có. Đọc `window.__renderResults`
-sau khi `document.body.dataset.done === "1"`; chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang,
+Đợi script in dòng `Mở http://127.0.0.1:…`, rồi mở `http://127.0.0.1:8765/index.html` bằng công cụ
+trình duyệt nếu có. Đọc `window.__renderResults` sau khi `document.body.dataset.done === "1"`. Mỗi mục
+có `ok` (render được, không lỗi cú pháp), `clean` (ok và không thiếu nhãn, không chồng — **lọc theo
+trường này**), `missing`, `overlaps`, `hidden` (render lúc tab ẩn). Chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang,
 script dựng lại trang từ tài liệu hiện tại: sửa xong chỉ cần tải lại. Trang chỉ render khi tab đang
 hiện; render lúc tab ẩn thì bản tóm tắt cảnh báo và kết quả không đáng tin. Kết quả lạ ở sơ đồ không
 đổi gì (ví dụ `C4Context` bỗng thành một cột dọc, báo chồng hàng loạt): mở trang ở một tab mới đang

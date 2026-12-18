@@ -56,3 +56,19 @@ Ghi dần trong lúc làm; bản cuối viết lại khi xong.
 50. Render: đợi tab hiện, cờ hidden, --only cho Bước 2 (lỗi tải lại không tái hiện được).
 51. Thực thể kết hợp mang dữ liệu nghiệp vụ là Nhóm 1; thêm Nhóm 1 mới sau duyệt Mục 1 không cần duyệt lại.
 52. Ví dụ ngân hàng: thêm Cổng Thông báo vào trách nhiệm LEDGER, PAYMENT.
+
+## Sau chạy thử 2
+53. Render: thêm trường clean (ok chỉ nói cú pháp), mô tả các trường trong hướng dẫn.
+54. `direction LR` cho stateDiagram có hai mũi tên ngược chiều, và cho khung 1A từ 5 thực thể.
+55. Mẹo sửa mũi tên xuyên hộp trên lưu đồ.
+56. Khi khóa vùng rà trạng thái chờ và việc mới của tác nhân; script liệt kê trạng thái chờ (INFO).
+57. Giá trị đã có ở Tầng 1 không chép xuống Tầng 2; quy tắc toàn cục mới → Tầng 2 + Câu hỏi treo cập nhật Tầng 1.
+58. Phép "Đổi quan hệ/chủ, giữ tên" với ghi chú trỏ tới; script không còn WARN ghi chú trên thực thể giữ tên.
+59. Quy tắc mới của người dùng làm đổi vùng đã khóa = gợn sóng; cầu dao = cần mở vòng 4; cột "Gợn sóng" trong bảng tiến độ.
+60. Gộp câu khóa vùng vào câu xác nhận cuối Nhịp 3; gợi ý tách phiên chỉ là một dòng, không sau khóa lại do gợn sóng.
+61. Phá hòa thứ tự vùng: mũi tên vào trên 1B → số tham chiếu _REF → số thực thể Nhóm 1.
+62. Thực thể phải có quan hệ; danh mục áp theo giá trị ghi "Không có quan hệ: `X` — lý do".
+63. Biến trong hình thoi chỉ là dữ liệu của vùng mình hoặc kết quả hộp ủy thác.
+64. Tiếp tục ở phiên mới: tin nhắn đầu 1–2 câu nói đang ở đâu.
+65. Câu hỏi kỹ thuật trùng dòng Câu hỏi treo cũ: sửa dòng cũ.
+66. Script: nhãn theo thời gian phải gọi tên chính sách; thuật ngữ lạ trong nhãn trạng thái; thiếu dòng "Đang chờ người dùng" (WARN); nhắc vòng đời chỉ từ Nhịp 2.

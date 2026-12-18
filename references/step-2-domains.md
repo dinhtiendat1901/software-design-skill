@@ -110,15 +110,21 @@ theo thứ tự làm. Khi bắt đầu một vùng, bổ sung các mục còn l�
   phiên mới để làm từng vùng (phiên mới đọc mục tiến độ là biết làm tiếp từ đâu), hoặc làm tiếp ngay.
 
 **d. Từng vùng** (mục 5 và 10), theo thứ tự `Core` → `Supporting` → `Generic`. Cùng vai trò thì
-vùng được nhiều vùng khác gọi tới làm trước. Mỗi vùng chạy vòng lặp 3 nhịp tới khi `Delta Queue`
+vùng được nhiều vùng khác gọi tới (mũi tên đi vào trên 1B) làm trước; vẫn hòa thì vùng giữ thực thể
+mà nhiều vùng khác tham chiếu làm trước; vẫn hòa thì vùng có nhiều thực thể Nhóm 1 hơn. Mỗi vùng chạy vòng lặp 3 nhịp tới khi `Delta Queue`
 rỗng. Cập nhật mục tiến độ mỗi khi đổi nhịp, đổi vòng hay thêm/bớt việc dở.
 
 **e. Khóa sổ vùng — xác nhận nhẹ** (người dùng chốt ngày 2026-12-18). Khi vùng đạt Zero-Delta:
 1. chạy script kiểm, sửa hết FAIL của vùng đó;
 2. đặt trạng thái vùng `Chờ xác nhận khóa`;
 3. tóm tắt vùng trong vài dòng: số thực thể (Nhóm 1/2), quy trình, vòng đời, bất biến, câu hỏi treo
-   mới, thay đổi trên 1A/1B;
-4. hỏi một câu lựa chọn: `Khóa vùng <MÃ>` / `Còn chỗ cần sửa`.
+   mới, thay đổi trên 1A/1B. Trước khi tóm tắt, rà hai điểm hay sót:
+   - mỗi trạng thái chưa phải cuối đã được hỏi đủ 3 câu ép biên, hoặc đã chuyển vào Câu hỏi treo
+     (script in danh sách các trạng thái đó ở mức INFO);
+   - mỗi tác nhân hay hệ thống ngoài có làn trên lưu đồ của vùng: việc nó làm ở đó đã có trong nhãn
+     `Rel` của Bước 1 chưa; chưa có thì ghi Câu hỏi treo (đoạn "Tài liệu Bước 1 cần đổi" bên dưới);
+4. hỏi một câu lựa chọn: `Khóa vùng <MÃ>` / `Còn chỗ cần sửa`. Câu này được gộp vào câu xác nhận
+   cuối Nhịp 3 (phương án `Đúng hết — khóa vùng`) để đỡ một lượt chỉ làm thủ tục.
 
 Đây **không** phải cổng duyệt: không ghi nhật ký, không bỏ nhãn `(Claude đề xuất)`.
 - Chọn `Khóa vùng`: đặt `Đã khóa`, sang vùng kế tiếp.
@@ -127,10 +133,15 @@ rỗng. Cập nhật mục tiến độ mỗi khi đổi nhịp, đổi vòng ha
   điển, bất biến: 3). Sửa xong thì quay lại bước 1 ở trên.
 - Nhiều vùng cùng chờ khóa (sau một gợn sóng): hỏi trong một lượt, mỗi vùng một câu.
 
-**Tách phiên.** Bước 2 dài, mỗi phiên mới phải đọc lại skill và tài liệu. Gợi ý mở phiên mới sau
-mỗi lần khóa một vùng `Core`, và sau mỗi hai vùng khóa xong. Trước khi dừng giữa chừng, ghi vào dòng
-`Đang chờ người dùng:` dưới bảng tiến độ những câu đã hỏi mà chưa có trả lời (`—` khi không có), để
-phiên sau hỏi tiếp đúng chỗ.
+**Tách phiên.** Bước 2 dài, mỗi phiên mới phải đọc lại skill và tài liệu. Sau khi khóa lần đầu một
+vùng `Core`, và sau mỗi hai vùng khóa xong, thêm **một dòng** gợi ý mở phiên mới vào tin nhắn (không
+thành câu hỏi). Không gợi ý khi chỉ khóa lại một vùng sau gợn sóng, hay khi phiên hiện tại mới chạy
+dưới khoảng 10 lượt. Trước khi dừng giữa chừng, ghi vào dòng `Đang chờ người dùng:` dưới bảng tiến
+độ những câu đã hỏi mà chưa có trả lời (`—` khi không có), để phiên sau hỏi tiếp đúng chỗ.
+
+**Tiếp tục ở phiên mới.** Đọc mục tiến độ: trạng thái bản đồ vùng, vùng đang làm, nhịp, vòng, việc
+còn dở, dòng `Đang chờ người dùng`. Tin nhắn đầu tiên nói trong 1–2 câu đang ở đâu (vùng, nhịp) và
+sẽ làm gì tiếp, rồi hỏi lại các câu đang chờ (nếu có) hoặc vào việc ngay.
 
 **f. Cổng duyệt cuối Bước 2.** Khi mọi vùng `Đã khóa`: thủ tục `foundations.md` mục 4 với
 `--gate`. Phần trình bày thêm: mỗi vùng một dòng tóm tắt; các thay đổi trên 1A/1B từ lúc duyệt
@@ -141,13 +152,17 @@ bản đồ vùng; câu hỏi treo đã đóng; câu hỏi chuyển sang Bước
 hoặc người dùng yêu cầu): đặt `Bản đồ vùng (Mục 1): Đang làm`, ghi nhật ký `Mở lại` với Bước
 `2 (Mục 1)`, sửa, rồi qua lại điểm duyệt Mục 1. Vùng bị ảnh hưởng về `Đang làm — Nhịp 1`, tăng Vòng.
 
-**Sơ đồ bối cảnh của Bước 1 cần đổi.** `01-context.md` đã duyệt, Bước 2 không tự sửa.
+**Tài liệu Bước 1 cần đổi.** `01-context.md` và Tầng 1 đã duyệt, Bước 2 không tự sửa (trừ ghi chú
+trỏ tới).
 - *Tác nhân hay hệ thống ngoài mới:* báo người dùng và hỏi có mở lại Bước 1 không
   (`foundations.md` mục 2).
 - *Tác nhân hay hệ thống ngoài đã có nhận thêm việc mới* (lễ tân nhập ca bác sĩ, quản lý đặt mức
   cọc) mà nhãn `Rel` chưa nói: ghi một dòng Câu hỏi treo với chặng `Bước 1 — cập nhật sơ đồ bối
   cảnh`, làm tiếp. Ở cổng duyệt cuối Bước 2, liệt kê các dòng đó và hỏi người dùng có mở lại Bước 1
   để cập nhật nhãn `Rel` không.
+- *Quy tắc toàn hệ thống mới lộ ra ở Bước 2* (hủy chuyến thì hoàn 100%): ghi ở Từ điển Vùng của vùng
+  áp dụng nó, kèm một dòng Câu hỏi treo chặng `Bước 1 — cập nhật Từ điển Tầng 1`; xử lý ở cổng cuối
+  như trên.
 
 **Thứ tự ưu tiên khi chọn câu hỏi:**
 - Mục 1: vùng xám gộp hay tách → thực thể bị hai vùng giành quyền → vai trò của vùng → kênh liên vùng.
@@ -224,6 +239,8 @@ flowchart TB
   Thực thể Nhóm 2 không vẽ ở đây (nằm ở `erDiagram` của vùng).
 - Mỗi thực thể nằm trong **đúng một** khung. **Không có mũi tên nào.**
 - Không bọc thêm khung "hệ thống" ngoài cùng.
+- Khung có từ 5 thực thể trở lên bị xếp thành một cột rất cao: thêm dòng `direction LR` ngay dưới
+  dòng `subgraph` của khung đó.
 
 ### 4.4. Sơ đồ 1B — Trao đổi thông tin giữa các vùng
 
@@ -310,8 +327,16 @@ Mỗi vùng có dữ liệu **một** `erDiagram`, chỉ gồm thực thể củ
   đời riêng (tiền cọc) thì thành thực thể, **giữ nguyên tên**. Dòng Tầng 2 phân loại `Entity`, Nguồn
   gốc ghi `Nâng từ khái niệm <TÊN> (Tầng 1)`; dòng Tầng 1 nhận ghi chú trỏ tới.
 
+- *Đổi quan hệ hay đổi chủ, giữ tên* (bổ sung so với đặc tả): thực thể giữ nguyên tên nhưng quan hệ
+  đã duyệt ở Bước 1 đổi (ghế nay thuộc sơ đồ ghế, không thuộc xe). Dòng Tầng 1 nhận ghi chú trỏ tới
+  (`→ Bước 2: giữ tên, nay thuộc SEAT_LAYOUT thay vì VEHICLE`); không cần dòng Tầng 2.
+
 Thực thể kết hợp sinh ra khi hóa giải nhiều-nhiều mà mang dữ liệu nghiệp vụ riêng (số lượng, giá,
 thời lượng) là Nhóm 1 và lên 1A; chỉ để nối hai bên thì cân nhắc giữ quan hệ.
+
+Mỗi thực thể trong vùng có ít nhất một quan hệ, hoặc được vùng khác tham chiếu qua `_REF`. Danh mục
+áp theo giá trị (lịch ngày lễ tra theo ngày đi) không nối với thực thể nào thì ghi một dòng
+`` Không có quan hệ: `<THỰC_THỂ>` — <lý do> `` dưới sơ đồ.
 
 **Tham chiếu qua biên `<THỰC_THỂ>_REF`.** Thực thể của vùng khác xuất hiện ở đây phải mang hậu tố
 `_REF` và chỉ có **đúng một** thuộc tính: định danh của thực thể gốc (cùng tên với thuộc tính đầu
@@ -379,6 +404,9 @@ Vùng không có quy trình nào qua bộ lọc thì ghi trong mục Quy trình 
 - **Không bỏ lửng:** mọi nút không phải sân vận động đều có mũi tên đi ra.
 - Điều kiện gộp nhiều biến số thì gom vào **một** hình thoi ghi mã bảng (`"Lệnh hợp lệ theo
   DT-PAYMENT-01?"`) và giải nén ở Bảng Quyết định (mục 9).
+- Biến trong hình thoi chỉ là dữ liệu của vùng mình, hoặc kết quả hộp ủy thác vừa trả về. Cần dữ
+  liệu của vùng khác thì vẽ hộp ủy thác trước hình thoi, hoặc ghi ràng buộc dạng `Tại lúc ghi:`
+  (mục 9.2).
 - Khai báo nút trong `subgraph` của làn, mũi tên viết sau cùng. Nhãn nút và nhãn mũi tên ngắn.
 
 ```mermaid
@@ -398,7 +426,9 @@ flowchart TD
 ```
 
 **Bố cục.** Mermaid tự xếp làn, không bảo đảm các làn thẳng hàng. Giữ ít làn, khai báo làn theo
-thứ tự luồng đi, và kiểm bằng script render. Nhãn chồng thì rút ngắn nhãn trước tiên.
+thứ tự luồng đi, và kiểm bằng script render. Nhãn chồng thì rút ngắn nhãn trước tiên. Mũi tên đi
+xuyên qua hộp thì thử lần lượt: đặt hình thoi vào làn của vùng ra quyết định; khai báo nhánh đi sang
+làn xa trước các nhánh khác; dời khai báo nút đích của nhánh ngang xuống cuối khối.
 
 ## 8. Quy chuẩn vòng đời `stateDiagram-v2` (Mục 4)
 
@@ -416,10 +446,12 @@ Vùng. Thực thể có `enum status` từ 3 giá trị mà không qua bộ lọ
   giữa hai trạng thái và từ `[*]` có nhãn. Nhãn ngắn (2–8 từ).
 - Mọi trạng thái hoặc có mũi tên đi tiếp, hoặc là trạng thái cuối (`--> [*]`). Không có ngõ cụt.
 - **Chuyển theo thời gian** (quá hạn giữ, nhắc trước 24 giờ, tự hủy khi chưa nộp cọc): nhãn bắt đầu
-  bằng `Hết <CHÍNH_SÁCH>` hoặc `Quá <CHÍNH_SÁCH>`; giá trị thời gian là một dòng `Domain Policy` ở Từ
-  điển Vùng; cơ chế canh giờ (bộ hẹn giờ, quét định kỳ) ghi Câu hỏi treo cho Bước 4.
-- Hai mũi tên ngược chiều giữa cùng hai trạng thái hay làm nhãn chồng nhau dù đã rút ngắn: khai báo
-  hai mũi tên đó cách xa nhau trong khối, xen các chuyển khác vào giữa, rồi kiểm lại.
+  bằng `Hết <CHÍNH_SÁCH>` hoặc `Quá <CHÍNH_SÁCH>`. Giá trị thời gian đã có ở Tầng 1 thì gọi thẳng tên
+  dòng Tầng 1, không chép giá trị sang Tầng 2; chưa có thì thêm một dòng `Domain Policy` ở Từ điển
+  Vùng. Cơ chế canh giờ (bộ hẹn giờ, quét định kỳ) ghi Câu hỏi treo cho Bước 4.
+- Hai mũi tên ngược chiều giữa cùng hai trạng thái hay làm nhãn chồng nhau dù đã rút ngắn: thêm dòng
+  `direction LR` ngay dưới `stateDiagram-v2` (cách hiệu quả nhất đã thử); chưa hết thì khai báo hai
+  mũi tên đó cách xa nhau trong khối, rồi kiểm lại.
 
 **Ba câu hỏi ép biên.** Vẽ xong đường thành công, rà từng trạng thái chờ hay đang xử lý (tối đa
 2–3 câu mỗi lượt):
@@ -453,7 +485,8 @@ Kế thừa Tầng 1, **không chép lại** khái niệm không đổi. Một d
 
 - **Phân loại tại Vùng:** `Entity (Nhóm 1)`, `Entity (Nhóm 2)`, `Derived Formula`, `Domain Policy`,
   `Domain Concept`.
-- **Thuật ngữ chuẩn:** ASCII, `UPPER_SNAKE_CASE`, không trùng thuật ngữ của Tầng 1 hay của vùng khác.
+- **Thuật ngữ chuẩn:** ASCII, `UPPER_SNAKE_CASE`, không trùng thuật ngữ của Tầng 1 (trừ thực thể
+  *Nâng cấp*, giữ nguyên tên) hay của vùng khác.
 - **Nguồn gốc:** thực thể Bước 1 bị thay thì nêu tên cũ và phép biến đổi (`Tách từ`, `Đổi tên từ`,
   `Hạ cấp từ`, `Gộp từ`, `Nâng từ khái niệm`, `Hóa giải nhiều-nhiều từ`). Khái niệm mới thì
   `Mới ở Bước 2` kèm chỗ lộ ra.
@@ -495,12 +528,14 @@ của hình thoi>`, ngay dưới là bảng: mỗi cột một điều kiện, c
 **Hai nguồn sinh việc dở:**
 1. *Trong vùng:* thực thể Nhóm 2 vừa thêm đủ phức tạp để cần vòng đời hay lưu đồ riêng; một bất biến
    vừa chốt buộc sửa nhánh ở Nhịp 2.
-2. *Gợn sóng liên vùng:* đang làm vùng B thì thấy B cần thêm yêu cầu mới từ vùng A đã khóa → mở lại
+2. *Gợn sóng liên vùng:* đang làm vùng B thì thấy B cần thêm yêu cầu mới từ vùng A đã khóa, hoặc
+   người dùng nêu một quy tắc mới làm đổi vùng A đã khóa → mở lại
    A: tăng Vòng của A, đặt `Đang làm — Nhịp <n>` (n là nhịp chứa thay đổi), ghi việc dở cho A. Làm
    xong B rồi quay lại A. Sửa A lại đụng tới B thì xử lý giống hệt theo chiều ngược.
 
-Vòng mở lại do gợn sóng cũng tính vào cầu dao 3 vòng. Một vùng bị gợn sóng mở lại lần thứ hai: hỏi
-người dùng có nên gộp hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn).
+Vòng mở lại do gợn sóng cũng tính vào cầu dao 3 vòng, và tăng cột **Gợn sóng** của vùng bị mở lại
+(để phiên sau còn biết lý do). Một vùng bị gợn sóng mở lại lần thứ hai: hỏi người dùng có nên gộp
+hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn).
 
 **Vòng 1** nạp toàn bộ thực thể của vùng từ 1A và các kênh từ 1B. **Vòng 2 trở đi** giữ nguyên phần
 đã chốt, chỉ xử lý các mục trong Delta Queue qua đủ 3 nhịp, rồi soát lại tam giác đồng bộ.
@@ -515,8 +550,8 @@ treo cho Bước 3–4. **Câu hỏi kỹ thuật không bao giờ mở thêm v�
 3. Bảng Bất biến không mâu thuẫn với lưu đồ và vòng đời;
 4. tam giác đồng bộ khớp hoàn toàn.
 
-**Lớp dừng 2 — Cầu dao 3 vòng.** Hết vòng thứ 3 mà Delta Queue vẫn sinh thêm thực thể hay luồng mới:
-dừng và hỏi người dùng bằng câu hỏi lựa chọn:
+**Lớp dừng 2 — Cầu dao 3 vòng.** Xong Nhịp 3 của vòng thứ 3 mà Delta Queue vẫn còn việc phải mở
+vòng thứ 4 (thực thể hay luồng mới): dừng và hỏi người dùng bằng câu hỏi lựa chọn:
 - *Tách vùng* (khuyến nghị khi vùng ôm nhiều quy trình độc lập): mở lại bản đồ vùng (mục 3), tách
   siêu vùng thành hai;
 - *Khóa phạm vi phiên bản đầu*: các mục còn lại ghi vào Câu hỏi treo với chặng `Sau phiên bản đầu`,
@@ -534,6 +569,8 @@ Bảng có 5 cột: Mã, Vấn đề / Câu hỏi, Phát sinh từ đâu, Chặn
 - Câu thuộc hai bước (`Bước 2 (…); Bước 4 (…)`): giải quyết phần của Bước 2, đóng dòng với
   `Đã giải quyết — <ở đâu>; phần còn lại: OQ-xx`, và ghi phần còn lại thành dòng mới `OQ-xx` cho bước
   sau, cột Phát sinh trỏ về mã cũ.
+- Câu hỏi kỹ thuật mới trùng một dòng đã có: sửa dòng đó (bổ sung nội dung, chỉnh cột Chặng) thay vì
+  thêm dòng mới.
 - Không xóa dòng đã giải quyết; mã không dùng lại.
 
 ## 12. Rào chắn cứng
@@ -561,6 +598,7 @@ python "<skill>/scripts/render_check.py" docs/design --only 02-domains.md --only
 ```
 
 Script render ở Bước 2 chỉ kiểm sơ đồ của Bước 2 (`--only`); sơ đồ của Bước 1 đã duyệt, không sửa.
+Chạy nền rồi đợi script in dòng `Mở http://127.0.0.1:…` mới mở trang.
 
 Cách đọc kết quả và cách dùng script render: như `step-1-context.md` mục 9. Script kiểm chặt dần
 theo tiến độ:
