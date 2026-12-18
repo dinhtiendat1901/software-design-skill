@@ -1,0 +1,50 @@
+---
+name: software-design
+description: Phân tích và thiết kế phần mềm TRƯỚC khi viết code, đi từng bước có cổng duyệt; tài liệu Markdown chứa sơ đồ Mermaid (C4, erDiagram) và bảng ngắn là mặt phẳng làm việc chung. Bước 1 khóa bối cảnh hệ thống dạng hộp đen - sơ đồ C4Context, Từ điển Cốt lõi, erDiagram thực thể hạt nhân, bảng Câu hỏi treo. Dùng khi người dùng muốn phân tích yêu cầu, làm rõ bài toán, thiết kế hệ thống, kiến trúc hay mô hình dữ liệu cho phần mềm sắp xây ("phân tích thiết kế", "thiết kế hệ thống", "làm rõ yêu cầu", "sơ đồ bối cảnh", "từ điển thuật ngữ", "system design", "requirements analysis", "C4 model", "domain model"), khi họ đưa mô tả dự án và muốn đi từng bước trước khi code, hoặc khi docs/design đã có tài liệu của skill này và họ muốn tiếp tục, sửa hay duyệt một bước. Không dùng để viết code, giải thích luồng chạy của code có sẵn, hay vẽ một sơ đồ lẻ ngoài quy trình thiết kế.
+---
+
+# Software Design — Phân tích & Thiết kế trước khi triển khai
+
+Hội thoại dài với agent là văn bản tuyến tính, còn hệ thống phần mềm là một đồ thị nhiều chiều.
+Sau vài chục lượt, cả người lẫn agent đều mất toàn cảnh. Skill này giữ toàn cảnh trong **bộ tài
+liệu thiết kế** (Markdown + Mermaid + bảng ngắn) mà người dùng mở xem song song với cửa sổ chat.
+Hội thoại chỉ dùng để hỏi, cân nhắc đánh đổi và duyệt thay đổi trên tài liệu.
+
+Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi bước kết thúc ở **cổng duyệt**:
+
+| Bước | Nội dung | File hướng dẫn | Đặc tả |
+| :--- | :--- | :--- | :--- |
+| 1 | Bối cảnh hệ thống & Thực thể hạt nhân | `references/step-1-context.md` | Có |
+| 2 | Phân tích & phân rã vùng nghiệp vụ + hành vi | — | Chưa có |
+| 3 | Kiến trúc tổng thể (HLD) | — | Chưa có |
+| 4 | Thiết kế chi tiết (LLD) | — | Chưa có |
+
+## Luôn làm trước tiên
+
+1. Đọc `references/foundations.md`: luật nền áp dụng cho **mọi** bước (thư mục tài liệu, file
+   trạng thái, giao thức hỏi đáp, cổng duyệt, Từ điển phân tầng, erDiagram 3 chặng).
+2. Xác định bước hiện tại từ file trạng thái `docs/design/README.md` (cách đọc: mục
+   "Thư mục tài liệu & file trạng thái" trong `foundations.md`). Chưa có file đó → dự án mới, bắt đầu Bước 1.
+3. Đọc file hướng dẫn của bước đó trong bảng trên, rồi làm theo.
+
+Nếu bước cần làm tiếp **chưa có đặc tả** (ô "File hướng dẫn" là —): báo người dùng bước trước đã
+duyệt xong, bước này chưa có trong skill, rồi dừng. Không tự nghĩ ra quy trình, đầu ra hay
+checklist cho bước chưa có đặc tả.
+
+## Luật không được vi phạm ở mọi bước
+
+- **Không vượt cổng duyệt.** Hết mỗi bước phải dừng, trình kết quả và chờ người dùng duyệt rõ ràng.
+- **Chỉ ghi vào thư mục tài liệu thiết kế.** Không viết hay sửa mã nguồn ứng dụng.
+- **Không tự suy diễn ngầm.** Điều chưa được người dùng xác nhận mà phải ghi tạm vào tài liệu thì
+  gắn nhãn `[Giả định]` và đưa vào câu hỏi ở các lượt sau.
+- **Giữ phạm vi bước hiện tại.** Vấn đề thuộc bước sau thì ghi vào Câu hỏi treo, không bàn sâu.
+
+## Thêm một bước mới vào skill (dành cho người bảo trì skill)
+
+Mỗi bước là một mô-đun độc lập gắn vào luật nền:
+
+1. `references/step-N-<tên>.md` — mục tiêu, đầu ra, quy chuẩn, guardrails, checklist tự kiểm.
+2. `assets/templates/step-N/` — khung tài liệu đầu ra (nếu có tài liệu mới).
+3. `scripts/check_stepN.py` — kiểm tự động phần đo được của checklist (nếu có).
+4. Cập nhật bảng bước ở đầu file này. Luật nền trong `foundations.md` không cần sửa trừ khi
+   đặc tả mới thay đổi chính luật nền.

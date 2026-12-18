@@ -1,0 +1,224 @@
+"""Test cho scripts/check_step1.py.
+
+Mỗi ca sai lấy bộ ví dụ ngân hàng (đạt hết) rồi làm hỏng đúng một chỗ, và kiểm script báo
+đúng tiêu chí đó. Chạy: python -m unittest discover -s tests
+"""
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import check_step1 as chk  # noqa: E402
+
+EXAMPLE = ROOT / "assets" / "examples" / "banking"
+
+
+class CheckStep1Test(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.dir = self.tmp / "design"
+        shutil.copytree(EXAMPLE, self.dir)
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # -- helpers
+    def edit(self, name: str, old: str, new: str) -> None:
+        path = self.dir / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text, f"fixture text not found in {name}: {old!r}")
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def run_check(self) -> chk.Report:
+        rep, _ = chk.run(self.dir)
+        return rep
+
+    def assertFails(self, crit: int, fragment: str) -> None:
+        rep = self.run_check()
+        msgs = [i.msg for i in rep.issues[crit] if i.level == "FAIL"]
+        self.assertTrue(any(fragment in m for m in msgs),
+                        f"criterion {crit}: no FAIL containing {fragment!r}; got {msgs}")
+
+    def assertWarns(self, crit: int, fragment: str) -> None:
+        rep = self.run_check()
+        msgs = [i.msg for i in rep.issues[crit] if i.level == "WARN"]
+        self.assertTrue(any(fragment in m for m in msgs),
+                        f"criterion {crit}: no WARN containing {fragment!r}; got {msgs}")
+
+    # -- the reference example passes cleanly
+    def test_example_passes(self) -> None:
+        rep, code = chk.run(self.dir)
+        self.assertEqual(code, 0)
+        self.assertEqual(rep.count("FAIL"), 0)
+        self.assertEqual(rep.count("WARN"), 0)
+
+    def test_missing_file_exit_2(self) -> None:
+        (self.dir / "glossary.md").unlink()
+        _, code = chk.run(self.dir)
+        self.assertEqual(code, 2)
+
+    # -- criterion 1
+    def test_container_inside_context(self) -> None:
+        self.edit("01-context.md", '    }\n\n    Boundary(bx',
+                  '        Container(api, "Backend API", "Spring")\n    }\n\n    Boundary(bx')
+        self.assertFails(1, "chi tiết bên trong hộp đen")
+
+    def test_two_internal_systems(self) -> None:
+        self.edit("01-context.md", '    }\n\n    Boundary(bx',
+                  '        System(sys2, "Hệ thống phụ", "Phụ")\n    }\n\n    Boundary(bx')
+        self.assertFails(1, "cần đúng 1 hệ thống trung tâm")
+
+    def test_system_outside_boundary(self) -> None:
+        self.edit("01-context.md", 'System_Boundary(b0, "Ranh giới hệ thống (In-scope)") {', "")
+        self.edit("01-context.md", "    }\n\n    Boundary(bx", "\n    Boundary(bx")
+        self.assertFails(1, "không nằm trong System_Boundary")
+
+    def test_c4_line_missing_paren(self) -> None:
+        # Mermaid nuốt im lặng dòng này; script phải báo.
+        self.edit("01-context.md", 'Person(opsStaff, "Nhân viên Đối soát", "Theo dõi giao dịch treo và xử lý sai lệch cuối kỳ")',
+                  'Person(opsStaff, "Nhân viên Đối soát", "Theo dõi giao dịch treo và xử lý sai lệch cuối kỳ"')
+        self.assertFails(1, "sai cú pháp")
+
+    def test_c4_line_unbalanced_quote(self) -> None:
+        self.edit("01-context.md", 'Person(customer, "Khách hàng",', 'Person(customer, "Khách hàng,')
+        self.assertFails(1, "sai cú pháp")
+
+    def test_external_grouped_outside_system_boundary_ok(self) -> None:
+        # Gom System_Ext vào Boundary riêng (bố cục khuyến nghị) không bị coi là lỗi.
+        rep = self.run_check()
+        self.assertEqual([i for i in rep.issues[1] if i.level == "FAIL"], [])
+
+    def test_external_inside_system_boundary(self) -> None:
+        self.edit("01-context.md", '    }\n\n    Boundary(bx', '        System_Ext(erp, "ERP", "Phần mềm có sẵn")\n    }\n\n    Boundary(bx')
+        self.assertFails(1, "nằm trong System_Boundary")
+
+    def test_tech_keyword_warns(self) -> None:
+        self.edit("01-context.md", "điều phối lệnh chuyển tiền\")", "điều phối lệnh chuyển tiền qua Kafka\")")
+        self.assertWarns(1, "Kafka")
+
+    # -- criterion 2
+    def test_generic_rel_label(self) -> None:
+        self.edit("01-context.md", '"Tra cứu lô giao dịch và xử lý ngoại lệ đối soát"', '"Sử dụng"')
+        self.assertFails(2, "nhãn chung chung")
+
+    def test_protocol_in_rel_label(self) -> None:
+        self.edit("01-context.md", '"Yêu cầu gửi OTP và thông báo biến động số dư"',
+                  '"POST /api/v2/notify JSON"')
+        self.assertFails(2, "chi tiết giao thức")
+
+    def test_rel_technology_argument(self) -> None:
+        self.edit("01-context.md", '"Yêu cầu gửi OTP và thông báo biến động số dư")',
+                  '"Yêu cầu gửi OTP và thông báo biến động số dư", "HTTPS")')
+        self.assertFails(2, "tham số công nghệ")
+
+    def test_rel_unknown_alias(self) -> None:
+        self.edit("01-context.md", "Rel(opsStaff, ledgerSys", "Rel(opsTeam, ledgerSys")
+        self.assertFails(2, "alias chưa khai báo")
+
+    # -- criterion 3
+    def test_unquoted_er_label(self) -> None:
+        self.edit("01-context.md", 'CUSTOMER ||--o{ ACCOUNT : "sở hữu"', "CUSTOMER ||--o{ ACCOUNT : owns")
+        self.assertFails(3, "nhãn quan hệ phải đặt trong")
+
+    def test_missing_cardinality(self) -> None:
+        self.edit("01-context.md", 'CUSTOMER ||--o{ ACCOUNT : "sở hữu"', 'CUSTOMER -- ACCOUNT : "sở hữu"')
+        self.assertFails(3, "quan hệ sai cú pháp")
+
+    def test_mixed_naming(self) -> None:
+        self.edit("01-context.md", 'BENEFICIARY ||--o{ TRANSFER_ORDER', 'Beneficiary ||--o{ TRANSFER_ORDER')
+        self.assertFails(3, "thống nhất UPPER_SNAKE_CASE")
+
+    def test_class_diagram_rejected(self) -> None:
+        path = self.dir / "01-context.md"
+        path.write_text(path.read_text(encoding="utf-8")
+                        + "\n```mermaid\nclassDiagram\n    class CUSTOMER\n```\n", encoding="utf-8")
+        self.assertFails(3, "classDiagram")
+
+    # -- criterion 4
+    def test_physical_type_and_key(self) -> None:
+        self.edit("01-context.md", 'string customer_code "Mã khách hàng nghiệp vụ"',
+                  'varchar(64) customer_code PK "Mã khách hàng nghiệp vụ"')
+        self.assertFails(4, "không phải kiểu khái niệm")
+        self.assertFails(4, "PK/FK/UK")
+
+    def test_technical_column(self) -> None:
+        self.edit("01-context.md", 'string currency "Loại tiền tệ"', 'datetime created_at "Ngày tạo"')
+        self.assertFails(4, "cột kỹ thuật")
+
+    def test_too_many_attributes(self) -> None:
+        self.edit("01-context.md", 'string currency "Loại tiền tệ"',
+                  'string currency "Loại tiền tệ"\n        string branch "Chi nhánh"\n'
+                  '        date opened_on "Ngày mở"')
+        self.assertFails(4, "tối đa 3")
+
+    def test_group3_entity(self) -> None:
+        self.edit("01-context.md", "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"",
+                  "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"\n"
+                  "    TRANSFER_ORDER ||--o{ OUTBOX_EVENT : \"phát\"")
+        self.assertFails(4, "thực thể kỹ thuật")
+
+    def test_group2_entity_warns(self) -> None:
+        self.edit("01-context.md", "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"",
+                  "    BENEFICIARY ||--o{ TRANSFER_ORDER : \"nhận tiền qua\"\n"
+                  "    ACCOUNT ||--o{ BALANCE_HOLD : \"phong tỏa\"")
+        self.assertWarns(4, "Nhóm 2")
+
+    # -- criterion 5
+    def test_entity_missing_from_glossary(self) -> None:
+        self.edit("glossary.md", "| `BENEFICIARY` |", "| `PAYEE` |")
+        self.assertFails(5, "BENEFICIARY không có trong cột Thuật ngữ chuẩn")
+
+    def test_entity_case_mismatch_hint(self) -> None:
+        self.edit("glossary.md", "| `BENEFICIARY` |", "| `Beneficiary` |")
+        self.assertFails(5, "gần khớp: Beneficiary")
+
+    # -- criterion 6
+    def test_person_label_not_in_glossary(self) -> None:
+        self.edit("01-context.md", 'Person(opsStaff, "Nhân viên Đối soát"', 'Person(opsStaff, "Kế toán viên"')
+        self.assertFails(6, "\"Kế toán viên\" không có trong cột Tên hiển thị")
+
+    def test_display_name_unicode_normalisation(self) -> None:
+        # Cùng chữ nhưng gõ dấu dạng tổ hợp (NFD) vẫn phải khớp.
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", "Nhân viên Đối soát")
+        self.edit("01-context.md", 'Person(opsStaff, "Nhân viên Đối soát"', f'Person(opsStaff, "{nfd}"')
+        rep = self.run_check()
+        self.assertEqual([i for i in rep.issues[6] if i.level == "FAIL"], [])
+
+    # -- criterion 7
+    def test_missing_disambiguation(self) -> None:
+        self.edit("glossary.md", "| Khác với hạn mức mỗi lệnh; không gọi là `quota`. |", "|  |")
+        self.assertFails(7, "thiếu phần Phân biệt")
+
+    def test_duplicate_term(self) -> None:
+        self.edit("glossary.md", "| `DAILY_LIMIT` |", "| `CUTOFF_WINDOW` |")
+        self.assertFails(7, "bị trùng")
+
+    # -- criterion 8
+    def test_duplicate_oq_id(self) -> None:
+        self.edit("open-questions.md", "| `OQ-02` |", "| `OQ-01` |")
+        self.assertFails(8, "bị trùng")
+
+    def test_bad_oq_id(self) -> None:
+        self.edit("open-questions.md", "| `OQ-02` |", "| Q2 |")
+        self.assertFails(8, "không đúng dạng")
+
+    # -- other
+    def test_assumption_warns(self) -> None:
+        self.edit("glossary.md", "Tổng số tiền tối đa", "[Giả định] Tổng số tiền tối đa")
+        self.assertWarns(9, "[Giả định]")
+
+    def test_placeholder_fails(self) -> None:
+        self.edit("01-context.md", "Hệ thống Thanh toán & Sổ cái\", \"Quản lý",
+                  "{{Tên hệ thống}}\", \"Quản lý")
+        self.assertFails(9, "chỗ trống của file mẫu")
+
+
+if __name__ == "__main__":
+    unittest.main()
