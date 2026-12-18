@@ -4,10 +4,13 @@
 Bản đồ vùng: Đang làm / Chờ duyệt / Đã duyệt (YYYY-MM-DD).
 Trạng thái vùng: Chưa làm / Đang làm — Nhịp 1 / Đang làm — Nhịp 2 / Đang làm — Nhịp 3 /
 Chờ xác nhận khóa / Đã khóa. Vòng: số vòng đã chạy (0 khi chưa làm).
-Việc còn dở (Delta Queue): "—" khi rỗng, nhiều mục thì cách nhau bằng "; ". -->
+Việc còn dở (Delta Queue): "—" khi rỗng, nhiều mục thì cách nhau bằng "; ".
+Đang chờ người dùng: câu đã hỏi mà chưa có trả lời, để phiên sau hỏi tiếp ("—" khi không có). -->
 
 Bản đồ vùng (Mục 1): Đang làm
 
 | Thứ tự | Mã vùng | Vai trò | Trạng thái | Vòng | Việc còn dở (Delta Queue) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `{{MÃ VÙNG}}` | {{Core}} | Chưa làm | 0 | — |
+
+Đang chờ người dùng: —

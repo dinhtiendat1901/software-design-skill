@@ -257,8 +257,10 @@ python "<skill>/scripts/render_check.py" docs/design --serve 8765   # chạy n�
 
 Mở `http://127.0.0.1:8765/index.html` bằng công cụ trình duyệt nếu có. Đọc `window.__renderResults`
 sau khi `document.body.dataset.done === "1"`; chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang,
-script dựng lại trang từ tài liệu hiện tại: sửa xong chỉ cần tải lại. Xong việc thì dừng tiến trình
-mình đã chạy. Không có trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ
+script dựng lại trang từ tài liệu hiện tại: sửa xong chỉ cần tải lại. Trang chỉ render khi tab đang
+hiện; render lúc tab ẩn thì bản tóm tắt cảnh báo và kết quả không đáng tin. Kết quả lạ ở sơ đồ không
+đổi gì (ví dụ `C4Context` bỗng thành một cột dọc, báo chồng hàng loạt): mở trang ở một tab mới đang
+hiện rồi đọc lại, và chụp ảnh để xem tận mắt. Xong việc thì dừng tiến trình mình đã chạy. Không có trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ
 có nhãn chồng không.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |

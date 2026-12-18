@@ -489,16 +489,25 @@ class Ctx:
     progress: dict[str, dict] = field(default_factory=dict)
     map_status: str | None = None
     docs: dict[str, DomainDoc] = field(default_factory=dict)
+    channels: set[frozenset[str]] = field(default_factory=set)  # cặp vùng có mũi tên trên 1B
 
-    def level(self, code: str) -> str | None:
-        """Mức báo cho phần bắt buộc còn thiếu của một vùng, theo tiến độ."""
+    NEED_BEAT = {"er": 1, "behaviour": 2, "tier2": 3, "inv": 3}
+
+    def level(self, code: str, need: str = "er") -> str | None:
+        """Mức báo khi một phần bắt buộc của vùng còn thiếu, theo tiến độ và nhịp của vùng.
+
+        Vùng đã khóa (hoặc --gate): FAIL. Đang làm: WARN khi đã tới nhịp cần phần đó
+        (ER từ Nhịp 1, lưu đồ/vòng đời từ Nhịp 2, Từ điển Vùng/Bất biến ở Nhịp 3). Chưa làm: không báo.
+        """
         if self.gate:
             return "FAIL"
         status = self.progress.get(code, {}).get("status", "")
         if status in ("Đã khóa", "Chờ xác nhận khóa"):
             return "FAIL"
         if status.startswith("Đang làm"):
-            return "WARN"
+            m = re.search(r"Nhịp\s*([123])", status)
+            beat = int(m.group(1)) if m else 3
+            return "WARN" if beat >= self.NEED_BEAT[need] else None
         return None
 
     def trail_level(self) -> str:
@@ -689,45 +698,31 @@ def check_1b(ctx: Ctx, loc: Located, text: str) -> None:
             rep.warn(1, at(e.line), f"Sơ đồ 1B: hai mũi tên cùng chiều {e.src} → {e.dst} — gộp nhãn")
         pairs.setdefault((e.src, e.dst), e.line)
         graph.setdefault(e.src, set()).add(e.dst)
-    acked = [set(re.findall(r"[A-Z][A-Z0-9_]*", m.group("codes"))) for m in CYCLE_ACK_RE.finditer(text)]
-    for comp in strongly_connected(graph):
-        if len(comp) < 2:
-            continue
-        if not any(comp <= codes for codes in acked):
-            rep.warn(1, at(loc.fence), "Sơ đồ 1B: vòng phụ thuộc giữa " + ", ".join(sorted(comp)) +
-                     " — dấu hiệu hỏi–đáp vòng tròn; hỏi người dùng, giữ thì ghi 'Vòng phụ thuộc đã xác nhận: A ↔ B — lý do' (liệt kê mọi vùng trong vòng)")
+    ctx.channels = {frozenset((e.src, e.dst)) for e in flow.edges if e.src != e.dst}
+    # Mỗi dòng xác nhận che đúng một vòng: tập vùng của dòng phải bằng tập vùng của vòng.
+    acked = {frozenset(re.findall(r"[A-Z][A-Z0-9_]*", m.group("codes"))) for m in CYCLE_ACK_RE.finditer(text)}
+    for cycle in simple_cycles(graph):
+        if frozenset(cycle) not in acked:
+            rep.warn(1, at(loc.fence), "Sơ đồ 1B: vòng phụ thuộc " + " → ".join(cycle + cycle[:1]) +
+                     " — dấu hiệu hỏi–đáp vòng tròn; hỏi người dùng, giữ thì ghi dòng 'Vòng phụ thuộc đã xác nhận: "
+                     + " ↔ ".join(cycle) + " — <lý do>'")
 
 
-def strongly_connected(graph: dict[str, set[str]]) -> list[set[str]]:
-    index, low, stack, on, out = {}, {}, [], set(), []
-    counter = [0]
-    nodes = set(graph) | {v for vs in graph.values() for v in vs}
+def simple_cycles(graph: dict[str, set[str]]) -> list[list[str]]:
+    """Mọi vòng đơn (không lặp vùng), mỗi vòng bắt đầu ở vùng có tên nhỏ nhất của nó."""
+    nodes = sorted(set(graph) | {v for vs in graph.values() for v in vs})
+    found: list[list[str]] = []
 
-    def visit(v: str) -> None:
-        index[v] = low[v] = counter[0]
-        counter[0] += 1
-        stack.append(v)
-        on.add(v)
-        for w in graph.get(v, ()):
-            if w not in index:
-                visit(w)
-                low[v] = min(low[v], low[w])
-            elif w in on:
-                low[v] = min(low[v], index[w])
-        if low[v] == index[v]:
-            comp = set()
-            while True:
-                w = stack.pop()
-                on.discard(w)
-                comp.add(w)
-                if w == v:
-                    break
-            out.append(comp)
+    def walk(start: str, path: list[str], allowed: set[str]) -> None:
+        for w in sorted(graph.get(path[-1], ())):
+            if w == start and len(path) > 1:
+                found.append(list(path))
+            elif w in allowed and w not in path:
+                walk(start, path + [w], allowed)
 
-    for v in sorted(nodes):
-        if v not in index:
-            visit(v)
-    return out
+    for i, start in enumerate(nodes):
+        walk(start, [start], set(nodes[i + 1:]))
+    return found
 
 
 # ---------------------------------------------------------------- domain documents
@@ -755,7 +750,7 @@ def load_tier2(ctx: Ctx, doc: DomainDoc) -> None:
     rep = ctx.rep
     t = find(doc.tabs, "Thuật ngữ chuẩn", "Nguồn gốc")
     if t is None:
-        level = ctx.level(doc.code) or "WARN"
+        level = ctx.level(doc.code, "tier2") or "WARN"
         rep.add(level, 7, doc.rel, "thiếu bảng Từ điển Vùng — Tầng 2 (cột 'Thuật ngữ chuẩn', …, 'Nguồn gốc')")
         return
     doc.tier2_table = True
@@ -785,7 +780,15 @@ def load_tier2(ctx: Ctx, doc: DomainDoc) -> None:
             rep.fail(7, at, f"{row.term} bị trùng trong Từ điển Vùng (dòng {doc.tier2[row.term].line})")
             continue
         if row.term in ctx.tier1:
-            rep.fail(7, at, f"{row.term} đã có ở Tầng 1 — Tầng 2 không định nghĩa lại; đổi nghĩa thì đặt tên mới")
+            t1 = ctx.tier1[row.term]
+            promoted = (kind.startswith("Entity") and not any(k.startswith("Entity") for k in t1["kinds"])
+                        and re.search(r"Nâng từ", row.origin))
+            if not promoted:
+                rep.fail(7, at, f"{row.term} đã có ở Tầng 1 — Tầng 2 không định nghĩa lại; đổi nghĩa thì đặt tên mới "
+                         "(khái niệm Tầng 1 thành thực thể thì Nguồn gốc ghi 'Nâng từ …')")
+            elif not POINTER_RE.search(t1["definition"]):
+                rep.add(ctx.trail_level(), 7, f"{GLOSSARY_FILE}:{t1['line']}", f"{row.term} được nâng thành thực thể ở "
+                        f"vùng {doc.code} — thêm ghi chú '→ Bước 2: …' vào ô Định nghĩa của dòng Tầng 1")
         doc.tier2[row.term] = row
 
 
@@ -798,7 +801,7 @@ def check_domain_er(ctx: Ctx, doc: DomainDoc) -> None:
     owned_1a = [e for e, c in ctx.owner_1a.items() if c == doc.code]
     if not ers:
         if owned_1a:
-            rep.add(ctx.level(doc.code), 3, doc.rel, "chưa có erDiagram Chặng 2 của vùng")
+            rep.add(ctx.level(doc.code, "er"), 3, doc.rel, "chưa có erDiagram Chặng 2 của vùng")
         return
     if len(ers) > 1:
         rep.fail(3, f"{doc.rel}:{ers[1].fence}", f"có {len(ers)} erDiagram — mỗi vùng một sơ đồ")
@@ -824,11 +827,6 @@ def check_domain_er(ctx: Ctx, doc: DomainDoc) -> None:
                 rep.fail(3, f"{doc.rel}:{first.line}", f"{name}: chú thích thuộc tính đầu tiên phải bắt đầu bằng 'Nhóm 1:' hoặc 'Nhóm 2:'")
         for a in ent.attrs:
             check_attr(rep, doc, ent, a)
-    linked = {n for a, b, _ in doc.er.rels for n in (a, b)}
-    if len(doc.er.entities) > 1:
-        for name, ent in doc.er.entities.items():
-            if name not in linked:
-                rep.warn(3, f"{doc.rel}:{ent.line}", f"{name} không có quan hệ nào")
 
 
 def check_attr(rep: Report, doc: DomainDoc, ent: Entity, a: Attr) -> None:
@@ -848,8 +846,20 @@ def check_attr(rep: Report, doc: DomainDoc, ent: Entity, a: Attr) -> None:
             rep.warn(3, at, f"{ent.name}.{a.name}: giá trị enum nên viết UPPER_SNAKE_CASE: {', '.join(bad[:4])}")
 
 
+def check_unlinked(ctx: Ctx, doc: DomainDoc) -> None:
+    """Thực thể không có quan hệ trong vùng; bỏ qua danh mục mà vùng khác tham chiếu qua _REF."""
+    if doc.er is None or len(doc.er.entities) < 2:
+        return
+    linked = {n for a, b, _ in doc.er.rels for n in (a, b)}
+    referenced = {e.base for d in ctx.docs.values() if d.er for e in d.er.entities.values() if e.is_ref}
+    for name, ent in doc.er.entities.items():
+        if name not in linked and name not in referenced:
+            ctx.rep.warn(3, f"{doc.rel}:{ent.line}", f"{name} không có quan hệ nào")
+
+
 def check_refs(ctx: Ctx, doc: DomainDoc) -> None:
     rep = ctx.rep
+    check_unlinked(ctx, doc)
     if doc.er is None:
         return
     for name, ent in doc.er.entities.items():
@@ -925,7 +935,7 @@ def check_flows(ctx: Ctx, doc: DomainDoc, terms: set[str]) -> None:
     rep = ctx.rep
     flows = [loc for loc in doc.located if loc.block.kind in ("flowchart", "graph")]
     if not flows and not NO_FLOW_RE.search(doc.text):
-        rep.add(ctx.level(doc.code), 5, doc.rel,
+        rep.add(ctx.level(doc.code, "behaviour"), 5, doc.rel,
                 "chưa có lưu đồ nào và chưa ghi 'Không có quy trình qua bộ lọc: <lý do>'")
     lanes_ok = lane_names(ctx)
     dt_headings = {m.group(0) for m in DT_RE.finditer("\n".join(
@@ -947,8 +957,13 @@ def check_flows(ctx: Ctx, doc: DomainDoc, terms: set[str]) -> None:
                 rep.warn(5, f"{doc.rel}:{no}", f"làn \"{lab}\" không khớp Tên hiển thị của tác nhân/hệ thống ngoài "
                          "(Tầng 1) hay tên vùng nào")
             lane_kind[sid] = kind
-        if len(flow.lanes) > 4:
-            rep.warn(5, where, f"{len(flow.lanes)} làn — tối đa 4, nhiều làn khó đọc")
+        if len(flow.lanes) > 5:
+            rep.warn(5, where, f"{len(flow.lanes)} làn — tối đa 5, nhiều làn khó đọc")
+        for sid, kind in lane_kind.items():
+            if kind in ctx.charter and kind != doc.code and frozenset((doc.code, kind)) not in ctx.channels:
+                rep.add(ctx.level(doc.code, "behaviour") or "WARN", 9, f"{doc.rel}:{flow.lanes[sid][1]}",
+                        f"lưu đồ có làn của vùng {kind} nhưng 1B chưa có mũi tên giữa {doc.code} và {kind} — "
+                        "kênh mới phải hỏi người dùng rồi thêm vào 1B")
         n = len(flow.nodes)
         if n > 15 or n < 7:
             rep.warn(5, where, f"{n} nút — lưu đồ nên khoảng 7–15 nút ({'tách quy trình' if n > 15 else 'quy trình có thật sự qua bộ lọc?'})")
@@ -1084,6 +1099,18 @@ def check_glossary_links(ctx: Ctx, doc: DomainDoc) -> None:
             rep.warn(7, f"{doc.rel}:{row.line}", f"{term} phân loại Entity nhưng không có trên erDiagram của vùng")
 
 
+def check_context_coverage(ctx: Ctx, map_text: str) -> None:
+    """Mỗi tác nhân và hệ thống ngoài của Bước 1 phải có vùng nhận việc với nó."""
+    corpus = map_text + "\n".join(d.text for d in ctx.docs.values())
+    level = "FAIL" if ctx.gate else "WARN"
+    for term, row in ctx.tier1.items():
+        if not ({"Actor", "External System"} & set(row["kinds"])) or not row["display"]:
+            continue
+        if row["display"] not in corpus:
+            ctx.rep.add(level, 1, f"{GLOSSARY_FILE}:{row['line']}", f"\"{row['display']}\" (Bước 1) chưa được vùng nào "
+                        "nhận: nêu trong Hồ sơ Vùng (cột Trách nhiệm) hoặc làm làn trên lưu đồ của vùng xử lý nó")
+
+
 def check_seed_trail(ctx: Ctx) -> None:
     rep = ctx.rep
     placed = set(ctx.owner_1a)
@@ -1123,7 +1150,7 @@ def check_invariants(ctx: Ctx, doc: DomainDoc, all_codes: dict[str, str], terms:
     t = find(doc.tabs, "Mã luật")
     if t is None or not t.rows:
         if role != "Generic":
-            rep.add(ctx.level(doc.code), 8, doc.rel, f"vùng {role} chưa có Bảng Bất biến (cột 'Mã luật', …) — bắt buộc với Core và Supporting")
+            rep.add(ctx.level(doc.code, "inv"), 8, doc.rel, f"vùng {role} chưa có Bảng Bất biến (cột 'Mã luật', …) — bắt buộc với Core và Supporting")
         return
     ci = {k: col(t, k) for k in ("Mã luật", "Phát biểu", "Thực thể", "Hệ quả")}
     for key, idx in ci.items():
@@ -1145,6 +1172,9 @@ def check_invariants(ctx: Ctx, doc: DomainDoc, all_codes: dict[str, str], terms:
         for key in ("Phát biểu", "Thực thể", "Hệ quả"):
             if not cell(cells, ci[key]):
                 rep.fail(8, at, f"{code}: ô '{key}' trống")
+        for tok in TERM_TOKEN_RE.findall(cell(cells, ci["Phát biểu"])):
+            if tok not in terms:
+                rep.warn(8, at, f"{code}: '{tok}' trong phát biểu không có trong Từ điển, erDiagram hay enum — sai chính tả?")
         for name in backticked(cells[ci["Thực thể"]] if ci["Thực thể"] < len(cells) else ""):
             if name not in terms:
                 rep.warn(8, at, f"{code}: '{name}' không phải thực thể hay thuật ngữ đã biết")
@@ -1153,7 +1183,7 @@ def check_invariants(ctx: Ctx, doc: DomainDoc, all_codes: dict[str, str], terms:
 def check_role_depth(ctx: Ctx, doc: DomainDoc) -> None:
     role = ctx.charter[doc.code].role
     kinds = [loc.block.kind for loc in doc.located]
-    if role == "Core" and ctx.level(doc.code) and not any(k in ("flowchart", "graph", "stateDiagram-v2", "stateDiagram") for k in kinds):
+    if role == "Core" and ctx.level(doc.code, "behaviour") and not any(k in ("flowchart", "graph", "stateDiagram-v2", "stateDiagram") for k in kinds):
         ctx.rep.warn(2, doc.rel, "vùng Core chưa có lưu đồ hay vòng đời nào — vùng lõi cần phân tích sâu")
     for no, line in enumerate(doc.text.splitlines(), 1):
         if USE_CASE_RE.search(line):
@@ -1316,6 +1346,7 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
         check_invariants(ctx, doc, inv_codes, terms)
         check_role_depth(ctx, doc)
     check_seed_trail(ctx)
+    check_context_coverage(ctx, texts[DOMAINS_FILE])
     check_progress(ctx)
     check_backpatch(ctx)
     check_open_questions(ctx, texts[OQ_FILE])
@@ -1326,15 +1357,22 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     return rep, 1 if rep.count("FAIL") else 0
 
 
+MAP_GATE_CRITERIA = {1, 7, 11}  # phần có ở lúc duyệt bản đồ vùng
+
+
 def print_report(directory: Path, rep: Report, mode: str) -> None:
     print(f"Kiểm tra Bước 2 — {directory}{mode}\n")
     for crit, title in CRITERIA.items():
         label = f"{crit}." if crit <= 10 else "–"
-        print(f"[{rep.status(crit)}] {label} {title}")
+        status = rep.status(crit)
+        if mode == " (--map-gate)" and crit not in MAP_GATE_CRITERIA and not rep.issues[crit]:
+            print(f"[ — ] {label} {title} (chưa áp dụng ở điểm duyệt bản đồ vùng)")
+            continue
+        print(f"[{status}] {label} {title}")
         for issue in rep.issues[crit]:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
-            print(f"       Claude tự xét: {MANUAL[crit]}")
+            print(f"       Claude tự xét (script không kiểm, PASS ở trên không tính phần này): {MANUAL[crit]}")
     info = rep.count("INFO")
     extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
     print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")

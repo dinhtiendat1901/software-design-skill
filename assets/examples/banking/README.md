@@ -24,6 +24,8 @@ Bản đồ vùng (Mục 1): Đã duyệt (2026-12-18)
 | 3 | `PROFILE` | Supporting | Đã khóa | 1 | — |
 | 4 | `RECON` | Supporting | Đã khóa | 1 | — |
 
+Đang chờ người dùng: —
+
 ## Nhật ký cổng duyệt
 
 | Ngày | Bước | Sự kiện | Ghi chú |

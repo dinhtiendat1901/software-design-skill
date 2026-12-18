@@ -52,8 +52,10 @@ Bước 2 có 2 tầng: **Tầng vĩ mô** cho cả hệ thống (Mục 1) và *
 | 9 | Bảng Quyết định | 6 | `domains/<MÃ>.md` | Chỉ khi một hình thoi gộp nhiều biến số |
 | 10 | Câu hỏi treo cập nhật | — | `open-questions.md` | Bắt buộc: đóng câu nghiệp vụ đã xong, hứng câu kỹ thuật cho Bước 3–4 |
 
-Mẫu: `assets/templates/step-2/` — `02-domains.md`, `domain.md` (chép thành `domains/<MÃ>.md`),
-`README-progress.md` (mục tiến độ chèn vào `README.md`). Ngoài ra:
+Mẫu: `assets/templates/step-2/` — `02-domains.md`; `domain-stub.md` (file vùng lúc dựng Mục 1: chỉ
+có phần đầu và bảng Từ điển Vùng); `domain.md` (đủ các mục, dùng khi bắt đầu làm vùng);
+`README-progress.md` (mục tiến độ chèn vào `README.md`). Tiêu đề các mục trong file vùng ghi số
+"Mục" của đặc tả (`## Quy trình nghiệp vụ (Mục 3)`); khi nói với người dùng, gọi mục theo tên. Ngoài ra:
 - `glossary.md`: thêm ghi chú trỏ tới cho dòng Tầng 1 bị thay (luật nền mục 5) và một mục lục ngắn
   trỏ tới bảng Tầng 2 của từng vùng. Không sửa gì khác ở Tầng 1.
 - `01-context.md`: **không sửa**. `erDiagram` Chặng 1 giữ nguyên làm lịch sử.
@@ -90,12 +92,14 @@ flowchart TD
 **a. Vào bước.** Chỉ bắt đầu khi Bước 1 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ
 có hai điểm duyệt: bản đồ vùng, rồi cuối bước). Đọc `01-context.md`, `glossary.md`,
 `open-questions.md`. Rồi:
-- đặt Bước 2 `Đang làm`, chèn mục "Tiến độ Bước 2" từ `README-progress.md` vào `README.md`;
+- đặt Bước 2 `Đang làm`, chèn mục "Tiến độ Bước 2" từ `README-progress.md` vào `README.md`, điền
+  cột Tài liệu của Bước 2: `[Bản đồ vùng](02-domains.md) · [Các vùng](domains/)`;
 - `open-questions.md` còn bảng 4 cột thì thêm cột **Trạng thái**, điền `Mở` cho các dòng cũ.
 
 **b. Mục 1 — bản đồ vùng** (mục 4). Dựng nháp `02-domains.md` sớm, ngay khi gom cụm xong lần đầu,
-cùng lúc tạo `domains/<MÃ>.md` từ mẫu cho mọi vùng (mới có phần đầu và bảng Từ điển Vùng). Hỏi các
-vùng xám bằng câu hỏi đánh đổi. Ghi các vùng vào bảng tiến độ theo thứ tự làm.
+cùng lúc tạo `domains/<MÃ>.md` từ `domain-stub.md` cho mọi vùng, để có chỗ ghi vết khi tách hay đổi
+tên thực thể ngay ở Mục 1. Hỏi các vùng xám bằng câu hỏi đánh đổi. Ghi các vùng vào bảng tiến độ
+theo thứ tự làm. Khi bắt đầu một vùng, bổ sung các mục còn lại theo `domain.md`.
 
 **c. Điểm duyệt Mục 1.** Thủ tục cổng duyệt của `foundations.md` mục 4, với các khác biệt:
 - đặt `Bản đồ vùng (Mục 1): Chờ duyệt` trong mục tiến độ, chạy script kiểm với `--map-gate`;
@@ -116,8 +120,17 @@ rỗng. Cập nhật mục tiến độ mỗi khi đổi nhịp, đổi vòng ha
    mới, thay đổi trên 1A/1B;
 4. hỏi một câu lựa chọn: `Khóa vùng <MÃ>` / `Còn chỗ cần sửa`.
 
-Đây **không** phải cổng duyệt: không ghi nhật ký, không bỏ nhãn `(Claude đề xuất)`. Khóa xong thì
-sang vùng kế tiếp. Phiên đã dài (khoảng 30 lượt trở lên) thì gợi ý mở phiên mới.
+Đây **không** phải cổng duyệt: không ghi nhật ký, không bỏ nhãn `(Claude đề xuất)`.
+- Chọn `Khóa vùng`: đặt `Đã khóa`, sang vùng kế tiếp.
+- Chọn `Còn chỗ cần sửa`: ghi điều cần sửa vào Delta Queue, tăng Vòng thêm 1, đặt
+  `Đang làm — Nhịp <n>` với n là nhịp chứa phần phải sửa (thực thể: 1; lưu đồ, vòng đời: 2; Từ
+  điển, bất biến: 3). Sửa xong thì quay lại bước 1 ở trên.
+- Nhiều vùng cùng chờ khóa (sau một gợn sóng): hỏi trong một lượt, mỗi vùng một câu.
+
+**Tách phiên.** Bước 2 dài, mỗi phiên mới phải đọc lại skill và tài liệu. Gợi ý mở phiên mới sau
+mỗi lần khóa một vùng `Core`, và sau mỗi hai vùng khóa xong. Trước khi dừng giữa chừng, ghi vào dòng
+`Đang chờ người dùng:` dưới bảng tiến độ những câu đã hỏi mà chưa có trả lời (`—` khi không có), để
+phiên sau hỏi tiếp đúng chỗ.
 
 **f. Cổng duyệt cuối Bước 2.** Khi mọi vùng `Đã khóa`: thủ tục `foundations.md` mục 4 với
 `--gate`. Phần trình bày thêm: mỗi vùng một dòng tóm tắt; các thay đổi trên 1A/1B từ lúc duyệt
@@ -126,10 +139,15 @@ bản đồ vùng; câu hỏi treo đã đóng; câu hỏi chuyển sang Bước
 
 **Mở lại bản đồ vùng.** Cần tách hay gộp vùng sau khi Mục 1 đã duyệt (cầu dao 3 vòng ở mục 10,
 hoặc người dùng yêu cầu): đặt `Bản đồ vùng (Mục 1): Đang làm`, ghi nhật ký `Mở lại` với Bước
-`2 (Mục 1)`, sửa, rồi qua lại điểm duyệt Mục 1. Vùng bị ảnh hưởng về `Đang làm`.
+`2 (Mục 1)`, sửa, rồi qua lại điểm duyệt Mục 1. Vùng bị ảnh hưởng về `Đang làm — Nhịp 1`, tăng Vòng.
 
-**Phát hiện tác nhân hay hệ thống ngoài mới** trong lúc vẽ lưu đồ: không tự thêm vào `01-context.md`
-(Bước 1 đã duyệt). Báo người dùng và hỏi có mở lại Bước 1 không (`foundations.md` mục 2).
+**Sơ đồ bối cảnh của Bước 1 cần đổi.** `01-context.md` đã duyệt, Bước 2 không tự sửa.
+- *Tác nhân hay hệ thống ngoài mới:* báo người dùng và hỏi có mở lại Bước 1 không
+  (`foundations.md` mục 2).
+- *Tác nhân hay hệ thống ngoài đã có nhận thêm việc mới* (lễ tân nhập ca bác sĩ, quản lý đặt mức
+  cọc) mà nhãn `Rel` chưa nói: ghi một dòng Câu hỏi treo với chặng `Bước 1 — cập nhật sơ đồ bối
+  cảnh`, làm tiếp. Ở cổng duyệt cuối Bước 2, liệt kê các dòng đó và hỏi người dùng có mở lại Bước 1
+  để cập nhật nhãn `Rel` không.
 
 **Thứ tự ưu tiên khi chọn câu hỏi:**
 - Mục 1: vùng xám gộp hay tách → thực thể bị hai vùng giành quyền → vai trò của vùng → kênh liên vùng.
@@ -154,10 +172,16 @@ sự thật khi hỏi về quy định đang áp dụng ("Hiện ngân hàng gi�
 | 4. Một chủ ghi duy nhất | Khởi tạo và sửa trạng thái gốc quy về một đầu mối | Hai vùng dự kiến cùng sửa trực tiếp một thực thể | Khách và quản trị đều sửa `ORDER`: quy `ORDER` về vùng Đơn hàng, hai vai trò chỉ gửi yêu cầu vào |
 | 5. Năng lực nghiệp vụ | Gom theo năng lực giải bài toán (Định danh, Định giá, Sổ cái, Đối soát) | Đang gom theo màn hình, phòng ban hay tầng kỹ thuật | Cấm vùng kỹ thuật như "Vùng Auth Middleware", "Vùng Queue", "Vùng Báo cáo DB" |
 
+**Báo cáo chỉ đọc** (thống kê, tỉ lệ) không phải lý do lập vùng riêng: công thức là `Derived
+Formula` ở vùng giữ dữ liệu gốc. Chỉ lập vùng báo cáo khi người dùng coi việc phân tích là một năng
+lực nghiệp vụ riêng có quy tắc của nó; cách tổng hợp dữ liệu kỹ thuật để Bước 3.
+
 ### 4.2. Bốn bước phân rã
 
 1. **Điểm bàn giao (Pivotal Milestones).** Từ các luồng trên `C4Context`, tìm mốc kết thúc một giai
-   đoạn nghiệp vụ và chuyển sang giai đoạn có mục tiêu khác. Đó là ứng viên ranh giới vùng.
+   đoạn nghiệp vụ và chuyển sang giai đoạn có mục tiêu khác. Đó là ứng viên ranh giới vùng. Mỗi
+   `Rel` của Bước 1 phải có vùng nhận: tên mỗi tác nhân và hệ thống ngoài xuất hiện trong Hồ sơ
+   Vùng (cột Trách nhiệm) hoặc làm làn trên lưu đồ của vùng xử lý nó.
 2. **Gom cụm thực thể** của `erDiagram` Chặng 1 theo nguyên tắc 1 và 3. Thực thể bị hai vùng giành
    quyền (thực thể bị kéo căng): theo nguyên tắc 2, giao cho vùng **khởi tạo vòng đời** làm chủ (vùng
    kia chỉ đọc qua tham chiếu), hoặc tách thành hai thực thể chuyên biệt. Tách hay đổi tên ở bước
@@ -177,7 +201,10 @@ sự thật khi hỏi về quy định đang áp dụng ("Hiện ngân hàng gi�
    - `Generic`: vùng phổ thông, có giải pháp tiêu chuẩn → tối giản.
 
 **Vùng xám** (gộp hay tách đều có lý): nêu phương án khuyến nghị kèm 1–2 câu hỏi đánh đổi, mỗi
-phương án ghi hệ quả của *Gộp* và *Tách*, để người dùng chọn.
+phương án ghi hệ quả của *Gộp* và *Tách*, để người dùng chọn. Người dùng chọn phương án trái một
+nguyên tắc (ví dụ tách hai thực thể mà một quy tắc buộc đúng trong cùng một thao tác): làm theo, nêu
+hệ quả một lần, ghi một câu `Đánh đổi đã chọn: …` vào ô Trách nhiệm của vùng liên quan; nếu sinh
+vòng phụ thuộc thì ghi dòng xác nhận vòng (mục 4.4).
 
 ### 4.3. Sơ đồ 1A — Ranh giới vùng & chủ quyền thực thể
 
@@ -230,7 +257,8 @@ Mỗi ô một đến hai câu ngắn. Cột Phạm vi loại trừ nêu việc 
 Khi làm sâu từng vùng:
 1. **Chi tiết hóa bên trong một kênh đã có** (một mũi tên bung thành nhiều lần kiểm tra, giữ tạm,
    xác nhận, báo lỗi): **giữ nguyên 1B**.
-2. **Dời chủ quyền, tách hay đổi tên thực thể Nhóm 1:** sửa 1A (và Hồ sơ Vùng nếu phạm vi đổi) ngay.
+2. **Dời chủ quyền, tách, đổi tên hay thêm mới thực thể Nhóm 1** (kể cả thực thể kết hợp): sửa 1A
+   (và Hồ sơ Vùng nếu phạm vi đổi) ngay, không cần duyệt lại bản đồ vùng; liệt kê ở cổng duyệt cuối.
 3. **Cần kênh mới giữa hai vùng chưa nối,** hoặc chiều mới tạo vòng phụ thuộc: **dừng và hỏi** người
    dùng. Chỉ khi họ chốt mở kênh mới (thay vì đi qua vùng điều phối sẵn có) mới thêm mũi tên vào 1B.
 
@@ -252,7 +280,10 @@ các bước chuyển phức tạp. **Bốn tín hiệu lộ ra thực thể Nh�
 2. thực hiện nhiều lượt hay từng phần → thực thể theo lượt (`PAYMENT_ATTEMPT`, `PARTIAL_REFUND`);
 3. tạm dừng chờ duyệt hay xử lý tranh chấp → hồ sơ xử lý (`APPROVAL_TICKET`, `DISPUTE_CASE`);
 4. nghiệp vụ cần tra lịch sử đổi trạng thái kèm người làm và lý do → thực thể lịch sử
-   (`ORDER_STATUS_HISTORY`).
+   (`ORDER_STATUS_HISTORY`);
+5. vùng phải tự giữ bản ghi về sự kiện của vùng khác để tính quy tắc của mình (không đọc thẳng dữ
+   liệu vùng đó) → thực thể ghi nhận (`NO_SHOW_STRIKE` ở vùng chuyên cần, ghi mỗi lần lịch hẹn bị
+   đánh dấu Không đến). Tín hiệu này bổ sung so với đặc tả gốc.
 
 **Nhịp 3 — Bồi đắp và khóa sổ.** Bồi `erDiagram` (thêm Nhóm 2, khóa giá trị `enum status`, thêm
 thuộc tính phục vụ điều kiện chắn như `expires_at`), hoàn thiện Từ điển Vùng, Bảng Bất biến, Bảng
@@ -275,6 +306,12 @@ Mỗi vùng có dữ liệu **một** `erDiagram`, chỉ gồm thực thể củ
 - *Hóa giải nhiều-nhiều:* `}o--o{` thành thực thể kết hợp có thuộc tính riêng (`ORDER_ITEM`).
 - *Hạ cấp:* bỏ hộp thực thể chỉ là một thuộc tính hay một công thức, đưa về Từ điển Vùng dạng
   `Derived Formula` (`AVAILABLE_BALANCE`).
+- *Nâng cấp* (bổ sung so với đặc tả): một `Domain Concept` của Tầng 1 cần lưu dữ liệu và có vòng
+  đời riêng (tiền cọc) thì thành thực thể, **giữ nguyên tên**. Dòng Tầng 2 phân loại `Entity`, Nguồn
+  gốc ghi `Nâng từ khái niệm <TÊN> (Tầng 1)`; dòng Tầng 1 nhận ghi chú trỏ tới.
+
+Thực thể kết hợp sinh ra khi hóa giải nhiều-nhiều mà mang dữ liệu nghiệp vụ riêng (số lượng, giá,
+thời lượng) là Nhóm 1 và lên 1A; chỉ để nối hai bên thì cân nhắc giữ quan hệ.
 
 **Tham chiếu qua biên `<THỰC_THỂ>_REF`.** Thực thể của vùng khác xuất hiện ở đây phải mang hậu tố
 `_REF` và chỉ có **đúng một** thuộc tính: định danh của thực thể gốc (cùng tên với thuộc tính đầu
@@ -316,6 +353,10 @@ erDiagram
     }
 ```
 
+**Bố cục.** Hai tham chiếu cùng nối tới hai thực thể (dạng chữ X) thì hai đường cắt nhau, nhãn
+nằm ngay chỗ cắt; rút ngắn nhãn không đủ. Đảo chiều một quan hệ (`B |o--o| A_REF` thay cho
+`A_REF |o--o| B`) hoặc đổi thứ tự khai báo để Mermaid xếp thành nhiều tầng, rồi kiểm lại bằng script render.
+
 ## 7. Quy chuẩn lưu đồ quy trình `flowchart` (Mục 3)
 
 **Bộ lọc — chỉ vẽ quy trình có ít nhất một trong ba:** từ 2 điểm rẽ nhánh kinh doanh trở lên; phối
@@ -327,13 +368,14 @@ Vùng không có quy trình nào qua bộ lọc thì ghi trong mục Quy trình 
 - Mỗi lưu đồ một mục con `### Quy trình: <tên>`, ngay dưới là khối `flowchart TD`.
 - **Làn** là `subgraph`, chia theo tác nhân, hệ thống ngoài (đúng *Tên hiển thị* trong Từ điển
   Tầng 1) hoặc vùng nghiệp vụ (đúng tên vùng). **Cấm** làn theo tầng kỹ thuật (Frontend, Backend,
-  Database, Queue, API). Tối đa 4 làn.
+  Database, Queue, API). Tối đa 5 làn.
 - **Hình khối:** sân vận động `(["…"])` = kích hoạt đầu vào hoặc kết cục cuối; chữ nhật `["…"]` =
   hành động (động từ + danh từ chuẩn); hình thoi `{"…?"}` = kiểm tra điều kiện kinh doanh, mọi mũi
   tên ra có nhãn nhánh.
 - **Ngân sách:** khoảng 7–15 nút mỗi lưu đồ. Dài hơn thì tách quy trình.
 - **Vùng khác là hộp đen:** làn của vùng khác chỉ có kích hoạt, kết cục và **một hộp ủy thác** cho
-  mỗi lần gọi; không có hình thoi, không bung nội bộ của vùng đó.
+  mỗi lần gọi; không có hình thoi, không bung nội bộ của vùng đó. Có làn của vùng khác thì 1B phải
+  có mũi tên giữa hai vùng; chưa có thì đó là kênh mới (mục 4.6.3): dừng và hỏi.
 - **Không bỏ lửng:** mọi nút không phải sân vận động đều có mũi tên đi ra.
 - Điều kiện gộp nhiều biến số thì gom vào **một** hình thoi ghi mã bảng (`"Lệnh hợp lệ theo
   DT-PAYMENT-01?"`) và giải nén ở Bảng Quyết định (mục 9).
@@ -373,6 +415,11 @@ Vùng. Thực thể có `enum status` từ 3 giá trị mà không qua bộ lọ
 - Nhãn mũi tên: `Sự kiện kích hoạt [Điều kiện chắn]`, phần điều kiện chắn có thể bỏ. Mọi mũi tên
   giữa hai trạng thái và từ `[*]` có nhãn. Nhãn ngắn (2–8 từ).
 - Mọi trạng thái hoặc có mũi tên đi tiếp, hoặc là trạng thái cuối (`--> [*]`). Không có ngõ cụt.
+- **Chuyển theo thời gian** (quá hạn giữ, nhắc trước 24 giờ, tự hủy khi chưa nộp cọc): nhãn bắt đầu
+  bằng `Hết <CHÍNH_SÁCH>` hoặc `Quá <CHÍNH_SÁCH>`; giá trị thời gian là một dòng `Domain Policy` ở Từ
+  điển Vùng; cơ chế canh giờ (bộ hẹn giờ, quét định kỳ) ghi Câu hỏi treo cho Bước 4.
+- Hai mũi tên ngược chiều giữa cùng hai trạng thái hay làm nhãn chồng nhau dù đã rút ngắn: khai báo
+  hai mũi tên đó cách xa nhau trong khối, xen các chuyển khác vào giữa, rồi kiểm lại.
 
 **Ba câu hỏi ép biên.** Vẽ xong đường thành công, rà từng trạng thái chờ hay đang xử lý (tối đa
 2–3 câu mỗi lượt):
@@ -408,7 +455,11 @@ Kế thừa Tầng 1, **không chép lại** khái niệm không đổi. Một d
   `Domain Concept`.
 - **Thuật ngữ chuẩn:** ASCII, `UPPER_SNAKE_CASE`, không trùng thuật ngữ của Tầng 1 hay của vùng khác.
 - **Nguồn gốc:** thực thể Bước 1 bị thay thì nêu tên cũ và phép biến đổi (`Tách từ`, `Đổi tên từ`,
-  `Hạ cấp từ`, `Gộp từ`). Khái niệm mới thì `Mới ở Bước 2` kèm chỗ lộ ra.
+  `Hạ cấp từ`, `Gộp từ`, `Nâng từ khái niệm`, `Hóa giải nhiều-nhiều từ`). Khái niệm mới thì
+  `Mới ở Bước 2` kèm chỗ lộ ra.
+- Khái niệm Tầng 1 cần cách tính cụ thể của một vùng (tỉ lệ Không đến tính trên những lịch nào):
+  không viết lại dưới cùng tên; đặt thuật ngữ mới cho phần cụ thể, Nguồn gốc ghi
+  `Cụ thể hóa <TÊN> (Tầng 1)`.
 - Chính sách có giá trị người dùng đã nêu thì ghi giá trị trong ô Định nghĩa.
 - Dòng Tầng 1 bị thay nhận **ghi chú trỏ tới** (luật nền mục 5).
 
@@ -423,6 +474,12 @@ Bắt buộc với vùng `Core` và `Supporting`. Vùng `Generic` không lập t
 
 Mã `INV-<MÃ VÙNG>-NN`, tăng dần, không dùng lại. Mỗi phát biểu kiểm được đúng/sai trên dữ liệu, gọi
 tên bằng thuật ngữ chuẩn. Bất biến không được mâu thuẫn với lưu đồ hay vòng đời.
+
+**Ràng buộc với dữ liệu của vùng khác** (bác sĩ phải có ca phủ giờ hẹn, mà ca thuộc vùng khác) chỉ
+kiểm được **tại lúc ghi**; sau đó dữ liệu vùng kia đổi thì ràng buộc có thể sai. Ghi ở vùng thực
+hiện việc ghi, phát biểu bắt đầu bằng `Tại lúc ghi:`, và nêu quy trình bù khi nó sai về sau (ví dụ
+trạng thái `NEEDS_RESCHEDULE` cùng lưu đồ dời lịch). Chỉ ràng buộc trong cùng một vùng mới được coi
+là luôn đúng.
 
 ### 9.3. Bảng Quyết định (tùy chọn)
 
@@ -439,7 +496,11 @@ của hình thoi>`, ngay dưới là bảng: mỗi cột một điều kiện, c
 1. *Trong vùng:* thực thể Nhóm 2 vừa thêm đủ phức tạp để cần vòng đời hay lưu đồ riêng; một bất biến
    vừa chốt buộc sửa nhánh ở Nhịp 2.
 2. *Gợn sóng liên vùng:* đang làm vùng B thì thấy B cần thêm yêu cầu mới từ vùng A đã khóa → mở lại
-   A (trạng thái về `Đang làm`, ghi việc dở cho A), làm xong B rồi quay lại A.
+   A: tăng Vòng của A, đặt `Đang làm — Nhịp <n>` (n là nhịp chứa thay đổi), ghi việc dở cho A. Làm
+   xong B rồi quay lại A. Sửa A lại đụng tới B thì xử lý giống hệt theo chiều ngược.
+
+Vòng mở lại do gợn sóng cũng tính vào cầu dao 3 vòng. Một vùng bị gợn sóng mở lại lần thứ hai: hỏi
+người dùng có nên gộp hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn).
 
 **Vòng 1** nạp toàn bộ thực thể của vùng từ 1A và các kênh từ 1B. **Vòng 2 trở đi** giữ nguyên phần
 đã chốt, chỉ xử lý các mục trong Delta Queue qua đủ 3 nhịp, rồi soát lại tam giác đồng bộ.
@@ -470,6 +531,9 @@ Bảng có 5 cột: Mã, Vấn đề / Câu hỏi, Phát sinh từ đâu, Chặn
   khác (sửa cột Chặng, nói lý do khi trình duyệt).
 - Mọi câu hỏi kỹ thuật lọc qua van (mục 10) ghi `Bước 3 — Kiến trúc tổng thể` hoặc
   `Bước 4 — Thiết kế chi tiết (Chặng 3 Entity)`, cột Phát sinh ghi vùng và sơ đồ.
+- Câu thuộc hai bước (`Bước 2 (…); Bước 4 (…)`): giải quyết phần của Bước 2, đóng dòng với
+  `Đã giải quyết — <ở đâu>; phần còn lại: OQ-xx`, và ghi phần còn lại thành dòng mới `OQ-xx` cho bước
+  sau, cột Phát sinh trỏ về mã cũ.
 - Không xóa dòng đã giải quyết; mã không dùng lại.
 
 ## 12. Rào chắn cứng
@@ -493,24 +557,32 @@ Chạy **ở gốc dự án** (thay `<skill>` bằng đường dẫn thư mục 
 python "<skill>/scripts/check_step2.py" docs/design              # trong lúc làm
 python "<skill>/scripts/check_step2.py" docs/design --map-gate   # sau khi đặt bản đồ vùng "Chờ duyệt"
 python "<skill>/scripts/check_step2.py" docs/design --gate       # sau khi đặt Bước 2 "Chờ duyệt"
-python "<skill>/scripts/render_check.py" docs/design --serve 8765   # chạy nền, như Bước 1
+python "<skill>/scripts/render_check.py" docs/design --only 02-domains.md --only "domains/*" --serve 8765
 ```
 
+Script render ở Bước 2 chỉ kiểm sơ đồ của Bước 2 (`--only`); sơ đồ của Bước 1 đã duyệt, không sửa.
+
 Cách đọc kết quả và cách dùng script render: như `step-1-context.md` mục 9. Script kiểm chặt dần
-theo tiến độ: vùng `Chưa làm` chỉ bị kiểm cú pháp và vết; vùng `Đang làm` thiếu phần bắt buộc thì
-WARN; vùng `Đã khóa` hay khi chạy `--gate` thì FAIL.
+theo tiến độ:
+- vùng `Chưa làm` chỉ bị kiểm cú pháp và vết;
+- vùng `Đang làm` thiếu phần bắt buộc thì WARN, nhưng chỉ khi đã tới nhịp cần phần đó
+  (`erDiagram` từ Nhịp 1; lưu đồ, vòng đời từ Nhịp 2; Từ điển Vùng, bất biến ở Nhịp 3);
+- vùng `Đã khóa`, `Chờ xác nhận khóa`, hoặc khi chạy `--gate`: FAIL.
+
+Ở `--map-gate`, tiêu chí chưa áp dụng được in `[ — ]`. `PASS` chỉ nói phần script kiểm được; phần
+"Claude tự xét" phải tự đánh giá và trình riêng.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |
-| 1 | Đủ 1A (mỗi thực thể đúng 1 vùng, không mũi tên), 1B (vùng thu gọn, không vòng phụ thuộc ngoài ý muốn), Hồ sơ Vùng | Ba phần khớp nhau về mã, tên, vai trò; hình trụ; vòng phụ thuộc chưa xác nhận (WARN); thực thể Bước 1 đã có chỗ | Ranh giới theo 5 nguyên tắc, đã qua 4 bẫy |
+| 1 | Đủ 1A (mỗi thực thể đúng 1 vùng, không mũi tên), 1B (vùng thu gọn, không vòng phụ thuộc ngoài ý muốn), Hồ sơ Vùng | Ba phần khớp nhau về mã, tên, vai trò; hình trụ; từng vòng phụ thuộc chưa xác nhận (WARN); mỗi tác nhân, hệ thống ngoài của Bước 1 có vùng nhận (FAIL khi `--gate`) | Ranh giới theo 5 nguyên tắc, đã qua 4 bẫy |
 | 2 | Không Use Case; độ sâu khớp vai trò | Tiêu đề Use Case (WARN); vùng `Core` thiếu lưu đồ và vòng đời (WARN) | Vùng `Generic` không bị phân tích thừa |
 | 3 | `erDiagram` Chặng 2 chỉ kiểu logic, có `Nhóm 1:`/`Nhóm 2:`, không Nhóm 3 hay khóa, kiểu vật lý | Kiểu, tiền tố, tên Nhóm 3, `PK/FK/UK`, cột kỹ thuật, cú pháp quan hệ | Thực thể Nhóm 2 thật sự lộ ra từ hành vi |
 | 4 | Thực thể ngoài vùng mang `_REF`, đúng 1 thuộc tính định danh | Số thuộc tính, vùng chủ ghi trong chú thích, thực thể gốc có ở vùng chủ, thực thể vùng khác thiếu `_REF` | — |
 | 5 | Lưu đồ chia làn theo tác nhân/vùng, 7–15 nút, không bung vùng bạn | Làn kỹ thuật (FAIL), làn lạ, số nút, nhánh hình thoi thiếu nhãn, nút bỏ lửng, làn vùng khác bị bung (WARN) | Quy trình qua bộ lọc; nhãn hành động là động từ + danh từ chuẩn |
 | 6 | Vòng đời: 1 sơ đồ = 1 thực thể, đã rà 3 câu ép biên, khớp `enum status` | Thực thể của sơ đồ, khớp trạng thái hai chiều, nhãn rỗng, trạng thái cụt, `enum status` ≥3 giá trị chưa có vòng đời | Đã hỏi hủy ngang, quá hạn, thất bại cho từng trạng thái chờ |
 | 7 | `Entity ⊂ Từ điển`; mọi thực thể Bước 1 bị thay có vết | Đối chiếu ER ↔ Tầng 1/Tầng 2, Phân loại khớp tiền tố Nhóm, ghi chú trỏ tới ở Tầng 1, thuật ngữ trùng | Định nghĩa gắn ngữ cảnh vùng |
-| 8 | Vùng `Core`/`Supporting` có Bảng Bất biến | Có bảng, mã đúng dạng và không trùng, ô không rỗng, thực thể nêu có trong vùng | Phát biểu kiểm được, không mâu thuẫn với sơ đồ |
-| 9 | Mọi vùng Zero-Delta; thay đổi chủ quyền/kênh đã đồng bộ lên 1A/1B | Mục tiến độ (đủ vùng, `Đã khóa`, việc dở rỗng, số vòng); 1A khớp thực thể Nhóm 1 trên các `erDiagram` | Đã hỏi người dùng trước khi mở kênh mới trên 1B |
+| 8 | Vùng `Core`/`Supporting` có Bảng Bất biến | Có bảng, mã đúng dạng và không trùng, ô không rỗng, thực thể và thuật ngữ trong phát biểu có thật (WARN) | Phát biểu kiểm được, không mâu thuẫn với sơ đồ |
+| 9 | Mọi vùng Zero-Delta; thay đổi chủ quyền/kênh đã đồng bộ lên 1A/1B | Mục tiến độ (đủ vùng, `Đã khóa`, việc dở rỗng, số vòng); 1A khớp thực thể Nhóm 1 trên các `erDiagram`; làn vùng khác trên lưu đồ có mũi tên tương ứng trên 1B | Đã hỏi người dùng trước khi mở kênh mới trên 1B |
 | 10 | Câu hỏi kỹ thuật đã lọc vào Câu hỏi treo cho Bước 3–4 | Bảng 5 cột hợp lệ; câu dự kiến ở Bước 2 còn `Mở` (FAIL khi `--gate`); từ khóa công nghệ trong tài liệu vùng (WARN) | Rà lại cuộc trao đổi: còn câu kỹ thuật nào chưa ghi |
 
 Script còn báo `[Giả định]` còn sót, `(Claude đề xuất)` (INFO), chỗ trống `{{...}}` của mẫu, mã

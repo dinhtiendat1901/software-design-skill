@@ -2,7 +2,7 @@
 
 > Bản đồ vùng: [02-domains.md](../02-domains.md) · Từ điển Tầng 1: [glossary.md](../glossary.md) · Câu hỏi treo: [open-questions.md](../open-questions.md) · Trạng thái: [README](../README.md)
 
-## 1. Thực thể logic — `erDiagram` Chặng 2
+## Thực thể logic — `erDiagram` Chặng 2 (Mục 5)
 
 ```mermaid
 erDiagram
@@ -28,7 +28,7 @@ erDiagram
     }
 ```
 
-## 2. Quy trình nghiệp vụ
+## Quy trình nghiệp vụ (Mục 3)
 
 ### Quy trình: Xử lý một lệnh chuyển liên ngân hàng
 
@@ -71,7 +71,7 @@ flowchart TD
 Lệnh ở `SENT` mà chưa có kết quả được đóng sau, khi vùng `RECON` gửi kết luận (xem
 [RECON](RECON.md)).
 
-## 3. Vòng đời trạng thái
+## Vòng đời trạng thái (Mục 4)
 
 ### Vòng đời `TRANSFER_ORDER`
 
@@ -90,7 +90,7 @@ stateDiagram-v2
     CANCELLED --> [*]
 ```
 
-## 4. Từ điển Vùng — Tầng 2
+## Từ điển Vùng — Tầng 2 (Mục 6)
 
 Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không đổi (`TRANSFER_ORDER`,
 `DAILY_LIMIT` giữ nghĩa Tầng 1).
@@ -100,7 +100,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `DAILY_SPENT` | Đã chuyển trong ngày | Derived Formula | `SUM(TRANSFER_ORDER.transfer_amount)` của một `CUSTOMER` trong ngày, trừ lệnh `CANCELLED` và `FAILED`. | Mới ở Bước 2, dùng để kiểm `DAILY_LIMIT` (Tầng 1). |
 | `OTP_WINDOW` | Thời hạn xác nhận OTP | Domain Policy | Thời gian tối đa từ lúc tạo lệnh tới lúc khách nhập đúng OTP: 3 phút; quá hạn thì lệnh sang `CANCELLED`. | Mới ở Bước 2 (vòng đời `TRANSFER_ORDER`). |
 
-## 5. Bất biến
+## Bất biến (Mục 6)
 
 | Mã luật | Phát biểu (biểu thức hoặc ràng buộc) | Thực thể chịu chi phối | Hệ quả khi vi phạm |
 | :--- | :--- | :--- | :--- |
@@ -109,7 +109,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `INV-PAYMENT-03` | Lệnh ở `SENT` không được khách hủy; chỉ kết quả của đối tác hoặc kết luận đối soát đóng được lệnh. | `TRANSFER_ORDER` | Từ chối yêu cầu hủy, báo lệnh đang xử lý. |
 | `INV-PAYMENT-04` | Lệnh ở `COMPLETED`, `FAILED` hoặc `CANCELLED` không đổi trạng thái nữa. | `TRANSFER_ORDER` | Bỏ qua kết quả đến muộn, ghi nhận để đối soát. |
 
-## 6. Bảng Quyết định
+## Bảng Quyết định (Mục 6)
 
 ### `DT-PAYMENT-01` — Lệnh có hợp lệ để nhận không?
 

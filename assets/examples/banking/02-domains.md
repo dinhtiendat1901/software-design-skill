@@ -47,7 +47,7 @@ flowchart LR
 
 | Mã vùng | Tên vùng | Vai trò | Trách nhiệm cốt lõi & bất biến bảo vệ | Phạm vi loại trừ (không thuộc vùng này) |
 | :--- | :--- | :--- | :--- | :--- |
-| `LEDGER` | Vùng Tài khoản & Sổ cái | Core | Giữ `ACCOUNT`, phong tỏa tạm và ghi bút toán `LEDGER_ENTRY`; số dư khả dụng không bao giờ âm. | Không quyết định lệnh có được gửi đi hay không; không nói chuyện với Mạng Liên ngân hàng. |
-| `PAYMENT` | Vùng Điều phối Chuyển tiền | Core | Nhận lệnh, kiểm hạn mức ngày, điều phối vòng đời `TRANSFER_ORDER` giữa sổ cái và Mạng Liên ngân hàng. | Không trực tiếp cộng trừ số dư; mọi thay đổi tiền đều ủy thác cho vùng `LEDGER`. |
+| `LEDGER` | Vùng Tài khoản & Sổ cái | Core | Giữ `ACCOUNT`, phong tỏa tạm và ghi bút toán `LEDGER_ENTRY`; số dư khả dụng không bao giờ âm; báo biến động số dư cho khách qua Cổng Thông báo (SMS/Push). | Không quyết định lệnh có được gửi đi hay không; không nói chuyện với Mạng Liên ngân hàng. |
+| `PAYMENT` | Vùng Điều phối Chuyển tiền | Core | Nhận lệnh, kiểm hạn mức ngày, gửi OTP xác nhận qua Cổng Thông báo (SMS/Push), điều phối vòng đời `TRANSFER_ORDER` giữa sổ cái và Mạng Liên ngân hàng. | Không trực tiếp cộng trừ số dư; mọi thay đổi tiền đều ủy thác cho vùng `LEDGER`. |
 | `PROFILE` | Vùng Hồ sơ Khách hàng & Danh bạ | Supporting | Giữ hồ sơ `CUSTOMER` đã mở tại quầy, hạn mức ngày đang áp dụng và danh bạ `BENEFICIARY`. | Không định danh hay mở hồ sơ khách hàng (làm tay tại quầy); không giữ số dư. |
 | `RECON` | Vùng Đối soát | Supporting | Đối chiếu lệnh, bút toán và báo cáo của Mạng Liên ngân hàng theo ngày; quản lý hồ sơ sai lệch tới khi có kết luận. | Không can thiệp lệnh đang chạy trong ngày; không tự sửa số dư mà gửi kết luận cho vùng `PAYMENT`. |

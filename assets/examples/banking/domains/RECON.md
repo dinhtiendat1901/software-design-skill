@@ -2,7 +2,7 @@
 
 > Bản đồ vùng: [02-domains.md](../02-domains.md) · Từ điển Tầng 1: [glossary.md](../glossary.md) · Câu hỏi treo: [open-questions.md](../open-questions.md) · Trạng thái: [README](../README.md)
 
-## 1. Thực thể logic — `erDiagram` Chặng 2
+## Thực thể logic — `erDiagram` Chặng 2 (Mục 5)
 
 ```mermaid
 erDiagram
@@ -26,7 +26,7 @@ erDiagram
     }
 ```
 
-## 2. Quy trình nghiệp vụ
+## Quy trình nghiệp vụ (Mục 3)
 
 ### Quy trình: Đối soát cuối ngày
 
@@ -59,7 +59,7 @@ flowchart TD
     S1 -- "Không" --> R5 --> E2
 ```
 
-## 3. Vòng đời trạng thái
+## Vòng đời trạng thái (Mục 4)
 
 ### Vòng đời `DISCREPANCY_CASE`
 
@@ -77,7 +77,7 @@ stateDiagram-v2
 
 Không vẽ vòng đời: `RECON_BATCH` — ba trạng thái đi một chiều theo lịch, không có hủy hay quá hạn.
 
-## 4. Từ điển Vùng — Tầng 2
+## Từ điển Vùng — Tầng 2 (Mục 6)
 
 Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không đổi (`CUTOFF_WINDOW`,
 `RECONCILIATION_OFFICER` giữ nghĩa Tầng 1).
@@ -88,7 +88,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `DISCREPANCY_CASE` | Hồ sơ sai lệch | Entity (Nhóm 2) | Một lệnh có kết quả khác nhau giữa lệnh, sổ cái và báo cáo đối tác, chờ Nhân viên Đối soát kết luận. | Mới ở Bước 2; lộ ra ở Nhịp 2 (tạm dừng chờ xử lý). |
 | `RESOLUTION_DEADLINE` | Hạn kết luận sai lệch | Domain Policy | Thời gian tối đa một `DISCREPANCY_CASE` ở `OPEN` trước khi sang `ESCALATED`: 2 ngày làm việc. | Mới ở Bước 2 (vòng đời `DISCREPANCY_CASE`). |
 
-## 5. Bất biến
+## Bất biến (Mục 6)
 
 | Mã luật | Phát biểu (biểu thức hoặc ràng buộc) | Thực thể chịu chi phối | Hệ quả khi vi phạm |
 | :--- | :--- | :--- | :--- |
@@ -96,6 +96,6 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `INV-RECON-02` | `RECON_BATCH` chỉ sang `CLOSED` khi mọi `DISCREPANCY_CASE` của nó đã ở `CONFIRMED_COMPLETED` hoặc `CONFIRMED_FAILED`. | `RECON_BATCH`, `DISCREPANCY_CASE` | Giữ phiên ở `MATCHING`, liệt kê hồ sơ còn mở. |
 | `INV-RECON-03` | Chỉ `RECONCILIATION_OFFICER` ghi được kết luận; kết luận đã ghi không sửa. | `DISCREPANCY_CASE` | Từ chối ghi hoặc sửa kết luận. |
 
-## 6. Bảng Quyết định
+## Bảng Quyết định (Mục 6)
 
 Không có.

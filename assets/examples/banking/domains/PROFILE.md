@@ -2,7 +2,7 @@
 
 > Bản đồ vùng: [02-domains.md](../02-domains.md) · Từ điển Tầng 1: [glossary.md](../glossary.md) · Câu hỏi treo: [open-questions.md](../open-questions.md) · Trạng thái: [README](../README.md)
 
-## 1. Thực thể logic — `erDiagram` Chặng 2
+## Thực thể logic — `erDiagram` Chặng 2 (Mục 5)
 
 ```mermaid
 erDiagram
@@ -22,16 +22,16 @@ erDiagram
     }
 ```
 
-## 2. Quy trình nghiệp vụ
+## Quy trình nghiệp vụ (Mục 3)
 
 Không có quy trình qua bộ lọc: thêm, sửa, xóa người thụ hưởng là thao tác một bước; hồ sơ, hạn mức
 và trạng thái khách hàng do quầy giao dịch cập nhật (ngoài phạm vi).
 
-## 3. Vòng đời trạng thái
+## Vòng đời trạng thái (Mục 4)
 
 Không có thực thể nào qua bộ lọc: `CUSTOMER.status` chỉ là cờ hai giá trị (xem `CUSTOMER_STATUS`).
 
-## 4. Từ điển Vùng — Tầng 2
+## Từ điển Vùng — Tầng 2 (Mục 6)
 
 Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không đổi (`CUSTOMER`, `BENEFICIARY`,
 `DAILY_LIMIT` giữ nghĩa Tầng 1).
@@ -40,13 +40,13 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | :--- | :--- | :--- | :--- | :--- |
 | `CUSTOMER_STATUS` | Trạng thái khách hàng | Domain Concept | Cờ `ACTIVE` / `SUSPENDED` trên `CUSTOMER`; khách `SUSPENDED` không tạo được lệnh chuyển mới. | Mới ở Bước 2; cờ hai giá trị nên không vẽ vòng đời. |
 
-## 5. Bất biến
+## Bất biến (Mục 6)
 
 | Mã luật | Phát biểu (biểu thức hoặc ràng buộc) | Thực thể chịu chi phối | Hệ quả khi vi phạm |
 | :--- | :--- | :--- | :--- |
 | `INV-PROFILE-01` | Mỗi `BENEFICIARY` thuộc đúng một `CUSTOMER`; khách khác không xem hay dùng được mục đó. | `BENEFICIARY`, `CUSTOMER` | Từ chối truy cập mục danh bạ của người khác. |
 | `INV-PROFILE-02` | Một `CUSTOMER` không có hai `BENEFICIARY` trùng cả `target_account_number` và `target_bank_code`. | `BENEFICIARY` | Từ chối thêm mục trùng, chỉ ra mục đã có. |
 
-## 6. Bảng Quyết định
+## Bảng Quyết định (Mục 6)
 
 Không có.

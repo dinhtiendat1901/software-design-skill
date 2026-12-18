@@ -29,3 +29,30 @@ Ghi dần trong lúc làm; bản cuối viết lại khi xong.
 25. Luật nền: Tầng 2 gồm công thức, chính sách của vùng; Tầng 3 cho Bước 3–4; ví dụ Nhóm 3 đổi sang DEAD_LETTER_MESSAGE.
 26. Lưu đồ ngoài 7–15 nút: WARN.
 27. Ghi chú trỏ tới: cuối ô Định nghĩa, dạng "→ Bước N: …".
+
+## Sau chạy thử 1
+28. Vòng phụ thuộc: mỗi vòng đơn một dòng xác nhận, tập vùng phải khớp đúng (bỏ cách gộp thành phần liên thông).
+29. Mỗi tác nhân/hệ thống ngoài Bước 1 phải có vùng nhận (WARN; FAIL ở --gate).
+30. Làn vùng khác trên lưu đồ ⇒ 1B phải có kênh giữa hai vùng.
+31. "Còn chỗ cần sửa" khi khóa vùng: ghi Delta Queue, Vòng +1, về Nhịp chứa phần sửa.
+32. Gợn sóng: Vòng +1, tính vào cầu dao 3 vòng; vùng bị mở lại lần 2 → hỏi có gộp vùng không.
+33. Phép "Nâng cấp": khái niệm Tầng 1 thành thực thể, giữ nguyên tên, Nguồn gốc "Nâng từ khái niệm".
+34. Câu hỏi treo thuộc hai bước: đóng phần Bước 2, phần còn lại thành dòng mới.
+35. Tác nhân/hệ thống ngoài đã có nhận việc mới: Câu hỏi treo "Bước 1 — cập nhật sơ đồ bối cảnh", hỏi mở lại Bước 1 ở cổng cuối.
+36. Mẹo bố cục: mũi tên ngược chiều đặt xa nhau; ER chữ X thì đảo chiều một quan hệ.
+37. Tiêu đề file vùng bỏ số thứ tự, ghi "(Mục n)" theo đặc tả; thêm mẫu domain-stub.md.
+38. Script: mức chặt theo Nhịp; --map-gate in [ — ]; ghi rõ "Claude tự xét" không tính vào PASS.
+39. Danh mục được vùng khác tham chiếu không bị báo "không có quan hệ".
+40. Kiểm thuật ngữ trong phát biểu bất biến (WARN).
+41. Tín hiệu Nhóm 2 thứ năm: vùng tự ghi sự kiện của vùng khác.
+42. Ràng buộc với dữ liệu vùng khác: "Tại lúc ghi:" + quy trình bù.
+43. Chuyển trạng thái theo thời gian: nhãn "Hết/Quá <CHÍNH_SÁCH>", giá trị là Domain Policy, cơ chế sang Bước 4.
+44. Lưu đồ tối đa 5 làn (thay 4).
+45. Người dùng chọn trái nguyên tắc: ghi "Đánh đổi đã chọn: …".
+46. Báo cáo chỉ đọc là Derived Formula ở vùng giữ dữ liệu, không lập vùng báo cáo.
+47. Tách phiên sau mỗi vùng Core và mỗi 2 vùng; dòng "Đang chờ người dùng".
+48. Câu xác nhận gộp tối đa 4 mục, đánh số.
+49. [Giả định] cho giá trị enum đặt trong chú thích, ngay trước giá trị.
+50. Render: đợi tab hiện, cờ hidden, --only cho Bước 2 (lỗi tải lại không tái hiện được).
+51. Thực thể kết hợp mang dữ liệu nghiệp vụ là Nhóm 1; thêm Nhóm 1 mới sau duyệt Mục 1 không cần duyệt lại.
+52. Ví dụ ngân hàng: thêm Cổng Thông báo vào trách nhiệm LEDGER, PAYMENT.

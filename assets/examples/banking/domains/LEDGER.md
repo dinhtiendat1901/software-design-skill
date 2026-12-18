@@ -2,7 +2,7 @@
 
 > Bản đồ vùng: [02-domains.md](../02-domains.md) · Từ điển Tầng 1: [glossary.md](../glossary.md) · Câu hỏi treo: [open-questions.md](../open-questions.md) · Trạng thái: [README](../README.md)
 
-## 1. Thực thể logic — `erDiagram` Chặng 2
+## Thực thể logic — `erDiagram` Chặng 2 (Mục 5)
 
 `BALANCE` của Bước 1 được tách: số dư đã hạch toán thành thuộc tính `ACCOUNT.posted_balance`, lịch
 sử biến động thành `LEDGER_ENTRY`, tiền đang giữ thành `BALANCE_HOLD`, còn số dư khả dụng thành
@@ -42,7 +42,7 @@ erDiagram
     }
 ```
 
-## 2. Quy trình nghiệp vụ
+## Quy trình nghiệp vụ (Mục 3)
 
 ### Quy trình: Phong tỏa và quyết toán tiền cho một lệnh chuyển
 
@@ -73,7 +73,7 @@ flowchart TD
     W2 -- "Chưa thực hiện" --> L4
 ```
 
-## 3. Vòng đời trạng thái
+## Vòng đời trạng thái (Mục 4)
 
 ### Vòng đời `BALANCE_HOLD`
 
@@ -92,7 +92,7 @@ stateDiagram-v2
 Không vẽ vòng đời: `ACCOUNT` — mở, phong tỏa và đóng tài khoản làm tay tại quầy (ngoài phạm vi);
 vùng chỉ đọc `status` để chặn chi.
 
-## 4. Từ điển Vùng — Tầng 2
+## Từ điển Vùng — Tầng 2 (Mục 6)
 
 Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không đổi (`ACCOUNT` giữ nghĩa Tầng 1).
 
@@ -103,7 +103,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `AVAILABLE_BALANCE` | Số dư khả dụng | Derived Formula | `ACCOUNT.posted_balance - SUM(BALANCE_HOLD.held_amount)` của các khoản `HELD` hoặc `EXPIRED_PENDING_RECON`. | Hạ cấp từ `BALANCE` (Bước 1) thành công thức. |
 | `HOLD_TTL` | Thời hạn giữ tiền | Domain Policy | Thời gian tối đa một `BALANCE_HOLD` ở `HELD` trước khi sang `EXPIRED_PENDING_RECON`: 30 phút. | Mới ở Bước 2 (vòng đời `BALANCE_HOLD`). |
 
-## 5. Bất biến
+## Bất biến (Mục 6)
 
 | Mã luật | Phát biểu (biểu thức hoặc ràng buộc) | Thực thể chịu chi phối | Hệ quả khi vi phạm |
 | :--- | :--- | :--- | :--- |
@@ -113,6 +113,6 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | `INV-LEDGER-04` | Mỗi `BALANCE_HOLD` sang `SETTLED` sinh đúng một `LEDGER_ENTRY` ghi nợ bằng `held_amount`. | `BALANCE_HOLD`, `LEDGER_ENTRY` | Không chốt khoản giữ khi chưa ghi được bút toán. |
 | `INV-LEDGER-05` | Chỉ tạo `BALANCE_HOLD` hoặc ghi nợ trên `ACCOUNT` ở `ACTIVE`. | `ACCOUNT`, `BALANCE_HOLD` | Từ chối, báo tài khoản không hoạt động. |
 
-## 6. Bảng Quyết định
+## Bảng Quyết định (Mục 6)
 
 Không có.

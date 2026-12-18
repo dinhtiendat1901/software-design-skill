@@ -96,7 +96,8 @@ Chỗ nào phải đoán để dựng nháp thì gắn nhãn `[Giả định]` n
     cụ thể, và ghi rõ trong câu: việc không chọn được coi là *trong phạm vi*, chưa biết thì ghi vào ô
     khác. Không để "không chọn" mang hai nghĩa.
   - **Câu hỏi xác nhận gộp:** khi có nhiều `[Giả định]` nhỏ (kể cả bội số quan hệ), được gộp thành
-    một câu liệt kê chúng. Mỗi mục ghi rõ phương án Claude đang đề xuất. Ba phương án:
+    một câu liệt kê chúng, **tối đa 4 mục, đánh số** để người dùng chỉ được "sai mục 2"; nhiều hơn
+    thì tách thành hai câu. Mỗi mục ghi rõ phương án Claude đang đề xuất. Ba phương án:
     `Đúng hết` / `Có chỗ sai` / `Có mục để Claude quyết`. Chọn `Có chỗ sai` thì hỏi tiếp chỗ nào.
     Mục người dùng để Claude quyết thì xử lý như giao quyền (mục 3.5).
 - Có công cụ hỏi lựa chọn (ví dụ `AskUserQuestion`) thì dùng nó: mỗi câu hỏi một mục, mỗi phương
@@ -141,14 +142,16 @@ tự ưu tiên:
 1. ô **Định nghĩa** của dòng Từ điển nói về điểm đó, nếu có;
 2. nếu không, chỗ đầu tiên điểm đó xuất hiện: ô bảng Phạm vi, nhãn `Rel`, nhãn quan hệ `erDiagram`,
    tên hoặc mô tả của `System` trung tâm, ô Hồ sơ Vùng, nhãn mũi tên của sơ đồ 1B, ô Bảng Bất
-   biến hay Bảng Quyết định, nhãn nút lưu đồ, nhãn chuyển trạng thái, ô Câu hỏi treo.
+   biến hay Bảng Quyết định, nhãn nút lưu đồ, nhãn chuyển trạng thái, chú thích thuộc tính
+   `erDiagram`, ô Câu hỏi treo. Giá trị `enum` chưa chốt: đặt nhãn ngay trước giá trị đó trong chú
+   thích (`enum status "HELD, SETTLED, [Giả định] DISPUTED"`); script bỏ nhãn khi so giá trị.
 
 Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
 Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.
 
 Không bao giờ đặt ở: nhãn hiển thị (tham số thứ 2) của `Person` và `System_Ext`, tên thực thể, tên
 thuộc tính, cột Thuật ngữ chuẩn, cột Tên hiển thị, mã vùng, tên vùng, nhãn làn của lưu đồ, tên
-trạng thái, giá trị `enum`. Đó là những chỗ phải khớp tên từng ký tự.
+trạng thái trên `stateDiagram-v2`. Đó là những chỗ phải khớp tên từng ký tự.
 Không dùng comment `%%` để đánh dấu: comment không hiện khi render.
 
 Khi điểm được xác nhận hoặc bị bác bỏ: bỏ nhãn ở chỗ chính, rồi sửa mọi chỗ nhắc tới điểm đó nếu
@@ -217,7 +220,8 @@ Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước
 - Từ điển còn chứa các khái niệm không thành thực thể: vai trò, chính sách, hạn mức, công thức,
   lệnh, sự kiện.
 
-**Khi khái niệm thay đổi ở bước sau** (đổi tên, tách nhỏ, gộp, hạ cấp thành công thức): không xóa
+**Khi khái niệm thay đổi ở bước sau** (đổi tên, tách nhỏ, gộp, hạ cấp thành công thức, nâng một
+khái niệm thành thực thể): không xóa
 dòng từ điển cũ một cách im lặng. Làm cả hai việc (người dùng chốt ngày 2026-12-18):
 1. **Ghi chú trỏ tới** ở cuối ô Định nghĩa của dòng cũ, dạng `→ Bước N: <thay bằng gì, ở đâu>`.
    Ví dụ: `→ Bước 2: tách thành LEDGER_ENTRY và BALANCE_HOLD, số dư khả dụng thành công thức

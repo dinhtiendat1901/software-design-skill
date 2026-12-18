@@ -110,20 +110,33 @@ class CheckStep2Test(unittest.TestCase):
 
     def test_1b_cycle_needs_ack(self) -> None:
         self.edit(MAP, '    RECON -- "Lấy bút toán', '    PROFILE -- "Báo khách bị tạm ngưng" --> PAYMENT\n    RECON -- "Lấy bút toán')
-        self.assertWarns(1, "vòng phụ thuộc giữa PAYMENT, PROFILE")
+        self.assertWarns(1, "PAYMENT → PROFILE → PAYMENT")
         self.edit(MAP, "## Hồ sơ Vùng", "Vòng phụ thuộc đã xác nhận: `PAYMENT` ↔ `PROFILE` — khác thời điểm.\n\n## Hồ sơ Vùng")
         self.assertClean(1, "vòng phụ thuộc")
 
-    def test_1b_long_cycle_ack_lists_every_domain(self) -> None:
+    def test_each_cycle_needs_its_own_ack(self) -> None:
+        # LEDGER → RECON tạo hai vòng: LEDGER ↔ RECON và LEDGER → RECON → PAYMENT → LEDGER.
         self.edit(MAP, '    RECON -- "Lấy bút toán', '    LEDGER -- "Báo khoản giữ quá hạn" --> RECON\n    RECON -- "Lấy bút toán')
         self.edit(MAP, "## Hồ sơ Vùng", "Vòng phụ thuộc đã xác nhận: `LEDGER` ↔ `RECON` — khác thời điểm.\n\n## Hồ sơ Vùng")
-        self.assertWarns(1, "vòng phụ thuộc giữa LEDGER, PAYMENT, RECON")
-        self.edit(MAP, "`LEDGER` ↔ `RECON` —", "`LEDGER` ↔ `RECON` ↔ `PAYMENT` —")
+        self.assertWarns(1, "LEDGER → RECON → PAYMENT → LEDGER")
+        self.assertClean(1, "LEDGER → RECON → LEDGER")
+        self.edit(MAP, "## Hồ sơ Vùng", "Vòng phụ thuộc đã xác nhận: `LEDGER` ↔ `RECON` ↔ `PAYMENT` — kết luận đối soát.\n\n## Hồ sơ Vùng")
         self.assertClean(1, "vòng phụ thuộc")
+
+    def test_combined_ack_does_not_hide_new_cycle(self) -> None:
+        self.edit(MAP, "## Hồ sơ Vùng", "Vòng phụ thuộc đã xác nhận: `PAYMENT` ↔ `PROFILE` ↔ `LEDGER` ↔ `RECON` — gộp.\n\n## Hồ sơ Vùng")
+        self.edit(MAP, '    RECON -- "Lấy bút toán', '    PROFILE -- "Báo khách bị tạm ngưng" --> PAYMENT\n    RECON -- "Lấy bút toán')
+        self.assertWarns(1, "PAYMENT → PROFILE → PAYMENT")
+
+    def test_step1_external_system_needs_a_domain(self) -> None:
+        self.edit(MAP, "; báo biến động số dư cho khách qua Cổng Thông báo (SMS/Push)", "")
+        self.edit(MAP, ", gửi OTP xác nhận qua Cổng Thông báo (SMS/Push)", "")
+        self.assertWarns(1, "Cổng Thông báo (SMS/Push)")
+        self.assertFails(1, "Cổng Thông báo (SMS/Push)", gate=True)
 
     # -- criterion 2
     def test_use_case_mention(self) -> None:
-        self.edit(LEDGER, "## 6. Bảng Quyết định", "## Use Case\n\n## 6. Bảng Quyết định")
+        self.edit(LEDGER, "## Bảng Quyết định (Mục 6)", "## Use Case\n\n## Bảng Quyết định (Mục 6)")
         self.assertWarns(2, "Use Case")
 
     # -- criterion 3: erDiagram Chặng 2
@@ -148,8 +161,8 @@ class CheckStep2Test(unittest.TestCase):
         self.assertFails(3, "Nhóm 3")
 
     def test_two_er_diagrams(self) -> None:
-        self.edit(LEDGER, "## 2. Quy trình nghiệp vụ",
-                  "```mermaid\nerDiagram\n    ACCOUNT ||--o{ LEDGER_ENTRY : \"ghi\"\n```\n\n## 2. Quy trình nghiệp vụ")
+        self.edit(LEDGER, "## Quy trình nghiệp vụ (Mục 3)",
+                  "```mermaid\nerDiagram\n    ACCOUNT ||--o{ LEDGER_ENTRY : \"ghi\"\n```\n\n## Quy trình nghiệp vụ (Mục 3)")
         self.assertFails(3, "mỗi vùng một sơ đồ")
 
     # -- criterion 4: _REF
@@ -248,6 +261,29 @@ class CheckStep2Test(unittest.TestCase):
         self.edit(LEDGER, "| `HOLD_TTL` |", "| `ACCOUNT` | Tài khoản | Entity (Nhóm 1) | Định nghĩa lại. | Bước 1. |\n| `HOLD_TTL` |")
         self.assertFails(7, "đã có ở Tầng 1")
 
+    def promote_daily_limit(self, origin: str) -> None:
+        self.edit(PAYMENT, "    CUSTOMER_REF ||--o{ TRANSFER_ORDER : \"khởi tạo\"\n",
+                  "    CUSTOMER_REF ||--o{ TRANSFER_ORDER : \"khởi tạo\"\n    CUSTOMER_REF ||--o{ DAILY_LIMIT : \"áp dụng\"\n")
+        self.edit(PAYMENT, "    TRANSFER_ORDER {\n",
+                  "    DAILY_LIMIT {\n        id limit_ref \"Nhóm 1: Hạn mức\"\n        money amount \"Giá trị\"\n    }\n    TRANSFER_ORDER {\n")
+        self.edit(PAYMENT, "| `OTP_WINDOW` |", f"| `DAILY_LIMIT` | Hạn mức ngày | Entity (Nhóm 1) | Hạn mức áp cho khách. | {origin} |\n| `OTP_WINDOW` |")
+        self.edit(MAP, '        TRANSFER_ORDER[("TRANSFER_ORDER")]\n', '        TRANSFER_ORDER[("TRANSFER_ORDER")]\n        DAILY_LIMIT[("DAILY_LIMIT")]\n')
+
+    def test_promote_tier1_concept_to_entity(self) -> None:
+        self.promote_daily_limit("Nâng từ khái niệm `DAILY_LIMIT` (Tầng 1).")
+        self.assertClean(7, "đã có ở Tầng 1")
+        self.assertFails(7, "được nâng thành thực thể", gate=True)
+        self.edit("glossary.md", "trong một ngày. |", "trong một ngày. → Bước 2: thành thực thể `DAILY_LIMIT` (vùng `PAYMENT`). |")
+        self.assertClean(7, "được nâng thành thực thể", gate=True)
+
+    def test_same_name_without_promotion_fails(self) -> None:
+        self.promote_daily_limit("Mới ở Bước 2.")
+        self.assertFails(7, "đã có ở Tầng 1")
+
+    def test_referenced_catalog_without_relations_is_fine(self) -> None:
+        self.edit(PROFILE, '    CUSTOMER ||--o{ BENEFICIARY : "lưu trong danh bạ"\n', "")
+        self.assertClean(3, "không có quan hệ")
+
     def test_term_defined_in_two_domains(self) -> None:
         self.edit(PAYMENT, "| `OTP_WINDOW` |", "| `HOLD_TTL` | Thời hạn giữ | Domain Policy | 30 phút. | Mới. |\n| `OTP_WINDOW` |")
         self.assertFails(7, "đã định nghĩa ở vùng")
@@ -256,9 +292,13 @@ class CheckStep2Test(unittest.TestCase):
     def test_supporting_without_invariants(self) -> None:
         text = (self.dir / PROFILE).read_text(encoding="utf-8")
         start = text.index("| Mã luật |")
-        end = text.index("## 6. Bảng Quyết định")
+        end = text.index("## Bảng Quyết định (Mục 6)")
         (self.dir / PROFILE).write_text(text[:start] + text[end:], encoding="utf-8")
         self.assertFails(8, "chưa có Bảng Bất biến")
+
+    def test_invariant_unknown_term(self) -> None:
+        self.edit(LEDGER, "ở `EXPIRED_PENDING_RECON` vẫn", "ở `EXPIRED_PENDING_RECONX` vẫn")
+        self.assertWarns(8, "EXPIRED_PENDING_RECONX")
 
     def test_invariant_code_format(self) -> None:
         self.edit(LEDGER, "| `INV-LEDGER-05` |", "| `INV-5` |")
@@ -282,6 +322,10 @@ class CheckStep2Test(unittest.TestCase):
         self.edit("README.md", "| 1 | `LEDGER` | Core | Đã khóa | 2 | — |", "| 1 | `LEDGER` | Core | Đã khóa | 4 | — |")
         self.assertWarns(9, "cầu dao")
 
+    def test_flow_lane_needs_1b_channel(self) -> None:
+        self.edit(MAP, '    RECON -- "Lấy lệnh trong kỳ, gửi kết luận lệnh treo" --> PAYMENT\n', "")
+        self.assertFails(9, "chưa có mũi tên giữa RECON và PAYMENT")
+
     def test_backpatch_missing_on_1a(self) -> None:
         self.edit(MAP, '        LEDGER_ENTRY[("LEDGER_ENTRY")]\n', "")
         self.assertFails(9, "chưa có trên 1A")
@@ -299,6 +343,23 @@ class CheckStep2Test(unittest.TestCase):
         self.edit(PROFILE, "Không có quy trình qua bộ lọc:", "Ghi chú:")
         self.assertClean(5, "chưa có lưu đồ")
         self.assertFails(5, "chưa có lưu đồ", gate=True)
+
+    def test_required_parts_follow_the_beat(self) -> None:
+        text = (self.dir / PAYMENT).read_text(encoding="utf-8")
+        start, end = text.index("## Quy trình nghiệp vụ"), text.index("## Từ điển Vùng")
+        (self.dir / PAYMENT).write_text(text[:start] + text[end:], encoding="utf-8")
+        text = (self.dir / PAYMENT).read_text(encoding="utf-8")
+        start, end = text.index("| Mã luật |"), text.index("## Bảng Quyết định")
+        (self.dir / PAYMENT).write_text(text[:start] + text[end:], encoding="utf-8")
+        row = "| 2 | `PAYMENT` | Core | Đã khóa | 1 | — |"
+        self.edit("README.md", row, "| 2 | `PAYMENT` | Core | Đang làm — Nhịp 1 | 1 | Vẽ lưu đồ |")
+        self.assertClean(5, "chưa có lưu đồ")
+        self.assertClean(8, "chưa có Bảng Bất biến")
+        self.edit("README.md", "Đang làm — Nhịp 1 |", "Đang làm — Nhịp 2 |")
+        self.assertWarns(5, "chưa có lưu đồ")
+        self.assertClean(8, "chưa có Bảng Bất biến")
+        self.edit("README.md", "Đang làm — Nhịp 2 |", "Đang làm — Nhịp 3 |")
+        self.assertWarns(8, "chưa có Bảng Bất biến")
 
     # -- criterion 10: câu hỏi treo
     def test_open_questions_need_status_column(self) -> None:
@@ -318,12 +379,12 @@ class CheckStep2Test(unittest.TestCase):
         self.assertFails(10, "không hợp lệ")
 
     def test_technology_word_in_domain(self) -> None:
-        self.edit(LEDGER, "## 6. Bảng Quyết định", "Dùng Kafka để báo kết quả.\n\n## 6. Bảng Quyết định")
+        self.edit(LEDGER, "## Bảng Quyết định (Mục 6)", "Dùng Kafka để báo kết quả.\n\n## Bảng Quyết định (Mục 6)")
         self.assertWarns(10, "Kafka")
 
     # -- criterion 11: khác
     def test_placeholder_left(self) -> None:
-        self.edit(RECON, "## 6. Bảng Quyết định\n\nKhông có.", "## 6. Bảng Quyết định\n\n{{Điều kiện 1}}")
+        self.edit(RECON, "## Bảng Quyết định (Mục 6)\n\nKhông có.", "## Bảng Quyết định (Mục 6)\n\n{{Điều kiện 1}}")
         self.assertFails(11, "chỗ trống")
 
     def test_missing_domain_file(self) -> None:

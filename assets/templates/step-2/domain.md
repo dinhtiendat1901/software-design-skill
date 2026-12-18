@@ -2,7 +2,7 @@
 
 > Bản đồ vùng: [02-domains.md](../02-domains.md) · Từ điển Tầng 1: [glossary.md](../glossary.md) · Câu hỏi treo: [open-questions.md](../open-questions.md) · Trạng thái: [README](../README.md)
 
-## 1. Thực thể logic — `erDiagram` Chặng 2
+## Thực thể logic — `erDiagram` Chặng 2 (Mục 5)
 
 ```mermaid
 erDiagram
@@ -20,7 +20,7 @@ erDiagram
     }
 ```
 
-## 2. Quy trình nghiệp vụ
+## Quy trình nghiệp vụ (Mục 3)
 
 <!-- Một mục con cho mỗi quy trình qua bộ lọc. Không có quy trình nào qua bộ lọc thì thay cả mục
 bằng một dòng: Không có quy trình qua bộ lọc: <lý do> -->
@@ -42,7 +42,7 @@ flowchart TD
     A1 -- "{{Không}}" --> E1
 ```
 
-## 3. Vòng đời trạng thái
+## Vòng đời trạng thái (Mục 4)
 
 <!-- Một mục con cho mỗi thực thể qua bộ lọc. Thực thể có enum status từ 3 giá trị mà không vẽ thì
 ghi: Không vẽ vòng đời: `ENTITY` — <lý do> -->
@@ -58,7 +58,7 @@ stateDiagram-v2
     VALUE_C --> [*]
 ```
 
-## 4. Từ điển Vùng — Tầng 2
+## Từ điển Vùng — Tầng 2 (Mục 6)
 
 Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không đổi.
 
@@ -66,7 +66,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | :--- | :--- | :--- | :--- | :--- |
 | `{{TERM}}` | {{Tên hiển thị}} | {{Entity (Nhóm 1) / Entity (Nhóm 2) / Derived Formula / Domain Policy / Domain Concept}} | {{1–2 câu hoặc công thức}} | {{Tách từ / Đổi tên từ / Hạ cấp từ … (Bước 1); hoặc Mới ở Bước 2 …}} |
 
-## 5. Bất biến
+## Bất biến (Mục 6)
 
 <!-- Vùng Generic không lập thì thay bảng bằng: Không lập Bảng Bất biến (vùng Generic). -->
 
@@ -74,7 +74,7 @@ Kế thừa [Tầng 1](../glossary.md), không chép lại khái niệm không �
 | :--- | :--- | :--- | :--- |
 | `INV-DOMAIN_CODE-01` | {{Phát biểu kiểm được đúng/sai}} | `ENTITY_A` | {{Hệ thống làm gì khi vi phạm}} |
 
-## 6. Bảng Quyết định
+## Bảng Quyết định (Mục 6)
 
 <!-- Chỉ khi một hình thoi trên lưu đồ gộp nhiều biến số. Không có thì ghi: Không có. -->
 

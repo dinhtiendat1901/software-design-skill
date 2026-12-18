@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
 
-Dùng:   python render_check.py [thư mục tài liệu] [--out FILE] [--serve PORT]
+Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE] [--serve PORT]
+        --only: chỉ render file khớp mẫu (đường dẫn tương đối, vd. "02-domains.md", "domains/*");
+                Bước 2 dùng để bỏ qua sơ đồ của bước đã duyệt.
         (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/<mã>/index.html)
 
 Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi kết quả vào
@@ -11,6 +13,8 @@ window.__renderResults, mỗi khối một mục:
   - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
               (C4Context, flowchart, stateDiagram-v2, erDiagram).
 <body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu.
+Trang chỉ render khi tab đang hiện (đợi tối đa 15 giây); render lúc tab ẩn thì kết quả có thể sai,
+nên mỗi mục mang cờ hidden và bản tóm tắt cảnh báo.
 
 Trang cần mạng để tải Mermaid. Trình duyệt tích hợp của Claude chặn mạng với trang file://,
 nên dùng --serve PORT để phục vụ qua http://127.0.0.1:PORT/ (chạy nền, dừng khi xong).
@@ -19,6 +23,7 @@ Khi serve, mỗi lần tải trang là dựng lại từ tài liệu hiện tạ
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import http.server
 import json
@@ -72,9 +77,12 @@ def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
     return sorted(set(shapes)), rels
 
 
-def collect(directory: Path) -> list[dict]:
+def collect(directory: Path, only: list[str] | None = None) -> list[dict]:
     blocks = []
     for path in sorted(directory.rglob("*.md")):
+        rel = path.relative_to(directory).as_posix()
+        if only and not any(fnmatch.fnmatch(rel, pat) for pat in only):
+            continue
         text = path.read_text(encoding="utf-8")
         for block in chk.mermaid_blocks(text):
             if not block.lines:
@@ -235,6 +243,15 @@ function auditGeneric(svg) {
   }
   return [...new Set(overlaps)];
 }
+// Tab ẩn đo chữ sai, sơ đồ có thể vỡ bố cục: đợi tab hiện rồi mới render.
+if (document.visibilityState !== "visible") {
+  document.getElementById("summary").textContent = "Đang đợi tab hiện ra để render…";
+  await new Promise(res => {
+    const t = setTimeout(res, 15000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { clearTimeout(t); res(); } });
+  });
+}
+const hidden = document.visibilityState !== "visible";
 const results = [];
 const out = document.getElementById("out");
 for (let i = 0; i < blocks.length; i++) {
@@ -258,29 +275,30 @@ for (let i = 0; i < blocks.length; i++) {
       sec.insertBefore(ul, holder);
     }
     sec.className = problems.length ? "warn" : "ok";
-    results.push({ source: b.source, kind: b.kind, ok: true, missing, overlaps });
+    results.push({ source: b.source, kind: b.kind, ok: true, hidden, missing, overlaps });
   } catch (e) {
     sec.className = "err";
     const pre = document.createElement("pre");
     pre.className = "error";
     pre.textContent = String(e && e.message || e);
     sec.appendChild(pre);
-    results.push({ source: b.source, kind: b.kind, ok: false, error: String(e && e.message || e), missing: [], overlaps: [] });
+    results.push({ source: b.source, kind: b.kind, ok: false, hidden, error: String(e && e.message || e), missing: [], overlaps: [] });
   }
 }
 window.__renderResults = results;
 const err = results.filter(r => !r.ok).length;
 const warn = results.filter(r => r.ok && (r.missing.length || r.overlaps.length)).length;
 document.getElementById("summary").textContent =
-  `${results.length} sơ đồ: ${results.length - err - warn} OK, ${warn} có nhãn chồng/thiếu, ${err} lỗi cú pháp.`;
+  `${results.length} sơ đồ: ${results.length - err - warn} OK, ${warn} có nhãn chồng/thiếu, ${err} lỗi cú pháp.` +
+  (hidden ? " CẢNH BÁO: render lúc tab đang ẩn, kết quả có thể sai — mở trang ở tab đang hiện rồi đọc lại." : "");
 document.body.dataset.done = "1";
 </script>
 </body></html>
 """
 
 
-def build(directory: Path, out: Path) -> int:
-    blocks = collect(directory)
+def build(directory: Path, out: Path, only: list[str] | None = None) -> int:
+    blocks = collect(directory, only)
     out.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(blocks, ensure_ascii=False).replace("</", "<\\/")
     page = (PAGE.replace("__TITLE__", directory.as_posix())
@@ -297,6 +315,8 @@ def main(argv: list[str]) -> int:
             pass
     ap = argparse.ArgumentParser(description="Render các khối Mermaid của tài liệu thiết kế.")
     ap.add_argument("directory", nargs="?", default="docs/design")
+    ap.add_argument("--only", action="append", metavar="MẪU",
+                    help="chỉ render file khớp mẫu (lặp lại được), vd. --only 02-domains.md --only 'domains/*'")
     ap.add_argument("--out", type=Path, default=None,
                     help="mặc định: <thư mục tạm>/software-design-render/<mã của thư mục tài liệu>/index.html")
     ap.add_argument("--serve", type=int, metavar="PORT",
@@ -307,10 +327,10 @@ def main(argv: list[str]) -> int:
         print(f"Không thấy thư mục {directory}")
         return 2
     out = args.out or default_out(directory)
-    count = build(directory, out)
+    count = build(directory, out, args.only)
     print(f"{count} khối Mermaid → {out}")
     if args.serve:
-        serve(directory, out, args.serve)
+        serve(directory, out, args.serve, args.only)
     return 0
 
 
@@ -320,7 +340,7 @@ def default_out(directory: Path) -> Path:
     return Path(tempfile.gettempdir()) / "software-design-render" / key / "index.html"
 
 
-def serve(directory: Path, out: Path, port: int) -> None:
+def serve(directory: Path, out: Path, port: int, only: list[str] | None = None) -> None:
     """Phục vụ trang qua HTTP; mỗi lần tải trang thì dựng lại từ tài liệu hiện tại."""
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
@@ -328,7 +348,7 @@ def serve(directory: Path, out: Path, port: int) -> None:
 
         def do_GET(self):  # noqa: N802
             if self.path.split("?")[0] in ("/", f"/{out.name}"):
-                build(directory, out)
+                build(directory, out, only)
                 self.path = f"/{out.name}"
             super().do_GET()
 
