@@ -110,6 +110,16 @@ class Report:
 
 
 # ---------------------------------------------------------------- markdown helpers
+def section(text: str, title: str) -> str:
+    """Nội dung của mục `## <title>` tới mục `##` kế tiếp ("" nếu không có)."""
+    m = re.search(rf"^##\s+{re.escape(title)}\s*$", text, re.MULTILINE)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    n = re.search(r"^##\s", rest, re.MULTILINE)
+    return rest[:n.start()] if n else rest
+
+
 def blank_comments(text: str) -> str:
     """Xóa nội dung comment HTML nhưng giữ số dòng."""
     return HTML_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
@@ -590,7 +600,7 @@ def load_progress(ctx: Ctx, text: str) -> None:
         rep.fail(9, STATE_FILE, "thiếu bảng tiến độ Bước 2 (cột 'Mã vùng', 'Trạng thái', 'Vòng', 'Việc còn dở')")
         return
     ci = {k: col(t, k) for k in ("Thứ tự", "Mã vùng", "Vai trò", "Trạng thái", "Vòng", "Gợn sóng", "Việc còn dở")}
-    if not WAITING_LINE_RE.search(text):
+    if not WAITING_LINE_RE.search(section(text, "Tiến độ Bước 2") or text):
         rep.warn(9, STATE_FILE, "thiếu dòng 'Đang chờ người dùng: …' dưới bảng tiến độ — phiên sau dựa vào nó để hỏi tiếp")
     for line, cells in t.rows:
         code = s1.strip_tags(cell(cells, ci["Mã vùng"]))

@@ -36,6 +36,8 @@ docs/design/
   02-domains.md        ← Bước 2, Mục 1: bản đồ vùng nghiệp vụ (sơ đồ 1A, 1B, Hồ sơ Vùng)
   domains/<MÃ VÙNG>.md ← Bước 2: mỗi vùng một file (erDiagram Chặng 2, lưu đồ, vòng đời,
                           Từ điển Tầng 2, Bất biến, Bảng Quyết định)
+  03-architecture.md   ← Bước 3: sơ đồ C4Container, bảng Cư trú theo vùng, ma trận Giao tiếp
+  adr.md               ← Bảng quyết định kiến trúc (ADR), dùng chung từ Bước 3 trở đi
 ```
 
 **File trạng thái** `README.md` có dòng đánh dấu `<!-- software-design:state -->` ở đầu và bảng:
@@ -202,7 +204,7 @@ không bắt tên cũ còn sót trong câu chữ.
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Từ điển Cốt lõi | Bước 1 | `glossary.md`, mục Tầng 1 | Khái niệm gốc toàn cục: tác nhân, hệ thống ngoài, thực thể hạt nhân, quy tắc/đại lượng toàn cục |
 | 2 | Từ điển Vùng nghiệp vụ | Bước 2 | `domains/<MÃ VÙNG>.md`, mục Từ điển Vùng | Thực thể Nhóm 1 và Nhóm 2 của vùng, công thức dẫn xuất (vd. `AVAILABLE_BALANCE`), chính sách của vùng (vd. `HOLD_TTL`), vết tái cấu trúc từ Bước 1 |
-| 3 | Từ điển Cục bộ | Bước 3–4 | ngay dưới từng sơ đồ kỹ thuật (vd. `sequenceDiagram`) | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
+| 3 | Từ điển Cục bộ | Bước 4 | ngay dưới từng sơ đồ kỹ thuật (vd. `sequenceDiagram`) | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
 
 Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước lập ra tầng đó quy định.
 
@@ -212,8 +214,9 @@ Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước
 - Công thức và chính sách **chỉ một vùng dùng** (số dư khả dụng, thời hạn giữ tiền) thuộc
   **Tầng 2** của vùng đó, kèm giá trị nghiệp vụ nếu người dùng đã nêu. Giá trị đã có ở Tầng 1 thì
   không chép xuống Tầng 2: nhãn và công thức gọi thẳng tên dòng Tầng 1.
-- Tham số kỹ thuật chỉ xuất hiện trong một sơ đồ của Bước 3–4 (chu kỳ quét, số lần thử lại) thuộc
-  **Tầng 3**, và trỏ về dòng tầng trên chứa giá trị nghiệp vụ của nó nếu có.
+- Tham số kỹ thuật chỉ xuất hiện trong một sơ đồ của Bước 4 (chu kỳ quét, số lần thử lại) thuộc
+  **Tầng 3**, và trỏ về dòng tầng trên chứa giá trị nghiệp vụ của nó nếu có. Bước 3 không lập Từ điển:
+  tên container, schema, mẫu hình được giải thích ngay trong mô tả container và trong ADR.
 
 **Luật bất biến `Entity ⊂ Từ điển`:**
 - Mọi thực thể trên **mọi** `erDiagram` phải có một dòng định nghĩa ở tầng tương ứng, và tên phải
@@ -258,7 +261,7 @@ controller, service, repository, middleware, worker. Ở đây là nghĩa kỹ t
 | :--- | :--- | :--- |
 | 1 | Bước 1 | Thực thể hạt nhân: chỉ Nhóm 1 cơ bản, mức khái niệm |
 | 2 | Bước 2, sau khi phân rã vùng nghiệp vụ | Tái cấu trúc Chặng 1, thêm Nhóm 2, mỗi vùng một `erDiagram` |
-| 3 | Khi thiết kế chi tiết luồng kỹ thuật | Thêm Nhóm 3, đủ cột và khóa |
+| 3 | Bước 4, khi thiết kế chi tiết luồng kỹ thuật | Thêm Nhóm 3, đủ cột và khóa. Bước 3 giữ nguyên Chặng 2, chỉ đặt "mầm" Nhóm 3 trong ma trận Giao tiếp |
 
 Quy chuẩn chi tiết của Chặng 2 nằm trong `references/step-2-domains.md`; của Chặng 3 do đặc tả
 Bước 4 quy định.
@@ -282,8 +285,11 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   không cho đặt vị trí nhãn bằng tay ở các loại sơ đồ này, nên nhãn dài là nguyên nhân chính của
   chồng chữ. Chi tiết để ở bảng ngay dưới sơ đồ.
 - Id nút và id `subgraph` viết ASCII, không dấu cách; mỗi dòng một khai báo hoặc một mũi tên.
+- **Bẫy nhận nhầm loại sơ đồ:** trong sơ đồ không phải C4, không viết các chữ `C4Container`,
+  `C4Component`, `C4Dynamic`, `C4Deployment` ở bất cứ đâu (kể cả trong nhãn). Mermaid thấy chữ đó
+  là coi cả khối là sơ đồ C4 và báo lỗi cú pháp ở dòng 1. Viết "sơ đồ khối thực thi" thay vào.
 - Sau khi sửa sơ đồ, đọc lại khối mã một lượt: thiếu ngoặc, thiếu dấu `"` hay alias chưa khai báo
   đều làm cả sơ đồ không render.
 - Kiểm mọi sơ đồ bằng script render của skill (`scripts/render_check.py`): nó dò nhãn thiếu, nhãn
-  chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `flowchart`,
+  chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `C4Container`, `flowchart`,
   `stateDiagram-v2` và `erDiagram`.

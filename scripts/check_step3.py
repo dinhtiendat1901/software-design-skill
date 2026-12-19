@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Kiểm phần đo được của checklist 8 tiêu chí Bước 3 — Kiến trúc tổng thể (skill software-design).
+
+Dùng:   python check_step3.py [thư mục tài liệu] [--gate]   (mặc định: docs/design)
+        --gate: lúc xin duyệt cuối Bước 3.
+Đọc:    03-architecture.md, adr.md, README.md, open-questions.md, 01-context.md, 02-domains.md,
+        domains/*.md, glossary.md
+In:     PASS / FAIL / WARN cho từng tiêu chí, kèm file:dòng; INFO không ảnh hưởng kết quả.
+Mã thoát: 0 = không có FAIL, 1 = còn FAIL, 2 = thiếu file bắt buộc.
+
+Độ chặt theo mục "Tiến độ Bước 3" trong README.md: phần của một bước con chưa làm thì không báo,
+đang làm thì WARN, đã chốt (hoặc --gate) thì FAIL. Script chạy lại script kiểm Bước 2.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_step1 as s1  # noqa: E402
+import check_step2 as s2  # noqa: E402
+
+ARCH_FILE = "03-architecture.md"
+ADR_FILE = "adr.md"
+STATE_FILE = s1.STATE_FILE
+OQ_FILE = s1.OQ_FILE
+CONTEXT_FILE = s1.CONTEXT_FILE
+DOMAINS_FILE = s2.DOMAINS_FILE
+
+SUBSTEPS = ("3.1", "3.2", "3.3", "3.4")
+SUB_STATUS_RE = re.compile(r"^(Chưa làm|Đang làm|Chờ người dùng chọn|Đã chốt)$")
+APP_CONTAINER = {"Container"}
+DB_CONTAINER = {"ContainerDb", "ContainerQueue"}
+EXT_CONTAINER = {"Container_Ext", "ContainerDb_Ext", "ContainerQueue_Ext"}
+ALL_CONTAINER = APP_CONTAINER | DB_CONTAINER | EXT_CONTAINER
+C4_ALLOWED = (s1.PERSON | s1.EXTERNAL_SYSTEM | s1.BOUNDARY | s1.REL | s1.STYLE | ALL_CONTAINER)
+AUX_TECH_RE = re.compile(
+    r"(?i)\b(redis|memcached|kafka|rabbitmq|nats|activemq|pulsar|elasticsearch|opensearch|solr|"
+    r"meilisearch|minio|s3|object storage|mongodb|cassandra|dynamodb|clickhouse|api gateway|kong)\b")
+ADR_ID_RE = re.compile(r"^ADR-\d{2,}$")
+ADR_STEP_RE = re.compile(r"^[34]\.\d$")
+LEVELS = ("In-Process", "Inter-Container", "External")
+CHANNEL_RE = re.compile(r"`([^`]+?)\s*(?:→|->)\s*([^`]+?)`")
+OQ_REF_RE = re.compile(r"\bOQ-\d{2,}\b")
+SEED_RE = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+BOUNDARY_RULE_RE = re.compile(r"^\s*Luật biên dữ liệu:(?P<rest>.*)$", re.MULTILINE)
+WAITING_LINE_RE = re.compile(r"^\s*Đang chờ người dùng:", re.MULTILINE)
+NFR_HEADING_RE = re.compile(r"(?im)^#{1,6}\s.*(phi chức năng|non-functional|\bNFR\b|quy ước code|deployment)")
+
+CRITERIA = {
+    1: "Đã dừng ở 3.1 để người dùng chọn phong cách kiến trúc",
+    2: "C4Container giữ đủ Person, System_Ext của Bước 1, Rel có giao thức",
+    3: "Mọi vùng có container thực thi và vách ngăn lưu trữ (bảng Cư trú)",
+    4: "Luật cấm khóa ngoại, JOIN, ghi xuyên vùng cho _REF đã khóa",
+    5: "Ma trận Giao tiếp phủ kênh 1B, hệ thống ngoài, câu hỏi kiến trúc",
+    6: "Không có kho phụ trợ, broker thiếu ADR",
+    7: "ADR đủ 3.1–3.3, có Phương án đã loại và Ràng buộc xuống Bước 4",
+    8: "erDiagram vẫn Chặng 2; việc vật lý hóa đã bàn giao cho Bước 4",
+    9: "Khác: giả định còn sót, chỗ trống mẫu, trạng thái",
+}
+MANUAL = {
+    1: "Người dùng tự chọn phương án ở 3.1, Claude không chọn ngầm.",
+    2: "Mỗi luồng của Bước 1 trỏ đúng container tiếp nhận.",
+    3: "Không có hai vùng cùng ghi một schema (Single-Writer).",
+    5: "Mẫu hình chịu lỗi hợp với bài toán của từng kênh.",
+    6: "Lý do của mỗi kho phụ trợ là bài toán cụ thể của Bước 2 hay Câu hỏi treo.",
+    7: "Lý do trong ADR nêu đánh đổi thật.",
+}
+
+
+@dataclass
+class Report:
+    issues: dict[int, list[s1.Issue]] = field(default_factory=lambda: {k: [] for k in CRITERIA})
+    missing: list[str] = field(default_factory=list)
+
+    def add(self, level: str | None, crit: int, where: str, msg: str) -> None:
+        if level:
+            self.issues[crit].append(s1.Issue(level, where, msg))
+
+    def fail(self, crit: int, where: str, msg: str) -> None:
+        self.add("FAIL", crit, where, msg)
+
+    def warn(self, crit: int, where: str, msg: str) -> None:
+        self.add("WARN", crit, where, msg)
+
+    def info(self, crit: int, where: str, msg: str) -> None:
+        self.add("INFO", crit, where, msg)
+
+    def status(self, crit: int) -> str:
+        levels = {i.level for i in self.issues[crit]}
+        return "FAIL" if "FAIL" in levels else "WARN" if "WARN" in levels else "PASS"
+
+    def count(self, level: str) -> int:
+        return sum(1 for items in self.issues.values() for i in items if i.level == level)
+
+
+@dataclass
+class C4El:
+    func: str
+    args: list[str]
+    line: int
+    boundaries: tuple[str, ...]
+
+    @property
+    def alias(self) -> str:
+        return self.args[0] if self.args else ""
+
+    @property
+    def label(self) -> str:
+        return s1.strip_tags(s1.unquote(self.args[1])) if len(self.args) > 1 else ""
+
+    def arg(self, i: int) -> str:
+        return s1.unquote(self.args[i]) if len(self.args) > i else ""
+
+
+@dataclass
+class Ctx:
+    directory: Path
+    gate: bool
+    rep: Report
+    sub: dict[str, str] = field(default_factory=dict)
+    sub_adr: dict[str, str] = field(default_factory=dict)
+    codes: dict[str, str] = field(default_factory=dict)  # mã vùng → tên vùng
+    edges_1b: list[tuple[str, str]] = field(default_factory=list)
+    step1_persons: dict[str, int] = field(default_factory=dict)  # nhãn → dòng
+    step1_exts: dict[str, int] = field(default_factory=dict)
+    containers: dict[str, C4El] = field(default_factory=dict)  # alias → phần tử
+    residency: dict[str, set[str]] = field(default_factory=dict)  # mã vùng → tên container
+    adr_text: str = ""
+    adr_steps: set[str] = field(default_factory=set)
+
+    def level(self, sub: str) -> str | None:
+        """Mức báo cho phần của bước con `sub` còn thiếu hay sai."""
+        if self.gate:
+            return "FAIL"
+        status = self.sub.get(sub, "Chưa làm")
+        if status == "Đã chốt":
+            return "FAIL"
+        if status in ("Đang làm", "Chờ người dùng chọn"):
+            return "WARN"
+        if sub == "3.4" and self.sub.get("3.3") == "Đã chốt":
+            return "WARN"
+        return None
+
+    def container_names(self, funcs: set[str] = ALL_CONTAINER) -> dict[str, C4El]:
+        return {el.label: el for el in self.containers.values() if el.func in funcs}
+
+
+# ---------------------------------------------------------------- loaders
+def load_progress(ctx: Ctx, text: str) -> None:
+    rep = ctx.rep
+    t = s2.find(s2.tables(s2.section(text, "Tiến độ Bước 3") or text), "Bước con", "Trạng thái")
+    if t is None:
+        rep.fail(1, STATE_FILE, "thiếu mục 'Tiến độ Bước 3' (bảng cột 'Bước con', 'Trạng thái', 'ADR')")
+        return
+    sc, vc, ac = s2.col(t, "Bước con"), s2.col(t, "Trạng thái"), s2.col(t, "ADR")
+    for line, cells in t.rows:
+        sub, status = s2.cell(cells, sc), s2.cell(cells, vc)
+        if sub not in SUBSTEPS:
+            continue
+        if not SUB_STATUS_RE.match(status):
+            rep.warn(1, f"{STATE_FILE}:{line}", f"{sub}: trạng thái '{status}' không hợp lệ "
+                     "(Chưa làm / Đang làm / Chờ người dùng chọn / Đã chốt)")
+        ctx.sub[sub] = status
+        ctx.sub_adr[sub] = s2.cell(cells, ac)
+    for sub in SUBSTEPS:
+        if sub not in ctx.sub:
+            rep.fail(1, STATE_FILE, f"bảng tiến độ Bước 3 thiếu dòng {sub}")
+    if not WAITING_LINE_RE.search(s2.section(text, "Tiến độ Bước 3")):
+        rep.warn(9, STATE_FILE, "thiếu dòng 'Đang chờ người dùng: …' dưới bảng tiến độ Bước 3")
+
+
+def load_step2(ctx: Ctx, text: str) -> None:
+    t = s2.find(s2.tables(text), "Mã vùng", "Vai trò")
+    if t is not None:
+        cc, nc = s2.col(t, "Mã vùng"), s2.col(t, "Tên vùng")
+        for _, cells in t.rows:
+            code = s1.strip_tags(s2.cell(cells, cc))
+            if code:
+                ctx.codes[code] = s2.cell(cells, nc)
+    one_b = next((loc for loc in s2.blocks_with_heading(text)
+                  if loc.block.kind in ("flowchart", "graph") and "1B" in loc.heading), None)
+    if one_b is not None:
+        flow = s2.parse_flowchart(one_b.block)
+        ctx.edges_1b = [(e.src, e.dst) for e in flow.edges if e.src != e.dst]
+
+
+def c4_elements(block: s1.Block, where: str, rep: Report, crit: int) -> list[C4El]:
+    elements: list[C4El] = []
+    stack: list[str] = []
+    start = s1.first_content_index(block)
+    for no, line in block.lines[start + 1:]:
+        s = line.strip()
+        if not s or s.startswith("%%") or s.startswith("title "):
+            continue
+        if s == "}":
+            if stack:
+                stack.pop()
+            continue
+        m = s1.C4_CALL_RE.match(s)
+        if not m or s.count('"') % 2:
+            rep.fail(crit, f"{where}:{no}", f"dòng C4 sai cú pháp (thiếu ngoặc hoặc dấu \"?) — Mermaid sẽ bỏ qua im lặng: {s[:60]}")
+            continue
+        el = C4El(m.group(1), s1.split_args(m.group(2)), no, tuple(stack))
+        elements.append(el)
+        if m.group(3):
+            stack.append(el.func)
+    return elements
+
+
+def load_step1(ctx: Ctx, text: str) -> None:
+    for block in s1.mermaid_blocks(text):
+        if block.kind != "C4Context":
+            continue
+        for el in c4_elements(block, CONTEXT_FILE, Report(), 2):
+            if el.func in s1.PERSON:
+                ctx.step1_persons.setdefault(el.label, el.line)
+            elif el.func in s1.EXTERNAL_SYSTEM:
+                ctx.step1_exts.setdefault(el.label, el.line)
+
+
+def load_adr(ctx: Ctx, text: str) -> None:
+    rep = ctx.rep
+    ctx.adr_text = text
+    t = s2.find(s2.tables(text), "Mã ADR", "Phương án đã loại")
+    if t is None:
+        rep.add(ctx.level("3.1"), 7, ADR_FILE, "thiếu bảng ADR (cột 'Mã ADR', 'Bước', …, 'Phương án đã loại', 'Ràng buộc xuống Bước 4')")
+        return
+    want = ("Mã ADR", "Bước", "Điểm rẽ", "Quyết định", "Phương án đã loại", "Lý do", "Ràng buộc")
+    ci = {k: s2.col(t, k) for k in want}
+    for key, idx in ci.items():
+        if idx is None:
+            rep.fail(7, f"{ADR_FILE}:{t.line}", f"bảng ADR thiếu cột '{key}'")
+    if None in ci.values():
+        return
+    seen: dict[str, int] = {}
+    for line, cells in t.rows:
+        at = f"{ADR_FILE}:{line}"
+        code, step = s2.cell(cells, ci["Mã ADR"]), s2.cell(cells, ci["Bước"])
+        if not ADR_ID_RE.match(code):
+            rep.fail(7, at, f"mã '{code}' không đúng dạng ADR-01")
+        elif code in seen:
+            rep.fail(7, at, f"mã {code} bị trùng (dòng {seen[code]})")
+        seen.setdefault(code, line)
+        if not ADR_STEP_RE.match(step):
+            rep.fail(7, at, f"{code}: cột Bước '{step}' phải là bước con (3.1, 3.2, 3.3, 3.4 hay 4.x)")
+        ctx.adr_steps.add(step)
+        for key in want[2:]:
+            if not s2.cell(cells, ci[key]):
+                rep.fail(7, at, f"{code}: ô '{key}' trống")
+    for sub in ("3.1", "3.2", "3.3"):
+        if sub not in ctx.adr_steps:
+            level = "FAIL" if ctx.gate or ctx.sub.get(sub) == "Đã chốt" else None
+            rep.add(level, 7, ADR_FILE, f"chưa có ADR nào cho bước {sub} dù bước đó đã chốt")
+    for sub, ref in ctx.sub_adr.items():
+        for code in re.findall(r"ADR-\d{2,}", ref):
+            if code not in seen:
+                rep.warn(7, STATE_FILE, f"bảng tiến độ trỏ tới {code} ({sub}) nhưng adr.md không có")
+
+
+# ---------------------------------------------------------------- criterion 1
+def check_stop_31(ctx: Ctx) -> None:
+    rep = ctx.rep
+    order = [ctx.sub.get(s, "Chưa làm") for s in SUBSTEPS]
+    for i in range(1, len(SUBSTEPS)):
+        if order[i] != "Chưa làm" and order[i - 1] != "Đã chốt":
+            msg = (f"{SUBSTEPS[i]} đã bắt đầu khi {SUBSTEPS[i - 1]} chưa chốt"
+                   + (" — 3.1 là điểm chọn bắt buộc của người dùng" if i == 1 else ""))
+            rep.fail(1, STATE_FILE, msg)
+    if ctx.sub.get("3.1") == "Đã chốt" or ctx.gate:
+        if "3.1" not in ctx.adr_steps:
+            rep.fail(1, ADR_FILE, "3.1 đã chốt nhưng chưa có ADR bước 3.1 ghi phương án người dùng chọn")
+
+
+# ---------------------------------------------------------------- criterion 2–3: C4Container
+def check_c4(ctx: Ctx, text: str) -> None:
+    rep = ctx.rep
+    blocks = [b for b in s1.mermaid_blocks(text) if b.kind == "C4Container"]
+    for b in s1.mermaid_blocks(text):
+        if b.kind.startswith("C4Deployment") or b.kind.startswith("C4Component"):
+            rep.fail(9, f"{ARCH_FILE}:{b.lines[0][0]}", f"{b.kind} không thuộc Bước 3")
+    if not blocks:
+        rep.add(ctx.level("3.1"), 2, ARCH_FILE, "chưa có sơ đồ C4Container")
+        return
+    if len(blocks) > 1:
+        rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — Bước 3 chỉ một sơ đồ cho cả hệ thống")
+    els = c4_elements(blocks[0], ARCH_FILE, rep, 2)
+    at = lambda el: f"{ARCH_FILE}:{el.line}"  # noqa: E731
+    aliases: dict[str, C4El] = {}
+    for el in els:
+        if el.func in s1.PERSON | s1.EXTERNAL_SYSTEM | s1.BOUNDARY | ALL_CONTAINER and el.args:
+            aliases[el.alias] = el
+        if el.func in ALL_CONTAINER:
+            ctx.containers[el.alias] = el
+    level34 = ctx.level("3.4")
+    for el in els:
+        if el.func in s1.INTERNAL_SYSTEM:
+            rep.fail(2, at(el), f"{el.func}({el.alias}): hệ thống trung tâm là System_Boundary, bên trong chỉ có container")
+        elif el.func.startswith(("Component", "Deployment_Node", "Node")):
+            rep.fail(2, at(el), f"{el.func} là chi tiết của bước khác, không thuộc C4Container")
+        elif el.func not in C4_ALLOWED:
+            rep.warn(2, at(el), f"phần tử C4 lạ: {el.func}")
+        if el.func in APP_CONTAINER | DB_CONTAINER:
+            if "System_Boundary" not in el.boundaries:
+                rep.fail(2, at(el), f"{el.func}({el.alias}) nằm ngoài System_Boundary")
+            if not el.arg(2).strip():
+                rep.warn(2, at(el), f"{el.func}({el.alias}) thiếu công nghệ (tham số thứ 3)")
+        if el.func in s1.PERSON | s1.EXTERNAL_SYSTEM and "System_Boundary" in el.boundaries:
+            rep.fail(2, at(el), f"{el.func}({el.alias}) là phần tử bên ngoài nhưng nằm trong System_Boundary")
+    related: set[str] = set()
+    for el in els:
+        if el.func not in s1.REL:
+            continue
+        args = el.args[1:] if el.func == "RelIndex" else el.args
+        if len(args) < 3:
+            rep.fail(2, at(el), f"{el.func} thiếu nhãn")
+            continue
+        src, dst = args[0], args[1]
+        related.update({src, dst})
+        for alias in (src, dst):
+            if alias not in aliases:
+                rep.fail(2, at(el), f"{el.func} trỏ tới alias chưa khai báo: {alias}")
+        if src == dst:
+            rep.fail(2, at(el), f"{el.func}({src} → {dst}) tự vòng — lời gọi trong cùng tiến trình không vẽ")
+        if len(args) < 4 or not s1.unquote(args[3]).strip():
+            rep.fail(2, at(el), f"{el.func}({src} → {dst}) thiếu giao thức (tham số thứ 4, vd. \"JSON/HTTPS\")")
+        if len(s1.strip_tags(s1.unquote(args[2])).split()) > 8:
+            rep.warn(2, at(el), f"nhãn {src} → {dst} dài hơn 8 từ — dễ chồng chữ; chi tiết để ở ma trận Giao tiếp")
+    persons = {el.label: el for el in els if el.func in s1.PERSON}
+    exts = {el.label: el for el in els if el.func in s1.EXTERNAL_SYSTEM}
+    for label, line in ctx.step1_persons.items():
+        if label not in persons:
+            rep.add(level34, 2, f"{CONTEXT_FILE}:{line}", f"Person \"{label}\" của Bước 1 chưa có trên C4Container")
+    for label, line in ctx.step1_exts.items():
+        if label not in exts:
+            rep.add(level34, 2, f"{CONTEXT_FILE}:{line}", f"System_Ext \"{label}\" của Bước 1 chưa có trên C4Container")
+    for label, el in {**persons, **exts}.items():
+        if label not in ctx.step1_persons and label not in ctx.step1_exts:
+            if "{{" in label:
+                continue
+            rep.warn(2, at(el), f"\"{label}\" không có trên C4Context của Bước 1 — tác nhân, hệ thống ngoài mới thì hỏi mở lại Bước 1")
+        if el.alias not in related:
+            rep.add(level34, 2, at(el), f"\"{label}\" chưa có Rel nào")
+    for alias, el in ctx.containers.items():
+        if alias not in related:
+            rep.add(level34, 2, at(el), f"container \"{el.label}\" chưa có Rel nào")
+    # --- tiêu chí 3: mỗi mã vùng nằm trong Module: của một container
+    hosted: dict[str, list[str]] = {}
+    for el in ctx.containers.values():
+        m = re.search(r"Module:\s*([^;]+)", s1.PLACEHOLDER_RE.sub("", el.arg(3)))
+        if m:
+            for code in re.findall(r"[A-Z][A-Z0-9_]*", m.group(1)):
+                hosted.setdefault(code, []).append(el.label)
+        if el.func == "ContainerDb" and "Schema:" not in el.arg(3) and "DB riêng" not in el.arg(3):
+            rep.warn(3, at(el), f"ContainerDb \"{el.label}\": mô tả nên liệt kê 'Schema: …' của các vùng")
+    for code in ctx.codes:
+        if code not in hosted:
+            rep.add(ctx.level("3.1"), 3, ARCH_FILE, f"vùng {code} chưa nằm trong 'Module: …' của container nào trên C4Container")
+    for code in hosted:
+        if code not in ctx.codes:
+            rep.fail(3, ARCH_FILE, f"'Module: {code}' trên C4Container không phải mã vùng nào của Bước 2")
+
+
+def check_residency(ctx: Ctx, text: str) -> None:
+    rep = ctx.rep
+    level = ctx.level("3.2")
+    t = s2.find(s2.tables(text), "Mã vùng", "Container")
+    if t is None:
+        rep.add(level, 3, ARCH_FILE, "chưa có bảng Cư trú theo vùng (cột 'Mã vùng', 'Container thực thi', 'Lưu trữ gốc', …)")
+        return
+    cc, kc, sc = s2.col(t, "Mã vùng"), s2.col(t, "Container"), s2.col(t, "Lưu trữ")
+    names = ctx.container_names()
+    dbs = ctx.container_names(DB_CONTAINER)
+    rows: dict[str, int] = {}
+    for line, cells in t.rows:
+        at = f"{ARCH_FILE}:{line}"
+        code = s1.strip_tags(s2.cell(cells, cc))
+        if "{{" in code:
+            continue  # dòng mẫu chưa điền: đã báo ở mục Khác
+        if code not in ctx.codes:
+            rep.fail(3, at, f"'{code}' không phải mã vùng nào của Bước 2")
+            continue
+        rows[code] = line
+        host = s2.cell(cells, kc)
+        found = {n for n in names if n and n in host}
+        if not found:
+            rep.fail(3, at, f"{code}: cột Container phải ghi đúng tên container trên C4Container")
+        ctx.residency[code] = found
+        store = s2.cell(cells, sc) if sc is not None else ""
+        if dbs and not any(n in store for n in dbs):
+            rep.fail(3, at, f"{code}: cột Lưu trữ phải ghi đúng tên ContainerDb trên C4Container")
+    for code in ctx.codes:
+        if code not in rows:
+            rep.add(level, 3, ARCH_FILE, f"bảng Cư trú thiếu dòng của vùng {code}")
+
+
+# ---------------------------------------------------------------- criterion 4
+def check_boundary_rule(ctx: Ctx, text: str) -> None:
+    level = ctx.level("3.2")
+    m = BOUNDARY_RULE_RE.search(text)
+    if not m or "_REF" not in m.group("rest"):
+        ctx.rep.add(level, 4, ARCH_FILE, "thiếu dòng 'Luật biên dữ liệu: khối _REF …' ngay dưới bảng Cư trú")
+    elif not re.search(r"(?i)khóa ngoại|foreign key", m.group("rest")) or "JOIN" not in m.group("rest"):
+        ctx.rep.add(level, 4, ARCH_FILE, "dòng 'Luật biên dữ liệu' phải cấm cả khóa ngoại và JOIN xuyên vùng")
+    if "_REF" not in ctx.adr_text:
+        ctx.rep.add("WARN" if level else None, 4, ADR_FILE, "chưa có ADR nào nêu luật biên dữ liệu cho _REF (cột Ràng buộc xuống Bước 4)")
+
+
+# ---------------------------------------------------------------- criterion 5
+def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
+    rep = ctx.rep
+    level = ctx.level("3.3")
+    t = s2.find(s2.tables(text), "Kênh", "Cấp ranh giới")
+    seeds: set[str] = set()
+    if t is None:
+        rep.add(level, 5, ARCH_FILE, "chưa có ma trận Giao tiếp (cột 'Kênh / Bài toán', 'Cấp ranh giới & cơ chế', …)")
+        return seeds
+    kc, lc, sc = s2.col(t, "Kênh"), s2.col(t, "Cấp ranh giới"), s2.col(t, "Mầm")
+    channels: set[tuple[str, str]] = set()
+    kenh_text = ""
+    for line, cells in t.rows:
+        at = f"{ARCH_FILE}:{line}"
+        raw_kenh = cells[kc] if kc is not None and kc < len(cells) else ""
+        kenh_text += " " + raw_kenh
+        lvl = s2.cell(cells, lc)
+        if not lvl.startswith(LEVELS) and "{{" not in lvl:
+            rep.warn(5, at, f"cột Cấp ranh giới nên bắt đầu bằng {', '.join(LEVELS)} (đang là '{lvl[:30]}')")
+        for m in CHANNEL_RE.finditer(raw_kenh):
+            a, b = m.group(1).strip(), m.group(2).strip()
+            channels.add((a, b))
+            if lvl.startswith("In-Process") and a in ctx.residency and b in ctx.residency:
+                if ctx.residency[a] and ctx.residency[b] and not (ctx.residency[a] & ctx.residency[b]):
+                    rep.fail(5, at, f"kênh {a} → {b} ghi In-Process nhưng hai vùng ở hai container khác nhau trong bảng Cư trú")
+        if sc is not None:
+            seeds |= set(SEED_RE.findall(s2.cell(cells, sc)))
+    for a, b in ctx.edges_1b:
+        if (a, b) not in channels:
+            rep.add(level, 5, ARCH_FILE, f"kênh 1B `{a} → {b}` chưa có dòng trong ma trận Giao tiếp")
+    for label in ctx.step1_exts:
+        if label not in kenh_text:
+            rep.add(level, 5, ARCH_FILE, f"hệ thống ngoài \"{label}\" chưa có dòng trong ma trận Giao tiếp")
+    ot = s2.find(s2.tables(oq_text), "Mã")
+    if ot is not None:
+        stc, chc = s2.col(ot, "Trạng thái"), s2.col(ot, "Chặng")
+        for line, cells in ot.rows:
+            qid, stage = s1.clean_cell(cells[0]), s2.cell(cells, chc)
+            status = s2.cell(cells, stc)
+            if re.search(r"Bước\s*3\b", stage) and status == "Mở" and qid not in kenh_text:
+                rep.add(level, 5, f"{OQ_FILE}:{line}", f"{qid} (chặng Bước 3) chưa có dòng trong ma trận Giao tiếp")
+    return {s for s in seeds if s not in ctx.codes}
+
+
+# ---------------------------------------------------------------- criterion 6
+def check_aux(ctx: Ctx) -> None:
+    level = ctx.level("3.4") or ("WARN" if ctx.containers else None)
+    for el in ctx.containers.values():
+        hay = f"{el.label} {el.arg(2)}"
+        for m in AUX_TECH_RE.finditer(hay):
+            if not re.search(rf"(?i)\b{re.escape(m.group(0))}\b", ctx.adr_text):
+                ctx.rep.add(level, 6, f"{ARCH_FILE}:{el.line}", f"\"{el.label}\" dùng {m.group(0)} nhưng chưa có ADR nêu lý do")
+
+
+# ---------------------------------------------------------------- criterion 8
+def check_step2_still_ok(ctx: Ctx, seeds: set[str], oq_text: str) -> None:
+    rep = ctx.rep
+    rep2, code = s2.run(ctx.directory)
+    if code == 2:
+        rep.fail(8, DOMAINS_FILE, "thiếu tài liệu Bước 2")
+    elif rep2.count("FAIL"):
+        rep.fail(8, DOMAINS_FILE, f"tài liệu Bước 2 không còn đạt script kiểm Bước 2 ({rep2.count('FAIL')} FAIL) — chạy check_step2.py để xem")
+    entities: dict[str, str] = {}
+    folder = ctx.directory / s2.DOMAINS_DIR
+    for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        for block in s1.mermaid_blocks(path.read_text(encoding="utf-8")):
+            if block.kind != "erDiagram":
+                continue
+            for _, line in block.lines:
+                for m in (s1.ER_REL_RE.match(line.strip()), s1.ER_BLOCK_START_RE.match(line.strip())):
+                    if m:
+                        for g in ("a", "b", "name"):
+                            if g in m.groupdict() and m.group(g):
+                                entities.setdefault(m.group(g), path.name)
+    for seed in sorted(seeds):
+        if seed in entities:
+            rep.fail(8, f"{s2.DOMAINS_DIR}/{entities[seed]}", f"mầm Nhóm 3 {seed} đã bị vẽ vào erDiagram — Bước 3 giữ Chặng 2, để Bước 4 vật lý hóa")
+    ot = s2.find(s2.tables(oq_text), "Mã")
+    if ot is None:
+        return
+    stc, chc = s2.col(ot, "Trạng thái"), s2.col(ot, "Chặng")
+    step4 = False
+    for line, cells in ot.rows:
+        qid, stage, status = s1.clean_cell(cells[0]), s2.cell(cells, chc), s2.cell(cells, stc)
+        if re.search(r"Bước\s*4\b", stage) and status == "Mở":
+            step4 = True
+        if ctx.gate and status == "Mở" and re.search(r"Bước\s*3\b", stage):
+            rep.fail(8, f"{OQ_FILE}:{line}", f"{qid}: dự kiến giải quyết ở Bước 3 nhưng còn 'Mở' — giải quyết hoặc dời bước kèm lý do")
+    if ctx.gate and seeds and not step4:
+        rep.warn(8, OQ_FILE, "có mầm Nhóm 3 nhưng chưa có câu hỏi treo chặng Bước 4 nào để bàn giao việc vật lý hóa")
+
+
+# ---------------------------------------------------------------- criterion 9
+def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
+    rep = ctx.rep
+    for name, text in texts.items():
+        for no, line in enumerate(text.splitlines(), 1):
+            for m in s1.PLACEHOLDER_RE.finditer(line):
+                rep.fail(9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
+            if s1.ASSUMPTION_RE.search(line):
+                rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if s1.PROPOSAL_RE.search(line):
+                rep.info(9, f"{name}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
+    for m in NFR_HEADING_RE.finditer(texts.get(ARCH_FILE, "")):
+        rep.warn(9, ARCH_FILE, f"mục '{m.group(0).strip()[:50]}' thuộc hạng mục Bước 3 đã bỏ (NFR, quy ước code, triển khai)")
+    t = s2.find(s2.tables(state_text), "Bước", "Trạng thái")
+    steps: dict[str, tuple[str, int]] = {}
+    if t is not None:
+        sc, vc = s2.col(t, "Bước"), s2.col(t, "Trạng thái")
+        for line, cells in t.rows:
+            steps[s2.cell(cells, sc)] = (s2.cell(cells, vc), line)
+    s2_status, line2 = steps.get("2", ("", 0))
+    if not s2_status.startswith("Đã duyệt"):
+        rep.fail(9, f"{STATE_FILE}:{line2}", f"Bước 2 đang '{s2_status or '(không rõ)'}' — chỉ làm Bước 3 khi Bước 2 đã duyệt")
+    s3_status, line3 = steps.get("3", ("", 0))
+    if ctx.gate and not (s3_status == "Chờ duyệt" or s3_status.startswith("Đã duyệt")):
+        rep.warn(9, f"{STATE_FILE}:{line3}", f"đang xin duyệt nhưng Bước 3 là '{s3_status}' — đặt 'Chờ duyệt' trước khi trình")
+
+
+# ---------------------------------------------------------------- main
+def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
+    rep = Report()
+    required = [ARCH_FILE, ADR_FILE, STATE_FILE, OQ_FILE, CONTEXT_FILE, DOMAINS_FILE, s1.GLOSSARY_FILE]
+    rep.missing = [n for n in required if not (directory / n).exists()]
+    if rep.missing:
+        return rep, 2
+    texts = {n: s2.blank_comments((directory / n).read_text(encoding="utf-8")) for n in required}
+    ctx = Ctx(directory, gate, rep)
+    load_progress(ctx, texts[STATE_FILE])
+    load_step2(ctx, texts[DOMAINS_FILE])
+    load_step1(ctx, texts[CONTEXT_FILE])
+    load_adr(ctx, texts[ADR_FILE])
+    check_stop_31(ctx)
+    check_c4(ctx, texts[ARCH_FILE])
+    check_residency(ctx, texts[ARCH_FILE])
+    check_boundary_rule(ctx, texts[ARCH_FILE])
+    seeds = check_matrix(ctx, texts[ARCH_FILE], texts[OQ_FILE])
+    check_aux(ctx)
+    check_step2_still_ok(ctx, seeds, texts[OQ_FILE])
+    check_common(ctx, {ARCH_FILE: texts[ARCH_FILE], ADR_FILE: texts[ADR_FILE]}, texts[STATE_FILE])
+    return rep, 1 if rep.count("FAIL") else 0
+
+
+def print_report(directory: Path, rep: Report, mode: str) -> None:
+    print(f"Kiểm tra Bước 3 — {directory}{mode}\n")
+    for crit, title in CRITERIA.items():
+        label = f"{crit}." if crit <= 8 else "–"
+        print(f"[{rep.status(crit)}] {label} {title}")
+        for issue in rep.issues[crit]:
+            print(f"       {issue.level} {issue.where}  {issue.msg}")
+        if crit in MANUAL:
+            print(f"       Claude tự xét (script không kiểm, PASS ở trên không tính phần này): {MANUAL[crit]}")
+    info = sum(1 for i in rep.issues[9] if i.level == "INFO")
+    extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
+    print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
+
+
+def main(argv: list[str]) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except AttributeError:
+            pass
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    gate = "--gate" in argv[1:]
+    directory = Path(args[0]) if args else Path("docs/design")
+    rep, code = run(directory, gate)
+    if code == 2:
+        print(f"Thiếu file trong {directory}: {', '.join(rep.missing)}")
+    else:
+        print_report(directory, rep, " (--gate)" if gate else "")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

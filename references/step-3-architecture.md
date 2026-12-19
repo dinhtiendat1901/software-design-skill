@@ -1,0 +1,343 @@
+# Bước 3 — Kiến trúc tổng thể (HLD)
+
+## Mục lục
+1. Mục tiêu và phạm vi
+2. Đầu ra và nơi đặt
+3. Trình tự chạy Bước 3
+4. Bước 3.1 — Phong cách kiến trúc và khối thực thi (Mục 2)
+5. Bước 3.2 — Lưu trữ và cô lập dữ liệu (Mục 3)
+6. Bước 3.3 — Giao tiếp, chịu lỗi và mầm Nhóm 3 (Mục 4)
+7. Quy chuẩn sơ đồ `C4Container`
+8. Quy chuẩn bảng Cư trú theo vùng
+9. Quy chuẩn ma trận Giao tiếp
+10. Quy chuẩn bảng ADR (Mục 7)
+11. Câu hỏi treo ở Bước 3
+12. Rào chắn cứng
+13. Checklist 8 tiêu chí, script kiểm & script render
+14. Ví dụ đầy đủ
+
+---
+
+## 1. Mục tiêu và phạm vi
+
+Bước 1 và Bước 2 ở **không gian bài toán**, độc lập công nghệ. Bước 3 sang **không gian giải pháp**
+ở tầm vĩ mô: các vùng nghiệp vụ và bất biến của Bước 2 chạy trong khối thực thi (container) nào,
+lưu dữ liệu bằng gì, cô lập ra sao, nói chuyện với nhau qua giao thức nào, chịu lỗi và giữ nhất quán
+theo mẫu hình nào.
+
+Bước 3 chỉ làm 4 hạng mục (đánh số theo HLD truyền thống): **Mục 2** phong cách kiến trúc và khối
+thực thi, **Mục 3** lưu trữ và cô lập dữ liệu, **Mục 4** giao tiếp và chịu lỗi, **Mục 7** hồ sơ
+quyết định kiến trúc (ADR). **Không làm** tài liệu NFR văn xuôi (lý do chất lượng nằm trong ADR),
+tài liệu quy ước kỹ thuật xuyên suốt (logging, định dạng lỗi, auth chi tiết), sơ đồ hạ tầng mạng
+`C4Deployment`.
+
+`erDiagram` **giữ nguyên Chặng 2** suốt Bước 3: không thêm kiểu cột vật lý, khóa, hay thực thể
+Nhóm 3. Bước 3 chỉ chốt ba điều bao ngoài để Bước 4 vật lý hóa: mỗi cụm thực thể của vùng ở kho
+nào, schema nào; khối `_REF` không có khóa ngoại xuyên vùng; mẫu hình nào sẽ sinh thực thể Nhóm 3
+("mầm Nhóm 3").
+
+## 2. Đầu ra và nơi đặt
+
+| # | Thành phần | Nơi đặt | Bắt buộc |
+| :--- | :--- | :--- | :--- |
+| 1 | Sơ đồ khối thực thi `C4Container` | `03-architecture.md` | 1 sơ đồ cho cả hệ thống |
+| 2 | Bảng Cư trú & cô lập dữ liệu theo vùng | `03-architecture.md` | 1 bảng, mỗi vùng một dòng |
+| 3 | Ma trận Giao tiếp, chịu lỗi & mầm Nhóm 3 | `03-architecture.md` | 1 bảng |
+| 4 | Bảng ADR | `adr.md` | 1 bảng, ghi cuốn chiếu từ 3.1 tới 3.3 |
+| 5 | Câu hỏi treo cập nhật | `open-questions.md` | Đóng câu kiến trúc đã giải; bàn giao việc vật lý hóa cho Bước 4 |
+
+`adr.md` là file **dùng chung** như `glossary.md`: Bước 4 ghi tiếp vào cùng bảng (người dùng chốt
+ngày 2026-12-19). Mẫu: `assets/templates/step-3/` — `03-architecture.md`, `adr.md`,
+`README-progress.md` (mục tiến độ chèn vào `README.md`).
+
+## 3. Trình tự chạy Bước 3
+
+```mermaid
+flowchart TD
+    IN(["Bước 2 đã duyệt"])
+    A1["3.1: hỏi 4 trục neo, trình bảng đánh đổi phương án"]
+    Q1{"Người dùng chọn phương án?"}
+    A2["3.2: suy ra cấu hình lưu trữ, cô lập theo vùng"]
+    Q2{"Xác nhận nhanh lưu trữ?"}
+    A3["3.3: phân kênh, mẫu hình chịu lỗi, mầm Nhóm 3"]
+    Q3{"Xác nhận ma trận giao tiếp?"}
+    A4["3.4: hợp nhất sơ đồ khối thực thi, khóa sổ ADR"]
+    GATE(["Cổng duyệt cuối Bước 3"])
+    IN --> A1 --> Q1
+    Q1 -- "Chọn" --> A2 --> Q2
+    Q2 -- "Đồng ý hoặc đổi tên hệ quản trị" --> A3 --> Q3
+    Q3 -- "Đồng ý" --> A4 --> GATE
+    Q3 -- "Thêm khối trung gian" --> A1
+```
+
+**a. Vào bước.** Chỉ bắt đầu khi Bước 2 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ có
+một điểm chọn bắt buộc ở 3.1 và cổng duyệt cuối bước). Đọc `01-context.md`, `02-domains.md`, các file
+vùng (`erDiagram`, Bảng Bất biến), `adr.md` nếu đã có, `open-questions.md`. Rồi:
+- đặt Bước 3 `Đang làm`, điền cột Tài liệu `[Kiến trúc](03-architecture.md) · [ADR](adr.md)`, chèn
+  mục "Tiến độ Bước 3" từ `README-progress.md`;
+- tạo `03-architecture.md` và `adr.md` từ mẫu.
+
+**b. Ba điểm dừng giữa bước** (người dùng chốt ngày 2026-12-19). Mỗi điểm là **một câu hỏi lựa
+chọn**, quyết định ghi ngay vào `adr.md`; không ghi nhật ký cổng duyệt, không bỏ nhãn
+`(Claude đề xuất)`:
+- **3.1 — điểm chọn bắt buộc.** Sau bảng đánh đổi phải dừng để người dùng chọn phương án. **Không
+  bao giờ** tự chọn ngầm một phương án rồi chạy tiếp sang 3.2, kể cả khi người dùng từng giao quyền ở
+  bước khác. Người dùng nói "bạn chọn đi" thì nêu lại phương án khuyến nghị và hỏi xác nhận một lần.
+- **3.2 — xác nhận nhanh** cấu hình lưu trữ đã tự suy ra.
+- **3.3 — xác nhận** ma trận giao tiếp và mầm Nhóm 3.
+
+Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi. Mỗi bước con chỉ bắt đầu khi bước trước
+đã `Đã chốt`.
+
+**c. Cổng duyệt cuối Bước 3.** Khi 3.1–3.3 đã chốt và 3.4 xong: thủ tục `foundations.md` mục 4, chạy
+script kiểm với `--gate`. Phần trình bày thêm: danh sách ADR (mỗi ADR một dòng), câu hỏi treo đã đóng,
+việc bàn giao cho Bước 4. Bước 4 chưa có đặc tả thì báo như `foundations.md` mục 4.6.
+
+**d. Phát hiện phải tách một vùng của Bước 2** (ví dụ hai nhóm thực thể trong một vùng có đặc tính
+tải hay nhất quán đối lập): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 2** theo
+`foundations.md` mục 2 (người dùng chốt ngày 2026-12-19): ghi nhật ký `Mở lại` cho Bước 2, chỉ làm lại
+vùng bị tách theo `step-2-domains.md`, qua lại cổng duyệt Bước 2, rồi quay về Bước 3 ở bước con đang
+dở. Bước 3 không tự sửa tài liệu Bước 2.
+
+**e. Tài liệu Bước 1 cần đổi** (tác nhân, hệ thống ngoài mới): như `step-2-domains.md` mục 3, hỏi có
+mở lại Bước 1 không.
+
+**f. Tách phiên.** Sau khi chốt 3.1 hoặc 3.2, nếu phiên đã dài thì thêm một dòng gợi ý mở phiên mới.
+Trước khi dừng giữa chừng, ghi câu đang chờ vào dòng `Đang chờ người dùng:` của mục tiến độ. Phiên
+mới đọc mục tiến độ và `adr.md` là biết đã chốt gì.
+
+**Thứ tự ưu tiên khi hỏi:** 3.1: 4 trục neo (chỉ hỏi trục chưa suy ra được từ tài liệu) → chọn phương
+án. 3.2: kho phụ trợ đang lưỡng lự (nếu có) → tên hệ quản trị theo hạ tầng sẵn có. 3.3: ngã rẽ thật
+(hàng đợi trên CSDL hay broker riêng; Saga điều phối hay tự phát) → xác nhận ma trận.
+
+## 4. Bước 3.1 — Phong cách kiến trúc và khối thực thi (Mục 2)
+
+**Phần 1 — Bốn trục neo đánh đổi.** Suy ra từ tài liệu nếu được, chỉ hỏi phần còn thiếu:
+1. **Lệch pha tải và nhịp chạy:** có vùng nào chạy việc nền nặng theo lô (đối soát cuối kỳ, xử lý
+   tệp, báo cáo) cần tách tiến trình để không tranh tài nguyên với luồng trực tuyến?
+2. **Ngân sách vận hành:** ưu tiên ít tiến trình, dễ kiểm soát và kiểm thử, hay chấp nhận chi phí
+   phân tán để mở rộng độc lập từng phần?
+3. **Cô lập sự cố:** có tích hợp đối tác kém ổn định cần tách để không kéo sập vùng lõi?
+4. **Ngăn xếp công nghệ:** người dùng đã chọn ngôn ngữ, framework cho giao diện, API, worker chưa?
+
+Trục 1–3 thường là câu hỏi lựa chọn thiết kế (có khuyến nghị); trục 4 là câu hỏi thu thập sự thật
+nếu doanh nghiệp đã có chuẩn công nghệ.
+
+**Phần 2 — Bảng đánh đổi và điểm chọn bắt buộc.**
+- **Chống vống kiến trúc:** người dùng chưa nêu yêu cầu tải phân tán cực đoan thì luôn đặt một
+  phương án tinh gọn (Modular Monolith, hoặc API + Background Worker) làm mốc, đối chiếu với phương án
+  phân tán (Microservices, lai). Không mặc định xé nhỏ thành nhiều dịch vụ.
+- Ghi **bảng đánh đổi** 2–3 phương án vào mục "Phương án đang cân nhắc" của `03-architecture.md` để
+  người dùng mở xem: cột Phương án, Các container, Lợi thế nhận được, Cái giá phải chấp nhận, Bối cảnh
+  phù hợp.
+- Hỏi bằng câu hỏi lựa chọn: mỗi phương án một lựa chọn (khuyến nghị đặt đầu), người dùng có thể ghi
+  phương án lai vào ô khác. Kèm câu chọn ngăn xếp công nghệ nếu trục 4 chưa rõ.
+
+**Phần 3 — Sau khi người dùng chọn.**
+1. **Gộp nhiều vùng vào một tiến trình** thì mỗi vùng vẫn là một **module có biên riêng**: chỉ gọi
+   nhau qua cổng công khai của module, cấm chạm lớp nội bộ hay bảng của module khác.
+2. **Không xé ngang bất biến tức thời:** phương án mà đặt hai thực thể cùng chịu một bất biến tức
+   thời (`INV-*` của Bước 2) vào hai dịch vụ mạng khác nhau thì phải cảnh báo rõ hệ quả mất giao dịch
+   ACID cục bộ trước khi chốt. Một vùng chạy trên cả API và Worker thì không sao.
+3. Thay mục "Phương án đang cân nhắc" bằng danh sách container đã chốt (bảng đánh đổi đi vào ADR).
+4. **Ghi ADR (Bước 3.1):** phong cách, danh sách container, ngăn xếp công nghệ, các phương án bị loại,
+   và lý do (gồm câu trả lời 4 trục neo).
+5. Đặt 3.1 `Đã chốt` trong mục tiến độ.
+
+## 5. Bước 3.2 — Lưu trữ và cô lập dữ liệu (Mục 3)
+
+Phần lớn biến số đã bị khóa bởi Bước 2 và 3.1, nên **tự suy ra một cấu hình** thay vì bày nhiều
+phương án:
+1. **Kho gốc:** thực thể có quan hệ chặt và bất biến tức thời (tiền, đơn hàng, lịch hẹn) → CSDL quan
+   hệ (PostgreSQL, MySQL…). Kho gốc giữ thực thể Chặng 2.
+2. **Kho phụ trợ chỉ khi có lý do:** chỉ thêm Redis (cache, khóa), Object Storage (tệp), Search Engine
+   khi chỉ ra được bài toán cụ thể từ Bước 2 hay Câu hỏi treo mà kho gốc xử lý kém. Kho phụ trợ chỉ
+   giữ **dữ liệu dẫn xuất hay tạm thời**, không làm chủ gốc thực thể nào. Mỗi kho phụ trợ có ADR riêng.
+3. **Mức cô lập theo phong cách 3.1:**
+   - Modular Monolith hay API + Worker → **mức 2**: một cụm CSDL, mỗi vùng một schema riêng (hạ xuống
+     mức 1 — chung schema, tiền tố bảng — chỉ khi MVP rất nhỏ hay hệ quản trị không có schema);
+   - Microservices hay lai → **mức 3**: mỗi dịch vụ một cụm CSDL riêng, tránh "monolith phân tán".
+4. **Luật biên dữ liệu (cứng):** khối `_REF` chỉ giữ cột định danh tham chiếu; **cấm khóa ngoại xuyên
+   schema hay vùng**, **cấm `JOIN` hay ghi thẳng vào bảng của vùng khác**, kể cả khi chung một cụm.
+5. **Xác nhận nhanh:** ghi cấu hình vào bảng Cư trú (mục 8), rồi hỏi một câu: `Đồng ý` / `Đổi hệ
+   quản trị` (ghi tên vào ô khác). Có vùng xám về kho phụ trợ thì thêm một câu đánh đổi hẹp, 2 lựa chọn.
+6. **Ghi ADR (Bước 3.2):** kho gốc, mức cô lập, kho phụ trợ (nếu có), luật biên dữ liệu ở cột Ràng buộc
+   xuống Bước 4. Đặt 3.2 `Đã chốt`.
+
+## 6. Bước 3.3 — Giao tiếp, chịu lỗi và mầm Nhóm 3 (Mục 4)
+
+**Phân kênh theo 3 cấp ranh giới.** Đi qua mọi kênh của sơ đồ 1B, mọi tương tác với hệ thống ngoài
+(nhãn `Rel` của Bước 1) và mọi Câu hỏi treo chặng Bước 3:
+- **`In-Process`** — hai vùng chung một container: gọi qua cổng công khai của module bằng gói dữ liệu
+  giá trị (DTO); cấm chạm lớp CSDL hay trạng thái nội bộ của module kia.
+- **`Inter-Container`** — khác container: **đồng bộ** (REST/HTTPS, gRPC) khi luồng Bước 2 cần kết quả
+  ngay để rẽ nhánh; **bất đồng bộ** (Outbox, hàng đợi, hẹn giờ) cho bàn giao "nhất quán sau", xử lý
+  lô, quét hết hạn.
+- **`External`** — tới hệ thống ngoài: coi là kênh **không tin cậy**; ghi rõ timeout, thử lại có trần,
+  trạng thái treo chờ tra soát khi mất kết nối, cách nhận kết quả (đồng bộ, hỏi vòng, webhook).
+
+**Chống vống hạ tầng trung gian.** Với Monolith hay API + Worker và tải vừa phải, ưu tiên bảng
+Outbox hay hàng đợi trên chính CSDL do Worker quét. Chỉ đề xuất broker riêng (Kafka, RabbitMQ, Redis
+Streams) khi lưu lượng sự kiện lớn, cần phát tán cho nhiều bên, hoặc đang ở Microservices. Ngã rẽ thật
+(hàng đợi trên CSDL hay broker; Saga điều phối hay tự phát) thì trình bảng đánh đổi gọn, các kênh còn
+lại tự hội tụ.
+
+**Bổ sung ngược 3.1.** Người dùng chốt thêm broker, API Gateway hay tách thêm Worker/Scheduler thì
+thêm container đó vào danh sách, bảng Cư trú, và ghi ADR.
+
+**Giải Câu hỏi treo bằng mẫu hình** (Idempotent Receiver, khóa dòng hay khóa lạc quan, Scheduled
+Sweeper, Transactional Outbox, Saga…). Mỗi mẫu hình cần bảng kỹ thuật thì ghi **mầm Nhóm 3** (ví dụ
+`IDEMPOTENCY_RECORD`, `OUTBOX_EVENT`, `EXTERNAL_CALL_LOG`) kèm schema của vùng sẽ chứa nó, như một đơn
+đặt hàng cho Bước 4. **Không vẽ** mầm vào `erDiagram` Chặng 2.
+
+**Xác nhận:** ghi ma trận (mục 9), hỏi một câu xác nhận (có thể gộp với câu đánh đổi nếu có ngã rẽ).
+**Ghi ADR (Bước 3.3)** cho mỗi ngã rẽ đã chọn. Đặt 3.3 `Đã chốt`.
+
+## 7. Quy chuẩn sơ đồ `C4Container`
+
+- **Giữ biên ngoài của Bước 1:** mọi `Person` và `System_Ext` của `01-context.md`, cùng nhãn hiển thị
+  (trùng cột Tên hiển thị của Từ điển). Mọi luồng từng nối vào hộp đen nay trỏ đúng vào container
+  tiếp nhận; mỗi tác nhân và hệ thống ngoài có ít nhất một `Rel`.
+- **Hệ thống trung tâm là `System_Boundary`**, bên trong là các container; không còn phần tử `System`.
+- **Macro:** `Container(alias, "Tên", "Công nghệ", "Mô tả")` cho ứng dụng và worker;
+  `ContainerDb(...)` cho CSDL và kho lưu trữ; `ContainerQueue(...)` cho broker riêng.
+- **Mô tả liệt kê vùng và schema:** container chạy code của vùng ghi `Module: LEDGER, PAYMENT` trong
+  mô tả (mã vùng của Bước 2); `ContainerDb` ghi `Schema: ledger, payment`. Nhờ vậy đối chiếu được với
+  sơ đồ 1A.
+- **Chỉ vẽ kết nối qua biên tiến trình hay mạng.** Lời gọi `In-Process` không vẽ. Mọi `Rel` có tham số
+  thứ 4 là giao thức (`JSON/HTTPS`, `SQL/TCP`, `HTTPS/mTLS`, `SFTP`…); không có mũi tên tự vòng.
+- Nhãn `Rel` ngắn (2–6 từ), chi tiết để ở ma trận Giao tiếp.
+
+**Bố cục chuẩn.** Chọn bằng thử nghiệm trên ba sơ đồ thật (2 tác nhân + 2 hệ thống ngoài; 4 + 3;
+4 + 3), đây là cấu hình ít chồng nhất:
+1. **Thứ tự khai báo:** mọi `Person` → `Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi")` gom mọi
+   `System_Ext` (**khai báo trước** `System_Boundary`) → `System_Boundary` với container theo tầng:
+   giao diện → API → Worker → kho dữ liệu → các `Rel` → các `UpdateRelStyle` → `UpdateLayoutConfig`.
+2. `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")`: tác nhân hàng trên, hệ thống ngoài
+   bên trái, hệ thống bên phải.
+3. **Không có bộ dời nhãn chung nào dùng được cho mọi sơ đồ**, nên chạy script render rồi sửa từng
+   chỗ bị báo: dời nhãn đó bằng `$offsetX`/`$offsetY` từng bước 30–60 (bước nhỏ hơn thường không đủ);
+   rút ngắn nhãn; mũi tên xuyên hộp thì đổi thứ tự khai báo hệ thống ngoài hay container cùng tầng.
+   Sau khoảng 3 lần thử vẫn còn chồng thì chụp ảnh xem có đọc được không, và nêu chỗ còn lại ở cổng duyệt.
+
+```mermaid
+C4Container
+    title Sơ đồ khối thực thi — Hệ thống X
+    Person(actor1, "Vai trò A", "Mục đích dùng hệ thống")
+    Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
+        System_Ext(ext1, "Hệ thống ngoài 1", "Vai trò của nó")
+    }
+    System_Boundary(b0, "Hệ thống X") {
+        Container(web, "Ứng dụng web", "TypeScript, Web", "Giao diện cho Vai trò A")
+        Container(api, "Core API", "Kotlin, Spring Boot", "Module: DOMAIN_A, DOMAIN_B")
+        Container(worker, "Background Worker", "Kotlin, Spring Boot", "Module: DOMAIN_C; quét hết hạn")
+        ContainerDb(db, "CSDL chính", "PostgreSQL", "Schema: domain_a, domain_b, domain_c")
+    }
+    Rel(actor1, web, "Thao tác nghiệp vụ", "HTTPS")
+    Rel(web, api, "Gọi nghiệp vụ", "JSON/HTTPS")
+    Rel(api, db, "Đọc ghi theo schema", "SQL/TCP")
+    Rel(worker, db, "Quét Outbox, hết hạn", "SQL/TCP")
+    Rel(worker, ext1, "Gửi yêu cầu", "HTTPS")
+    UpdateRelStyle(web, api, $offsetX="-50", $offsetY="0")
+    UpdateRelStyle(worker, db, $offsetX="-60", $offsetY="-60")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+```
+
+## 8. Quy chuẩn bảng Cư trú theo vùng
+
+| Mã vùng | Vai trò | Container thực thi | Lưu trữ gốc & vách ngăn | Kho phụ trợ & ràng buộc biên |
+| :--- | :--- | :--- | :--- | :--- |
+| `LEDGER` | Core | Online Core API (module `LEDGER`) + Background Worker (quét `HOLD_TTL`) | CSDL chính → schema `ledger` | Không. `CUSTOMER_REF`, `TRANSFER_ORDER_REF` chỉ giữ định danh |
+
+- **Mỗi vùng của Bước 2 một dòng**, mã vùng trùng Hồ sơ Vùng.
+- Cột Container ghi đúng tên container trên sơ đồ; cột Lưu trữ ghi đúng tên `ContainerDb` và schema
+  (hay cụm DB riêng ở mức 3).
+- Ngay dưới bảng là một dòng cố định: `Luật biên dữ liệu: khối _REF chỉ giữ định danh tham chiếu; cấm
+  khóa ngoại xuyên schema, cấm JOIN hay ghi thẳng vào bảng của vùng khác.`
+- Single-Writer của Bước 2 giữ nguyên: mỗi schema chỉ do module của vùng chủ ghi.
+
+## 9. Quy chuẩn ma trận Giao tiếp
+
+| Kênh / Bài toán | Cấp ranh giới & cơ chế | Mẫu hình chịu lỗi & nhất quán | Mầm Nhóm 3 & bàn giao Bước 4 |
+| :--- | :--- | :--- | :--- |
+| `PAYMENT → LEDGER` — phong tỏa, quyết toán | In-Process — cổng module `LEDGER` | Giao dịch ACID trong schema `ledger`, khóa dòng `ACCOUNT` khi xét số dư | Không; chữ ký hàm module ở Bước 4 |
+
+- **Cột Kênh** mở đầu bằng một trong ba dạng, trong backtick:
+  - kênh của sơ đồ 1B: `` `NGUỒN → ĐÍCH` `` (mã vùng, đúng chiều trên 1B);
+  - tương tác với hệ thống ngoài: `` `MÃ_VÙNG → <Tên hệ thống ngoài>` `` (hay chiều ngược nếu hệ
+    thống ngoài gọi vào);
+  - Câu hỏi treo: `` `OQ-xx` ``.
+  Sau đó là ` — ` và tóm tắt ngắn.
+- **Cột Cấp ranh giới** bắt đầu bằng `In-Process`, `Inter-Container` hoặc `External`, rồi cơ chế.
+  `In-Process` chỉ dùng được khi hai vùng chung một container trong bảng Cư trú.
+- **Cột Mầm Nhóm 3** liệt kê tên `UPPER_SNAKE_CASE` kèm schema, hoặc `Không`.
+- Mọi kênh 1B, mọi hệ thống ngoài, mọi Câu hỏi treo chặng Bước 3 đều phải có dòng.
+
+## 10. Quy chuẩn bảng ADR (Mục 7)
+
+`adr.md`, một bảng duy nhất, ghi **ngay tại điểm chốt**, không đợi cuối bước:
+
+| Mã ADR | Bước | Điểm rẽ | Quyết định đã chốt | Phương án đã loại | Lý do & đánh đổi chấp nhận | Ràng buộc xuống Bước 4 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+
+- Mã `ADR-01`, `ADR-02`… tăng dần, không dùng lại. Cột Bước ghi bước con (`3.1`, `3.2`, `3.3`; Bước 4
+  ghi tiếp `4.x`).
+- Có ít nhất một ADR cho mỗi bước con 3.1, 3.2, 3.3. Mỗi kho phụ trợ, broker, gateway có ADR nêu lý do.
+- **"Phương án đã loại" và "Ràng buộc xuống Bước 4" bắt buộc**: chúng là mỏ neo để phiên sau không gợi
+  ý lại công nghệ đã bác bỏ, hay viết SQL xuyên schema.
+- Quyết định bị thay về sau: không xóa dòng cũ; ghi `(Thay bởi ADR-xx)` cuối ô Quyết định của dòng cũ,
+  thêm dòng mới.
+
+## 11. Câu hỏi treo ở Bước 3
+
+- Câu có chặng `Bước 3` phải có dòng trong ma trận Giao tiếp và được đóng trước cổng duyệt
+  (`Đã giải quyết — adr.md: ADR-xx` hay `— 03-architecture.md: <kênh>`), hoặc dời bước kèm lý do.
+- Câu chặng `Bước 4` liên quan được ghi mẫu hình ở ma trận, nhưng vẫn để `Mở` cho Bước 4 làm chi tiết.
+- **Bàn giao Bước 4:** thêm dòng chặng `Bước 4 — Thiết kế chi tiết (Chặng 3 Entity)` cho việc vật lý
+  hóa mầm Nhóm 3 theo ma trận, cơ chế khóa đồng thời, hợp đồng hàm hay API nội bộ, và các luồng cần
+  `sequenceDiagram`.
+
+## 12. Rào chắn cứng
+
+Trong Bước 3, **không được**:
+- làm tài liệu của ba hạng mục đã bỏ: NFR văn xuôi, quy ước code dài, `C4Deployment` hay sơ đồ mạng;
+- sửa `erDiagram` lên Chặng 3, vẽ thực thể Nhóm 3 vào `erDiagram`, hay tự sửa tài liệu Bước 2 (cần
+  tách vùng thì mục 3d);
+- phá Single-Writer của Bước 2: hai container hay module khác vùng cùng ghi một schema; khóa ngoại
+  xuyên vùng;
+- tự chọn phương án kiến trúc thay người dùng ở 3.1;
+- viết hoặc sửa mã nguồn ứng dụng.
+
+## 13. Checklist 8 tiêu chí, script kiểm & script render
+
+Chạy **ở gốc dự án**:
+
+```
+python "<skill>/scripts/check_step3.py" docs/design             # trong lúc làm
+python "<skill>/scripts/check_step3.py" docs/design --gate      # sau khi đặt Bước 3 "Chờ duyệt"
+python "<skill>/scripts/render_check.py" docs/design --only 03-architecture.md --serve 8765
+```
+
+Script kiểm chặt dần theo mục tiến độ: phần của một bước con chưa làm thì không bị báo, đang làm thì
+WARN, đã chốt (hay `--gate`) thì FAIL. Script cũng chạy lại script kiểm Bước 2: tài liệu Bước 2 phải
+vẫn đạt. Cách đọc kết quả và dùng script render: như `step-1-context.md` mục 9.
+
+| # | Tiêu chí | Script kiểm | Claude tự xét |
+| :--- | :--- | :--- | :--- |
+| 1 | Đã dừng ở 3.1 để người dùng chọn phong cách kiến trúc | 3.2 chỉ bắt đầu khi 3.1 đã chốt; có ADR bước 3.1 với phương án đã loại | Người dùng chọn trực tiếp, không phải Claude chọn ngầm |
+| 2 | Mọi `Person`, `System_Ext` của Bước 1 có mặt và nối đúng giao thức trên `C4Container` | Đủ tác nhân, hệ thống ngoài (theo Tên hiển thị); mỗi cái có `Rel`; `Rel` có giao thức; không `System`, `Component`, mũi tên tự vòng | Mỗi luồng của Bước 1 trỏ đúng container tiếp nhận |
+| 3 | Mọi vùng của 1A có container và vách ngăn lưu trữ; giữ Single-Writer | Bảng Cư trú đủ vùng; tên container và `ContainerDb` khớp sơ đồ; mỗi mã vùng nằm trong `Module:` của một container | Không có hai vùng cùng ghi một schema |
+| 4 | Luật cấm khóa ngoại, `JOIN`, ghi xuyên vùng cho `_REF` đã khóa | Có dòng "Luật biên dữ liệu" nhắc `_REF`; có ADR nhắc luật này | — |
+| 5 | Mọi kênh 1B và câu hỏi kiến trúc trong Câu hỏi treo có cơ chế, mẫu hình, mầm Nhóm 3 | Đủ kênh 1B, hệ thống ngoài, câu chặng Bước 3; cấp ranh giới hợp lệ; `In-Process` khớp bảng Cư trú | Mẫu hình hợp với bài toán |
+| 6 | Không có kho phụ trợ, broker thừa | Mỗi Redis, Kafka, Search… trên sơ đồ có ADR | Lý do là bài toán cụ thể của Bước 2 hay Câu hỏi treo |
+| 7 | ADR đủ 3.1–3.3, có cột Phương án đã loại và Ràng buộc xuống Bước 4 | Cột, mã không trùng, ô không trống, đủ bước con | Lý do nêu đánh đổi thật |
+| 8 | `erDiagram` vẫn Chặng 2; việc vật lý hóa đã bàn giao cho Bước 4 | Tài liệu Bước 2 vẫn qua script kiểm; mầm Nhóm 3 không nằm trên `erDiagram`; câu chặng Bước 3 đã đóng (`--gate`); có dòng bàn giao chặng Bước 4 | — |
+
+Script còn báo `[Giả định]`, `(Claude đề xuất)` (INFO), chỗ trống mẫu, trạng thái Bước 2 phải đã
+duyệt, khối `C4Deployment`.
+
+## 14. Ví dụ đầy đủ
+
+`assets/examples/banking/` đã qua Bước 1–3: `03-architecture.md` (API + Worker, một cụm PostgreSQL
+bốn schema) và `adr.md` (5 ADR). Không chép nội dung nghiệp vụ hay lựa chọn công nghệ của ví dụ sang
+dự án khác: ở dự án thật, công nghệ do người dùng chọn.

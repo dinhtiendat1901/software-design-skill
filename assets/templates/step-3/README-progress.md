@@ -1,0 +1,15 @@
+## Tiến độ Bước 3
+
+<!-- Chèn mục này vào README.md, ngay trước "Nhật ký cổng duyệt", khi bắt đầu Bước 3.
+Trạng thái bước con: Chưa làm / Đang làm / Chờ người dùng chọn / Đã chốt.
+Bước con sau chỉ bắt đầu khi bước trước đã chốt. Cột ADR ghi mã ADR của quyết định đã chốt.
+Đang chờ người dùng: câu đã hỏi mà chưa có trả lời ("—" khi không có). -->
+
+| Bước con | Nội dung | Trạng thái | ADR |
+| :--- | :--- | :--- | :--- |
+| 3.1 | Phong cách kiến trúc & khối thực thi | Đang làm | — |
+| 3.2 | Lưu trữ & cô lập dữ liệu | Chưa làm | — |
+| 3.3 | Giao tiếp & chịu lỗi | Chưa làm | — |
+| 3.4 | Hợp nhất `C4Container` & cổng duyệt | Chưa làm | — |
+
+Đang chờ người dùng: —

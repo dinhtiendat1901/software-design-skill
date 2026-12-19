@@ -39,6 +39,9 @@ import check_step2 as chk2  # noqa: E402
 
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
 ER_REL_LABEL_RE = re.compile(r':\s*"([^"]*)"\s*$')
+C4_KINDS = ("C4Context", "C4Container")
+CONTAINER = {"Container", "ContainerDb", "ContainerQueue", "Container_Ext", "ContainerDb_Ext",
+             "ContainerQueue_Ext", "Container_Boundary"}
 
 
 def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
@@ -46,7 +49,7 @@ def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
     shapes, rels = [], []
     for line in lines:
         s = line.strip()
-        if kind == "C4Context":
+        if kind in C4_KINDS:
             m = chk.C4_CALL_RE.match(s)
             if not m:
                 continue
@@ -55,7 +58,7 @@ def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
                 args = args[1:] if func == "RelIndex" else args
                 if len(args) >= 3:
                     rels.append(chk.unquote(args[2]))
-            elif func in chk.PERSON | chk.INTERNAL_SYSTEM | chk.EXTERNAL_SYSTEM | chk.BOUNDARY:
+            elif func in chk.PERSON | chk.INTERNAL_SYSTEM | chk.EXTERNAL_SYSTEM | chk.BOUNDARY | CONTAINER:
                 if len(args) >= 2:
                     shapes.append(chk.unquote(args[1]))
         elif kind == "erDiagram":
@@ -131,17 +134,35 @@ function audit(b, svg) {
   const all = squash(svg.textContent);
   const missing = [...b.shapes, ...b.rels].filter(l => l && !all.includes(squash(l)));
   const overlaps = [];
-  if (b.kind !== "C4Context") return { missing, overlaps: auditGeneric(svg) };
+  if (!b.kind.startsWith("C4")) return { missing, overlaps: auditGeneric(svg) };
   const relSet = new Set(b.rels.map(squash));
   const relTexts = texts.filter(t => relSet.has(squash(t.textContent)));
-  const boxes = [...svg.querySelectorAll("rect")].filter(r => {
+  // C4 vẽ giao thức của Rel ("[HTTPS]") thành chữ ngay sau nhãn: coi nhãn + giao thức là một khối.
+  const techOf = new Map(relTexts.map(t => {
+    const n = t.nextElementSibling;
+    return [t, n && n.tagName.toLowerCase() === "text" && /^\[.*\]$/.test(n.textContent.trim()) ? n : null];
+  }));
+  const ownTechs = new Set([...techOf.values()].filter(Boolean));
+  const labelRect = t => {
+    const a = t.getBoundingClientRect(), n = techOf.get(t);
+    if (!n) return a;
+    const b = n.getBoundingClientRect();
+    const r = { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right),
+                top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
+    return r;
+  };
+  // Mermaid vẽ mỗi phần tử C4 (kể cả hình trụ CSDL, hình người) trong một g.c4-shape;
+  // bản cũ không có lớp này thì đoán bằng các rect đủ lớn, không viền đứt.
+  const shapes = [...svg.querySelectorAll("g.c4-shape")];
+  const boxes = shapes.length ? shapes : [...svg.querySelectorAll("rect")].filter(r => {
     const dash = r.getAttribute("stroke-dasharray") || r.style.strokeDasharray;
     const box = r.getBoundingClientRect();
     return !dash && box.width > 40 && box.height > 30;
   });
   const boxName = rect => {
     const rb = rect.getBoundingClientRect();
-    const inside = texts.filter(t => !relTexts.includes(t)).find(t => {
+    const inside = texts.filter(t => !relTexts.includes(t) && !ownTechs.has(t)).find(t => {
       const tb = t.getBoundingClientRect();
       const cx = tb.left + tb.width / 2, cy = tb.top + tb.height / 2;
       return cx > rb.left && cx < rb.right && cy > rb.top && cy < rb.bottom;
@@ -150,10 +171,10 @@ function audit(b, svg) {
   };
   const pad = (r, p) => ({ left: r.left - p, right: r.right + p, top: r.top - p, bottom: r.bottom + p });
   for (let i = 0; i < relTexts.length; i++) {
-    const a = relTexts[i].getBoundingClientRect();
+    const a = labelRect(relTexts[i]);
     for (let j = i + 1; j < relTexts.length; j++) {
       // Hai nhãn chạm nhau (cách dưới ~3px) đã đọc thành một dòng liền, nên tính là chồng.
-      if (inter(pad(a, 2), pad(relTexts[j].getBoundingClientRect(), 2)) > 0)
+      if (inter(pad(a, 2), pad(labelRect(relTexts[j]), 2)) > 0)
         overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" chồng nhãn "${relTexts[j].textContent.trim()}"`);
     }
     const hitBoxes = new Set();
@@ -165,7 +186,7 @@ function audit(b, svg) {
     }
     // Chữ khác (tiêu đề khung, chữ trong hộp) bị nhãn đè lên.
     for (const t of texts) {
-      if (relTexts.includes(t) || hitBoxes.has(t.textContent.trim())) continue;
+      if (relTexts.includes(t) || ownTechs.has(t) || hitBoxes.has(t.textContent.trim())) continue;
       if (inter(pad(a, 2), pad(t.getBoundingClientRect(), 2)) > 0)
         overlaps.push(`nhãn "${relTexts[i].textContent.trim()}" đè lên chữ "${t.textContent.trim()}"`);
     }

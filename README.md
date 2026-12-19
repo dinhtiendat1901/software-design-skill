@@ -2,7 +2,8 @@
 
 Skill Claude Code để phân tích và thiết kế phần mềm trước khi viết code, đi từng bước có cổng
 duyệt. Tài liệu đầu ra là Markdown chứa Mermaid. Hiện có phần nền, Bước 1 (Bối cảnh hệ thống &
-Thực thể hạt nhân) và Bước 2 (Phân tích nghiệp vụ & hành vi). Bước 3–4 chờ đặc tả.
+Thực thể hạt nhân), Bước 2 (Phân tích nghiệp vụ & hành vi) và Bước 3 (Kiến trúc tổng thể — HLD).
+Bước 4 chờ đặc tả.
 
 ## Cấu trúc
 
@@ -12,16 +13,21 @@ references/foundations.md        luật nền mọi bước: thư mục tài li�
                                  hỏi đáp, cổng duyệt, Từ điển 3 tầng, erDiagram 3 chặng
 references/step-1-context.md     Bước 1: quy chuẩn đầu ra, rào chắn, checklist 8 tiêu chí
 references/step-2-domains.md     Bước 2: phân rã vùng, vòng lặp 3 nhịp, Delta Queue, checklist 10 tiêu chí
+references/step-3-architecture.md Bước 3: 3.1–3.4, C4Container, Cư trú, ma trận Giao tiếp, ADR, checklist 8 tiêu chí
 assets/templates/step-1/         khung 4 file tài liệu của Bước 1
 assets/templates/step-2/         khung 02-domains.md, file vùng, mục tiến độ trong README
-assets/examples/banking/         bộ tài liệu đã qua Bước 1 và Bước 2 (4 vùng), qua hết script kiểm
+assets/templates/step-3/         khung 03-architecture.md, adr.md, mục tiến độ Bước 3
+assets/examples/banking/         bộ tài liệu đã qua Bước 1–3 (4 vùng, 5 ADR), qua hết script kiểm
 scripts/check_step1.py           kiểm checklist 8 tiêu chí Bước 1 (--gate lúc xin duyệt)
 scripts/check_step2.py           kiểm checklist 10 tiêu chí Bước 2 (--map-gate, --gate)
+scripts/check_step3.py           kiểm checklist 8 tiêu chí Bước 3 (--gate); chạy lại kiểm Bước 2
 scripts/render_check.py          render tài liệu của dự án bằng Mermaid 11, dò nhãn thiếu/chồng,
-                                 mũi tên xuyên hộp cho C4, flowchart, stateDiagram, erDiagram
+                                 mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
+                                 stateDiagram, erDiagram
                                  (--serve PORT để mở qua HTTP)
 tests/test_check_step1.py        test script kiểm Bước 1 (ví dụ đạt + từng ca sai)
 tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc flowchart/stateDiagram
+tests/test_check_step3.py        test script kiểm Bước 3
 tests/render_mermaid.py          dựng trang HTML render mọi khối Mermaid trong chính skill
 tools/package.py                 đóng gói dist/software-design.zip
 notes/                           ghi chú phát triển (không đóng gói)
@@ -33,6 +39,7 @@ notes/                           ghi chú phát triển (không đóng gói)
 python -m unittest discover -s tests
 python scripts/check_step1.py assets/examples/banking
 python scripts/check_step2.py assets/examples/banking --gate
+python scripts/check_step3.py assets/examples/banking --gate
 python scripts/render_check.py assets/examples/banking --serve 8765
 python tests/render_mermaid.py
 ```
