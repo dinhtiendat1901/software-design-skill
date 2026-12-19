@@ -371,6 +371,82 @@ class CheckStep3Test(unittest.TestCase):
         rep, _ = chk.run(self.dir, gate=True)
         self.assertTrue(any("OQ-05" in i.msg and i.level == "INFO" for i in rep.issues[8]))
 
+    # -- trial 2 findings
+    def test_layout_init_line_required(self) -> None:
+        self.edit(ARCH, '%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%\n', "")
+        self.assertFails(2, "thiếu dòng đầu %%{init")
+
+    def test_layout_boundary_in_row(self) -> None:
+        self.edit(ARCH, '$c4BoundaryInRow="1"', '$c4BoundaryInRow="2"')
+        self.assertFails(2, '$c4BoundaryInRow="2"')
+
+    def test_layout_external_declared_first(self) -> None:
+        text = (self.dir / ARCH).read_text(encoding="utf-8")
+        start = text.index('    Boundary(bx,')
+        end = text.index("    }\n", start) + len("    }\n")
+        block = text[start:end]
+        text = text[:start] + text[end:]
+        text = text.replace('    System_Boundary(b0,', block + '    System_Boundary(b0,')
+        (self.dir / ARCH).write_text(text, encoding="utf-8")
+        self.assertFails(2, "khai báo trước System_Boundary")
+
+    def test_layout_opposite_relations(self) -> None:
+        self.edit(ARCH, '    Rel(api, notifySvc, "Gửi OTP, báo biến động", "HTTPS")',
+                  '    Rel(api, notifySvc, "Gửi OTP, báo biến động", "HTTPS")\n    Rel(notifySvc, api, "Báo đã gửi", "HTTPS")')
+        self.assertFails(2, "hai Rel ngược chiều")
+
+    def test_layout_duplicate_labels(self) -> None:
+        self.edit(ARCH, '"Quét Outbox, HOLD_TTL, lô đối soát"', '"Đọc ghi theo schema"')
+        self.assertWarns(2, "trùng với Rel")
+
+    def test_in_process_needs_target_in_every_source_container(self) -> None:
+        self.edit(ARCH, "| `RECON → PAYMENT` — lấy lệnh trong kỳ, gửi kết luận lệnh treo | In-Process (gửi kết luận, trong Online Core API) + Inter-Container — Async qua Outbox (lấy lệnh trong kỳ) |",
+                  "| `RECON → PAYMENT` — lấy lệnh trong kỳ, gửi kết luận lệnh treo | In-Process — cổng module `PAYMENT` |")
+        self.assertFails(5, "\"Background Worker\" chạy RECON mà không có module PAYMENT")
+
+    def test_in_process_scoped_to_a_container_is_accepted(self) -> None:
+        self.edit(ARCH, "| `RECON → PAYMENT` — lấy lệnh trong kỳ, gửi kết luận lệnh treo | In-Process (gửi kết luận, trong Online Core API) + Inter-Container — Async qua Outbox (lấy lệnh trong kỳ) |",
+                  "| `RECON → PAYMENT` — lấy lệnh trong kỳ, gửi kết luận lệnh treo | In-Process — trong Online Core API |")
+        self.assertClean(5, "mà không có module PAYMENT")
+
+    def test_every_seed_handed_to_step4(self) -> None:
+        self.edit("open-questions.md", "`OUTBOX_EVENT` (`payment`, `ledger`), ", "")
+        self.assertFails(8, "mầm Nhóm 3 OUTBOX_EVENT chưa có trong câu hỏi treo chặng Bước 4", gate=True)
+
+    def test_closed_pointer_must_match_a_channel(self) -> None:
+        self.edit("open-questions.md", "adr.md: ADR-05", "03-architecture.md: `RECON → Mạng Liên ngân hàg`")
+        self.assertFails(5, "OQ-04 đã đóng nhưng không trỏ tới chỗ giải quyết có thật")
+
+    def test_closed_pointer_to_channel_accepted(self) -> None:
+        self.edit("open-questions.md", "adr.md: ADR-05", "03-architecture.md: `RECON → Mạng Liên ngân hàng`")
+        self.assertClean(5, "OQ-04")
+
+    def test_missing_note_line_warns(self) -> None:
+        self.edit(README, "Ghi chú cho bước con sau: —", "")
+        self.assertWarns(9, "Ghi chú cho bước con sau")
+
+    def test_aux_store_with_schema_warns(self) -> None:
+        self.edit(ARCH, '        ContainerDb(db,', '        ContainerDb(cache, "Bộ đệm", "Redis", "Schema: payment")\n        ContainerDb(db,')
+        self.assertWarns(3, "là kho phụ trợ (Redis) nhưng ghi 'Schema:'")
+
+    def test_rejected_tech_in_residency(self) -> None:
+        self.edit(ARCH, "| CSDL chính → schema `profile` | Không. |", "| CSDL chính → schema `profile` | Kafka giữ sự kiện hồ sơ |")
+        self.assertFails(6, "cột Kho phụ trợ dùng Kafka nhưng ADR-03 đã loại Kafka")
+
+    def test_seed_format(self) -> None:
+        self.edit(ARCH, "| `OUTBOX_EVENT` tại schema `ledger` |", "| outbox |")
+        self.assertWarns(5, "cột Mầm Nhóm 3 nên là tên UPPER_SNAKE_CASE")
+
+    def test_main_store_without_schema_fails_after_32(self) -> None:
+        self.edit(ARCH, '"Schema: payment, ledger, profile, recon"', '"Kho chính"')
+        self.assertFails(3, "mô tả phải liệt kê 'Schema: …'")
+
+    def test_gate_lists_every_stage_of_multi_stage_question(self) -> None:
+        self.edit("open-questions.md", "| Bước 1 — cập nhật sơ đồ bối cảnh (mở lại khi người dùng đồng ý) |",
+                  "| Bước 1 — sơ đồ bối cảnh; Bước 2 — Hồ sơ Vùng `PROFILE` |")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertTrue(any("OQ-05" in i.msg and "Bước 1 và Bước 2" in i.msg for i in rep.issues[8]))
+
     def test_help_and_unknown_option(self) -> None:
         self.assertEqual(chk.main(["check_step3.py", "--help"]), 0)
         self.assertEqual(chk.main(["check_step3.py", "--gat"]), 2)

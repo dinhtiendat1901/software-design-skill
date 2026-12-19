@@ -314,6 +314,10 @@ def check_c4(blocks: list[Block], glossary: dict, rep: Report) -> None:
         rep.warn(1, CONTEXT_FILE, f"có {len(c4)} sơ đồ C4Context — chỉ tách khi người dùng đã đồng ý")
     for block in c4:
         start = first_content_index(block)
+        raw = "\n".join(line for _, line in block.lines)
+        if re.search(r'\$c4ShapeInRow\s*=\s*"4"', raw) and not re.search(r"%%\{\s*init.*c4ShapeMargin", raw):
+            rep.warn(1, f"{CONTEXT_FILE}:{block.lines[0][0]}", "4 khối một hàng mà thiếu dòng đầu "
+                     "%%{init: {\"c4\": {\"diagramMarginX\": 20, \"c4ShapeMargin\": 40}}}%% — màn 1280 px sẽ xếp lại hình")
         elements = parse_c4(Block(block.kind, block.lines[start:]), rep)
         check_c4_elements(elements, glossary, rep)
 

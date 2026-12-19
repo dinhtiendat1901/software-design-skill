@@ -63,7 +63,8 @@ tục cổng duyệt ở mục 4, ghi nhật ký với cột Bước dạng `2 (
 tiến độ của bước trong `README.md`. Bước vẫn ở `Đang làm` cho tới cổng duyệt cuối bước.
 
 **Tiến độ trong bước.** Bước dài (nhiều vùng, nhiều vòng) ghi tiến độ vào một mục riêng của
-`README.md` do file hướng dẫn của bước quy định. Phiên mới đọc mục đó là biết làm tiếp từ đâu.
+`README.md` do file hướng dẫn của bước quy định. Phiên mới đọc mục đó là biết làm tiếp từ đâu. Khi làm
+tiếp, mở đầu bằng 1–2 câu: đã chốt gì, đang ở đâu, câu nào đang chờ người dùng; rồi vào việc ngay.
 
 Mẫu file: `assets/templates/step-1/README.md`. Cập nhật trạng thái ngay khi nó đổi (bắt đầu bước,
 xin duyệt, được duyệt), không đợi cuối phiên.
