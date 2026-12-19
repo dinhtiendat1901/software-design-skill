@@ -14,17 +14,17 @@ C4Container
     Person(customer, "Khách hàng", "Chủ tài khoản khởi tạo giao dịch và tra cứu biến động số dư")
     Person(opsStaff, "Nhân viên Đối soát", "Theo dõi giao dịch treo và xử lý sai lệch cuối kỳ")
 
-    Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
-        System_Ext(notifySvc, "Cổng Thông báo (SMS/Push)", "Phát mã xác thực và thông báo biến động số dư")
-        System_Ext(interbank, "Mạng Liên ngân hàng", "Định tuyến và quyết toán giao dịch ra ngân hàng ngoài")
-    }
-
     System_Boundary(b0, "Hệ thống Thanh toán & Sổ cái") {
+        ContainerDb(db, "CSDL chính", "PostgreSQL", "Schema: payment, ledger, profile, recon")
         Container(custApp, "Ứng dụng khách hàng", "TypeScript, Web/Mobile", "Tạo lệnh chuyển tiền, xem số dư")
         Container(opsWeb, "Bàn làm việc đối soát", "TypeScript, Web", "Xử lý hồ sơ sai lệch")
-        Container(api, "Online Core API", "Kotlin, Spring Boot", "Module: PAYMENT, LEDGER, PROFILE, RECON")
         Container(worker, "Background Worker", "Kotlin, Spring Boot", "Module: RECON, LEDGER; quét HOLD_TTL; chuyển Outbox")
-        ContainerDb(db, "CSDL chính", "PostgreSQL", "Schema: payment, ledger, profile, recon")
+        Container(api, "Online Core API", "Kotlin, Spring Boot", "Module: PAYMENT, LEDGER, PROFILE, RECON")
+    }
+
+    Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
+        System_Ext(interbank, "Mạng Liên ngân hàng", "Định tuyến và quyết toán giao dịch ra ngân hàng ngoài")
+        System_Ext(notifySvc, "Cổng Thông báo (SMS/Push)", "Phát mã xác thực và thông báo biến động số dư")
     }
 
     Rel(customer, custApp, "Tạo lệnh, xem số dư", "HTTPS")
@@ -37,9 +37,13 @@ C4Container
     Rel(worker, interbank, "Lấy báo cáo quyết toán", "SFTP")
     Rel(api, notifySvc, "Gửi OTP, báo biến động", "HTTPS")
 
-    UpdateRelStyle(worker, interbank, $offsetX="0", $offsetY="-60")
-    UpdateRelStyle(opsWeb, api, $offsetX="-50", $offsetY="0")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+    UpdateRelStyle(customer, custApp, $offsetY="-40")
+    UpdateRelStyle(opsStaff, opsWeb, $offsetY="-40")
+    UpdateRelStyle(worker, db, $offsetX="-80", $offsetY="0")
+    UpdateRelStyle(worker, interbank, $offsetY="-40")
+    UpdateRelStyle(api, interbank, $offsetY="-40")
+    UpdateRelStyle(api, notifySvc, $offsetY="-40")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ## Cư trú & cô lập dữ liệu theo vùng (Mục 2, 3)
@@ -62,9 +66,9 @@ ghi thẳng vào bảng của vùng khác.
 | `PAYMENT → LEDGER` — phong tỏa, quyết toán, giải tỏa tiền | In-Process — cổng module `LEDGER` | Giao dịch ACID trong schema `ledger`, khóa dòng `ACCOUNT` khi xét `AVAILABLE_BALANCE` | Không; cơ chế khóa dòng vẽ ở Bước 4 |
 | `RECON → PAYMENT` — lấy lệnh trong kỳ, gửi kết luận lệnh treo | In-Process (gửi kết luận, trong Online Core API) + Inter-Container — Async qua Outbox (lấy lệnh trong kỳ) | Transactional Outbox: sự kiện lệnh ghi cùng giao dịch nghiệp vụ, Worker chuyển sang `recon` | `OUTBOX_EVENT` tại schema `payment` |
 | `RECON → LEDGER` — lấy bút toán và khoản giữ trong kỳ | Inter-Container — Async qua Outbox | Transactional Outbox như trên | `OUTBOX_EVENT` tại schema `ledger` |
-| `PAYMENT → Mạng Liên ngân hàng` — gửi lệnh chuyển | External — HTTPS/mTLS, timeout 10 giây, thử lại tối đa 2 lần cùng khóa chống trùng | Lệnh không có kết quả giữ ở `SENT`; khoản giữ hết `HOLD_TTL` chờ đối soát, không tự giải tỏa | `EXTERNAL_CALL_LOG` tại schema `payment` |
+| `PAYMENT → Mạng Liên ngân hàng` — gửi lệnh chuyển | External — HTTPS/mTLS, timeout ngắn, thử lại có trần cùng khóa chống trùng (số cụ thể chốt ở Bước 4) | Lệnh không có kết quả giữ ở `SENT`; khoản giữ hết `HOLD_TTL` chờ đối soát, không tự giải tỏa | `EXTERNAL_CALL_LOG` tại schema `payment` |
 | `RECON → Mạng Liên ngân hàng` — nhận báo cáo quyết toán hằng ngày | External — tệp SFTP, Worker lấy sau `CUTOFF_WINDOW` | Thiếu tệp thì phiên đối soát chờ và báo Nhân viên Đối soát | Không |
-| `PAYMENT → Cổng Thông báo (SMS/Push)` — gửi OTP, báo biến động số dư | External — HTTPS, Online Core API gọi ngay sau khi ghi giao dịch | Timeout 5 giây, thử lại tối đa 2 lần; OTP không tới thì khách xin mã mới, lệnh hết hạn theo `OTP_WINDOW` | Không |
+| `PAYMENT → Cổng Thông báo (SMS/Push)` — gửi OTP, báo biến động số dư | External — HTTPS, Online Core API gọi ngay sau khi ghi giao dịch | Timeout ngắn, thử lại có trần; OTP không tới thì khách xin mã mới, lệnh hết hạn theo `OTP_WINDOW` | Không |
 | `OQ-02` — chống tạo trùng lệnh khi ứng dụng gửi lại | Inter-Container — Sync JSON/HTTPS, khóa chống trùng ở biên API | Idempotent Receiver | `IDEMPOTENCY_RECORD` tại schema `payment` |
 | `OQ-03` — phát hiện khoản giữ hết `HOLD_TTL` | Inter-Container — Worker quét định kỳ schema `ledger` qua cổng module `LEDGER` | Scheduled Sweeper | Không; chu kỳ quét chốt ở Bước 4 |
 | `OQ-04` — kênh nhận báo cáo quyết toán | External — tệp SFTP hằng ngày (`ADR-05`) | Như dòng `RECON → Mạng Liên ngân hàng` | Không |

@@ -3,6 +3,7 @@
 <!-- Chèn mục này vào README.md, ngay trước "Nhật ký cổng duyệt", khi bắt đầu Bước 3.
 Trạng thái bước con: Chưa làm / Đang làm / Chờ người dùng chọn / Đã chốt.
 Bước con sau chỉ bắt đầu khi bước trước đã chốt. Cột ADR ghi mã ADR của quyết định đã chốt.
+3.4 (hợp nhất sơ đồ, render sạch, rà ADR) đặt "Đã chốt" trước khi đặt Bước 3 "Chờ duyệt".
 Đang chờ người dùng: câu đã hỏi mà chưa có trả lời ("—" khi không có). -->
 
 | Bước con | Nội dung | Trạng thái | ADR |

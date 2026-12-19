@@ -56,6 +56,16 @@ class CheckStep3Test(unittest.TestCase):
         hits = [i.msg for i in rep.issues[crit] if fragment in i.msg and i.level in ("FAIL", "WARN")]
         self.assertFalse(hits, f"criterion {crit}: unexpected {hits}")
 
+    def set_step_status(self, status: str) -> None:
+        lines = []
+        for line in (self.dir / README).read_text(encoding="utf-8").splitlines():
+            cells = line.split("|")
+            if len(cells) > 4 and cells[1].strip() == "3" and "Kiến trúc" in cells[2]:
+                cells[3] = f" {status} "
+                line = "|".join(cells)
+            lines.append(line)
+        (self.dir / README).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     def set_sub(self, sub: str, status: str) -> None:
         text = (self.dir / README).read_text(encoding="utf-8")
         lines = []
@@ -111,8 +121,8 @@ class CheckStep3Test(unittest.TestCase):
         self.assertFails(2, "System_Boundary, bên trong chỉ có container")
 
     def test_container_outside_boundary(self) -> None:
-        self.edit(ARCH, '        ContainerDb(db, "CSDL chính", "PostgreSQL", "Schema: payment, ledger, profile, recon")\n    }',
-                  '    }\n    ContainerDb(db, "CSDL chính", "PostgreSQL", "Schema: payment, ledger, profile, recon")')
+        self.edit(ARCH, '        Container(api, "Online Core API", "Kotlin, Spring Boot", "Module: PAYMENT, LEDGER, PROFILE, RECON")\n    }',
+                  '    }\n    Container(api, "Online Core API", "Kotlin, Spring Boot", "Module: PAYMENT, LEDGER, PROFILE, RECON")')
         self.assertFails(2, "nằm ngoài System_Boundary")
 
     def test_malformed_c4_line(self) -> None:
@@ -128,7 +138,7 @@ class CheckStep3Test(unittest.TestCase):
 
     def test_residency_container_name_unknown(self) -> None:
         self.edit(ARCH, "| Online Core API (module `PROFILE`) |", "| API chính (module `PROFILE`) |")
-        self.assertFails(3, "đúng tên container")
+        self.assertFails(3, "'API chính' trong cột Container không phải tên container")
 
     def test_domain_not_hosted_by_any_container(self) -> None:
         self.edit(ARCH, '"Module: PAYMENT, LEDGER, PROFILE, RECON"', '"Module: PAYMENT, LEDGER, RECON"')
@@ -242,8 +252,101 @@ class CheckStep3Test(unittest.TestCase):
 
     def test_claude_proposal_is_info(self) -> None:
         self.edit(ADR, "| Gọi tra cứu trực tuyến từng lệnh |", "| (Claude đề xuất) Gọi tra cứu trực tuyến từng lệnh |")
+        self.set_step_status("Chờ duyệt")
         rep, code = chk.run(self.dir)
         self.assertEqual((code, rep.count("WARN"), rep.count("INFO")), (0, 0, 1))
+
+    def test_claude_proposal_left_after_approval(self) -> None:
+        self.edit(ADR, "| Gọi tra cứu trực tuyến từng lệnh |", "| (Claude đề xuất) Gọi tra cứu trực tuyến từng lệnh |")
+        self.assertWarns(9, "đã duyệt nhưng còn nhãn (Claude đề xuất)")
+
+    # -- trial 1 findings
+    def test_template_placeholders_follow_progress(self) -> None:
+        self.edit(ARCH, "| `PROFILE` | Supporting |", "| `{{MÃ_VÙNG}}` | {{Core}} |\n| `PROFILE` | Supporting |")
+        self.assertFails(9, "chỗ trống của file mẫu chưa điền (3.2)")
+        self.set_step_status("Đang làm")
+        self.set_sub("3.4", "Chưa làm")
+        self.set_sub("3.3", "Chưa làm")
+        self.set_sub("3.2", "Chưa làm")
+        rep, _ = chk.run(self.dir)
+        self.assertFalse([i for i in rep.issues[9] if "chỗ trống" in i.msg])
+        self.set_sub("3.2", "Đang làm")
+        self.assertWarns(9, "chỗ trống của file mẫu chưa điền (3.2)")
+
+    def test_fresh_templates_do_not_fail_at_step_entry(self) -> None:
+        tpl = ROOT / "assets" / "templates" / "step-3"
+        for name in (ARCH, ADR):
+            shutil.copy(tpl / name, self.dir / name)
+        readme = (self.dir / README).read_text(encoding="utf-8")
+        start = readme.index("## Tiến độ Bước 3")
+        end = readme.index("## Nhật ký cổng duyệt")
+        progress = (tpl / "README-progress.md").read_text(encoding="utf-8")
+        (self.dir / README).write_text(readme[:start] + progress + "\n" + readme[end:], encoding="utf-8")
+        self.set_step_status("Đang làm")
+        rep, _ = chk.run(self.dir)
+        self.assertEqual(rep.count("FAIL"), 0, [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"])
+
+    def test_mysql_database_keyword_accepted(self) -> None:
+        self.edit(ARCH, '"Schema: payment, ledger, profile, recon"', '"Database: payment, ledger, profile, recon"')
+        self.assertClean(3, "Schema:")
+
+    def test_rejected_aux_tech_contradicts_adr(self) -> None:
+        self.edit(ARCH, '        ContainerDb(db,', '        ContainerQueue(bus, "Hàng đợi sự kiện", "Kafka", "Sự kiện Outbox")\n        ContainerDb(db,')
+        self.edit(ARCH, '    Rel(api, db,', '    Rel(api, bus, "Đẩy sự kiện", "Kafka/TCP")\n    Rel(api, db,')
+        self.assertFails(6, "ADR-03 đã loại")
+        rep, _ = chk.run(self.dir)
+        self.assertEqual(len([i for i in rep.issues[6] if i.level == "FAIL"]), 1)
+
+    def test_closed_step3_question_needs_real_reference(self) -> None:
+        self.edit("open-questions.md", "adr.md: ADR-05", "adr.md: ADR-99")
+        self.edit(ARCH, "| `OQ-04` — kênh nhận báo cáo quyết toán |", "| Kênh nhận báo cáo quyết toán |")
+        self.assertFails(5, "OQ-04 đã đóng nhưng không trỏ tới chỗ giải quyết có thật")
+
+    def test_adr_anchor_cannot_be_dash(self) -> None:
+        self.edit(ADR, "| Gọi tra cứu trực tuyến từng lệnh |", "| — |")
+        self.assertFails(7, "cột này là mỏ neo")
+
+    def test_two_domains_share_one_schema(self) -> None:
+        self.edit(ARCH, "| CSDL chính → schema `profile` |", "| CSDL chính → schema `payment` |")
+        self.assertFails(3, "cùng ghi vào schema `payment`")
+
+    def test_every_container_name_in_cell_is_checked(self) -> None:
+        self.edit(ARCH, "Online Core API (module `LEDGER`) + Background Worker", "Online Core API (module `LEDGER`) + Bộ chạy nên")
+        self.assertFails(3, "'Bộ chạy nên' trong cột Container")
+
+    def test_external_channel_must_be_external_level(self) -> None:
+        self.edit(ARCH, "| External — tệp SFTP, Worker lấy sau `CUTOFF_WINDOW` |", "| In-Process — tệp SFTP |")
+        self.assertFails(5, "cấp ranh giới phải là External")
+
+    def test_unknown_level_fails_when_33_is_chosen(self) -> None:
+        self.edit(ARCH, "| In-Process — cổng module `PROFILE`, chỉ đọc |", "| Sync — gọi hàm |")
+        self.assertFails(5, "cột Cấp ranh giới phải bắt đầu bằng")
+
+    def test_external_coverage_needs_channel_row(self) -> None:
+        self.edit(ARCH, "| `PAYMENT → Cổng Thông báo (SMS/Push)` — gửi OTP, báo biến động số dư |",
+                  "| Gửi OTP qua Cổng Thông báo (SMS/Push) |")
+        self.assertFails(5, "hệ thống ngoài \"Cổng Thông báo (SMS/Push)\" chưa có dòng")
+
+    def test_gate_requires_34_chosen(self) -> None:
+        self.set_sub("3.4", "Đang làm")
+        self.assertFails(9, "3.4 đang 'Đang làm'", gate=True)
+
+    def test_gate_requires_step4_handoff(self) -> None:
+        for qid in ("OQ-02", "OQ-03", "OQ-06", "OQ-07"):
+            text = (self.dir / "open-questions.md").read_text(encoding="utf-8")
+            lines = [ln for ln in text.splitlines() if not ln.startswith(f"| `{qid}` |")]
+            (self.dir / "open-questions.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.edit(ARCH, "| `OQ-02` — chống tạo trùng lệnh khi ứng dụng gửi lại |", "| Chống tạo trùng lệnh |")
+        self.edit(ARCH, "| `OQ-03` — phát hiện khoản giữ hết `HOLD_TTL` |", "| Phát hiện khoản giữ hết hạn |")
+        self.assertFails(8, "chặng 'Bước 4 — Thiết kế chi tiết (Chặng 3 Entity)'", gate=True)
+
+    def test_gate_lists_open_question_of_approved_step(self) -> None:
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertTrue(any("OQ-05" in i.msg and i.level == "INFO" for i in rep.issues[8]))
+
+    def test_help_and_unknown_option(self) -> None:
+        self.assertEqual(chk.main(["check_step3.py", "--help"]), 0)
+        self.assertEqual(chk.main(["check_step3.py", "--gat"]), 2)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,8 @@ scripts/check_step3.py           kiểm checklist 8 tiêu chí Bước 3 (--gate
 scripts/render_check.py          render tài liệu của dự án bằng Mermaid 11, dò nhãn thiếu/chồng,
                                  mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
                                  stateDiagram, erDiagram
-                                 (--serve PORT để mở qua HTTP)
+                                 (--serve PORT để mở qua HTTP; 0 = tự chọn cổng trống;
+                                 sơ đồ C4 vẽ ở bề ngang 1280 và 3840 px)
 tests/test_check_step1.py        test script kiểm Bước 1 (ví dụ đạt + từng ca sai)
 tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc flowchart/stateDiagram
 tests/test_check_step3.py        test script kiểm Bước 3
@@ -40,7 +41,7 @@ python -m unittest discover -s tests
 python scripts/check_step1.py assets/examples/banking
 python scripts/check_step2.py assets/examples/banking --gate
 python scripts/check_step3.py assets/examples/banking --gate
-python scripts/render_check.py assets/examples/banking --serve 8765
+python scripts/render_check.py assets/examples/banking --serve 0
 python tests/render_mermaid.py
 ```
 

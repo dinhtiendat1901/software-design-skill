@@ -2,6 +2,7 @@
 """Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
 
 Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE] [--serve PORT]
+        --serve 0: tự chọn cổng trống; đọc cổng thật từ dòng "Mở http://…" in ra.
         --only: chỉ render file khớp mẫu (đường dẫn tương đối, vd. "02-domains.md", "domains/*");
                 Bước 2 dùng để bỏ qua sơ đồ của bước đã duyệt.
         (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/<mã>/index.html)
@@ -13,12 +14,15 @@ window.__renderResults, mỗi khối một mục:
   - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
   - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
               (C4Context, flowchart, stateDiagram-v2, erDiagram).
-<body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu.
+<body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu. Bề ngang màn hình mà Mermaid đọc được
+bị cố định (khung trình duyệt ẩn báo 0, làm sơ đồ C4 sụp thành một cột): sơ đồ C4 được vẽ ở hai bề
+ngang 1280 và 3840 và phải sạch ở cả hai; chỗ chỉ hỏng ở một bề ngang có ghi "[màn rộng …px]".
 Trang chỉ render khi tab đang hiện (đợi tối đa 15 giây); render lúc tab ẩn thì kết quả có thể sai,
 nên mỗi mục mang cờ hidden và bản tóm tắt cảnh báo.
 
 Trang cần mạng để tải Mermaid. Trình duyệt tích hợp của Claude chặn mạng với trang file://,
-nên dùng --serve PORT để phục vụ qua http://127.0.0.1:PORT/ (chạy nền, dừng khi xong).
+nên dùng --serve PORT để phục vụ qua http://127.0.0.1:PORT/ (chạy nền, dừng khi xong). Cổng đang bận
+thì script báo lỗi và thoát, không chạy chồng lên phiên khác.
 Khi serve, mỗi lần tải trang là dựng lại từ tài liệu hiện tại: sửa xong chỉ cần tải lại trang.
 """
 from __future__ import annotations
@@ -29,6 +33,7 @@ import hashlib
 import http.server
 import json
 import re
+import socket
 import sys
 import tempfile
 from pathlib import Path
@@ -118,6 +123,16 @@ PAGE = r"""<!DOCTYPE html>
 <div id="summary">Đang render…</div>
 <div id="out"></div>
 <script type="module">
+// Mermaid lấy screen.availWidth làm giới hạn bề ngang của sơ đồ C4: màn hẹp thì hàng bị ngắt sớm, khung
+// trình duyệt bị ẩn báo 0 và sơ đồ sụp thành một cột. Vì vậy sơ đồ C4 được vẽ ở hai bề ngang cố định
+// (1280 và 3840, hay một bề ngang ?w=…) và phải sạch ở cả hai; sơ đồ khác vẽ một lần.
+const FIXED_WIDTH = Number(new URLSearchParams(location.search).get("w")) || 0;
+const C4_WIDTHS = FIXED_WIDTH ? [FIXED_WIDTH] : [1280, 3840];
+let SCREEN_WIDTH = C4_WIDTHS[0];
+const realScreen = { width: screen.width, availWidth: screen.availWidth };
+for (const key of ["width", "availWidth"]) {
+  try { Object.defineProperty(Screen.prototype, key, { get: () => SCREEN_WIDTH, configurable: true }); } catch (e) {}
+}
 import mermaid from "__URL__";
 const blocks = __DATA__;
 mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
@@ -284,11 +299,24 @@ for (let i = 0; i < blocks.length; i++) {
   out.appendChild(sec);
   try {
     await mermaid.parse(b.code);
-    const { svg } = await mermaid.render("d" + i, b.code);
-    const holder = document.createElement("div");
-    holder.innerHTML = svg;
-    sec.appendChild(holder);
-    const { missing, overlaps } = audit(b, holder.querySelector("svg"));
+    const widths = b.kind.startsWith("C4") ? C4_WIDTHS : [SCREEN_WIDTH];
+    let holder = null, missing = [], overlaps = [];
+    const perWidth = [];
+    for (const w of widths) {
+      SCREEN_WIDTH = w;
+      const { svg } = await mermaid.render("d" + i + "w" + w, b.code);
+      const box = document.createElement("div");
+      box.innerHTML = svg;
+      sec.appendChild(box);
+      const found = audit(b, box.querySelector("svg"));
+      perWidth.push([w, found]);
+      if (!holder) { holder = box; missing = found.missing; } else { box.style.display = "none"; }
+    }
+    // Lỗi có ở mọi bề ngang ghi một lần; lỗi chỉ ở một bề ngang ghi kèm bề ngang đó.
+    const all = perWidth.map(([w, f]) => [w, new Set(f.overlaps)]);
+    const everywhere = [...all[0][1]].filter(o => all.every(([, s]) => s.has(o)));
+    overlaps = [...everywhere];
+    for (const [w, s] of all) for (const o of s) if (!everywhere.includes(o)) overlaps.push(`[màn rộng ${w}px] ${o}`);
     const problems = [...missing.map(m => `không thấy trên hình: "${m}"`), ...overlaps];
     if (problems.length) {
       const ul = document.createElement("ul");
@@ -308,6 +336,7 @@ for (let i = 0; i < blocks.length; i++) {
   }
 }
 window.__renderResults = results;
+window.__renderMeta = { screenWidth: screen.availWidth, realScreen, hidden };
 const err = results.filter(r => !r.ok).length;
 const warn = results.filter(r => r.ok && (r.missing.length || r.overlaps.length)).length;
 document.getElementById("summary").textContent =
@@ -342,7 +371,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", type=Path, default=None,
                     help="mặc định: <thư mục tạm>/software-design-render/<mã của thư mục tài liệu>/index.html")
     ap.add_argument("--serve", type=int, metavar="PORT",
-                    help="phục vụ thư mục chứa trang qua http://127.0.0.1:PORT/ (chặn tới khi dừng)")
+                    help="phục vụ thư mục chứa trang qua http://127.0.0.1:PORT/ (chặn tới khi dừng); "
+                         "0 = tự chọn cổng trống")
     args = ap.parse_args(argv[1:])
     directory = Path(args.directory)
     if not directory.is_dir():
@@ -351,8 +381,8 @@ def main(argv: list[str]) -> int:
     out = args.out or default_out(directory)
     count = build(directory, out, args.only)
     print(f"{count} khối Mermaid → {out}")
-    if args.serve:
-        serve(directory, out, args.serve, args.only)
+    if args.serve is not None:
+        return serve(directory, out, args.serve, args.only)
     return 0
 
 
@@ -362,7 +392,17 @@ def default_out(directory: Path) -> Path:
     return Path(tempfile.gettempdir()) / "software-design-render" / key / "index.html"
 
 
-def serve(directory: Path, out: Path, port: int, only: list[str] | None = None) -> None:
+class _ExclusiveServer(http.server.ThreadingHTTPServer):
+    """Không dùng chung cổng: trên Windows, SO_REUSEADDR cho hai server cùng nghe một cổng mà không báo lỗi."""
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def serve(directory: Path, out: Path, port: int, only: list[str] | None = None) -> int:
     """Phục vụ trang qua HTTP; mỗi lần tải trang thì dựng lại từ tài liệu hiện tại."""
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
@@ -374,10 +414,18 @@ def serve(directory: Path, out: Path, port: int, only: list[str] | None = None) 
                 self.path = f"/{out.name}"
             super().do_GET()
 
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler) as httpd:
+    try:
+        httpd = _ExclusiveServer(("127.0.0.1", port), Handler)
+    except OSError:
+        print(f"Cổng {port} đang bận (có thể là phiên render khác). Chạy lại với --serve 0 để tự chọn cổng trống.",
+              flush=True)
+        return 2
+    with httpd:
+        port = httpd.server_address[1]
         print(f"Mở http://127.0.0.1:{port}/{out.name} — tải lại trang sau mỗi lần sửa; Ctrl+C để dừng",
               flush=True)
         httpd.serve_forever()
+    return 0
 
 
 if __name__ == "__main__":

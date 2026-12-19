@@ -4,8 +4,9 @@
 
 ## Phương án đang cân nhắc (3.1)
 
-<!-- Chỉ có trong lúc chờ người dùng chọn ở 3.1. Chọn xong thì thay mục này bằng danh sách container
-đã chốt; bảng đánh đổi đi vào ADR (cột Phương án đã loại). -->
+<!-- Chỉ có trong lúc chờ người dùng chọn ở 3.1. Ô phụ thuộc trục neo chưa biết thì gắn [Giả định].
+Chọn xong thì thay mục này bằng danh sách container đã chốt; bảng đánh đổi đi vào ADR (cột Phương án
+đã loại). Chỗ trống của mục thuộc bước con chưa làm cứ để nguyên: script không báo. -->
 
 | Phương án | Các container | Lợi thế nhận được | Cái giá phải chấp nhận | Bối cảnh phù hợp |
 | :--- | :--- | :--- | :--- | :--- |
@@ -21,17 +22,19 @@ C4Container
     %% Giữ đủ Person và System_Ext của 01-context.md, cùng nhãn hiển thị.
     Person(actor1, "{{Tên vai trò}}", "{{Mục đích}}")
 
-    %% Khung hệ thống ngoài khai báo TRƯỚC System_Boundary.
-    Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
-        System_Ext(ext1, "{{Tên hệ thống ngoài}}", "{{Vai trò của nó}}")
+    %% Container điền SAU khi người dùng chọn ở 3.1; trước đó chỉ chép Person và System_Ext.
+    %% Hàng trên: kho dữ liệu rồi giao diện. Hàng dưới: tiến trình nền rồi API.
+    %% Mô tả ghi Module: … (container chạy mã) hay Schema: … (kho dữ liệu).
+    System_Boundary(b0, "{{Tên hệ thống}}") {
+        ContainerDb(db, "{{CSDL chính}}", "{{Hệ quản trị}}", "Schema: {{ma_vung_1, ma_vung_2, ma_vung_3}}")
+        Container(web, "{{Ứng dụng giao diện}}", "{{Công nghệ}}", "{{Ai dùng, để làm gì}}")
+        Container(worker, "{{Tiến trình nền}}", "{{Công nghệ}}", "Module: {{MÃ_VÙNG_3}}; {{việc nền}}")
+        Container(api, "{{Core API}}", "{{Công nghệ}}", "Module: {{MÃ_VÙNG_1, MÃ_VÙNG_2}}")
     }
 
-    %% Container theo tầng: giao diện → API → Worker → kho dữ liệu. Mô tả ghi Module: … / Schema: …
-    System_Boundary(b0, "{{Tên hệ thống}}") {
-        Container(web, "{{Ứng dụng giao diện}}", "{{Công nghệ}}", "{{Ai dùng, để làm gì}}")
-        Container(api, "{{Core API}}", "{{Công nghệ}}", "Module: {{MÃ_VÙNG_1, MÃ_VÙNG_2}}")
-        Container(worker, "{{Background Worker}}", "{{Công nghệ}}", "Module: {{MÃ_VÙNG_3}}; {{việc nền}}")
-        ContainerDb(db, "{{CSDL chính}}", "{{Hệ quản trị}}", "Schema: {{ma_vung_1, ma_vung_2, ma_vung_3}}")
+    %% Khung hệ thống ngoài khai báo SAU System_Boundary; hệ thống nhận nhiều mũi tên nhất đứng đầu.
+    Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi") {
+        System_Ext(ext1, "{{Tên hệ thống ngoài}}", "{{Vai trò của nó}}")
     }
 
     %% Mọi Rel có tham số thứ 4 là giao thức.
@@ -42,9 +45,9 @@ C4Container
     Rel(worker, ext1, "{{Gửi yêu cầu}}", "{{Giao thức}}")
 
     %% Sau khi điền, chạy script render rồi dời từng nhãn bị báo chồng (bước 30–60).
-    UpdateRelStyle(web, api, $offsetX="-50", $offsetY="0")
-    UpdateRelStyle(worker, db, $offsetX="-60", $offsetY="-60")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+    UpdateRelStyle(actor1, web, $offsetY="-40")
+    UpdateRelStyle(worker, ext1, $offsetY="-40")
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 ```
 
 ## Cư trú & cô lập dữ liệu theo vùng (Mục 2, 3)

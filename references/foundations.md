@@ -147,6 +147,7 @@ tự ưu tiên:
    biến hay Bảng Quyết định, nhãn nút lưu đồ, nhãn chuyển trạng thái, chú thích thuộc tính
    `erDiagram`, ô Câu hỏi treo. Giá trị `enum` chưa chốt: đặt nhãn ngay trước giá trị đó trong chú
    thích (`enum status "HELD, SETTLED, [Giả định] DISPUTED"`); script bỏ nhãn khi so giá trị.
+3. Ở Bước 3 (không có Từ điển): ô Quyết định của ADR, rồi ô ma trận Giao tiếp, rồi nhãn `Rel`.
 
 Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
 Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.

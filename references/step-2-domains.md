@@ -594,11 +594,11 @@ Chạy **ở gốc dự án** (thay `<skill>` bằng đường dẫn thư mục 
 python "<skill>/scripts/check_step2.py" docs/design              # trong lúc làm
 python "<skill>/scripts/check_step2.py" docs/design --map-gate   # sau khi đặt bản đồ vùng "Chờ duyệt"
 python "<skill>/scripts/check_step2.py" docs/design --gate       # sau khi đặt Bước 2 "Chờ duyệt"
-python "<skill>/scripts/render_check.py" docs/design --only 02-domains.md --only "domains/*" --serve 8765
+python "<skill>/scripts/render_check.py" docs/design --only 02-domains.md --only "domains/*" --serve 0
 ```
 
 Script render ở Bước 2 chỉ kiểm sơ đồ của Bước 2 (`--only`); sơ đồ của Bước 1 đã duyệt, không sửa.
-Chạy nền rồi đợi script in dòng `Mở http://127.0.0.1:…` mới mở trang.
+Chạy nền rồi đợi script in dòng `Mở http://127.0.0.1:…`, và mở đúng địa chỉ trên dòng đó.
 
 Cách đọc kết quả và cách dùng script render: như `step-1-context.md` mục 9. Script kiểm chặt dần
 theo tiến độ:
