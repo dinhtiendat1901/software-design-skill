@@ -16,15 +16,16 @@ Chọn xong thì thay mục này bằng danh sách container đã chốt; bảng
 ## Sơ đồ khối thực thi — `C4Container` (Mục 2, 3, 4)
 
 ```mermaid
+%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%
 C4Container
     title Sơ đồ khối thực thi — {{Tên hệ thống}}
 
     %% Giữ đủ Person và System_Ext của 01-context.md, cùng nhãn hiển thị.
     Person(actor1, "{{Tên vai trò}}", "{{Mục đích}}")
 
-    %% Container điền SAU khi người dùng chọn ở 3.1; trước đó chỉ chép Person và System_Ext.
-    %% Hàng trên: kho dữ liệu rồi giao diện. Hàng dưới: tiến trình nền rồi API.
-    %% Mô tả ghi Module: … (container chạy mã) hay Schema: … (kho dữ liệu).
+    %% Container điền SAU khi người dùng chọn ở 3.1 (ContainerDb ở 3.2); trước đó chỉ chép Person, System_Ext.
+    %% Hàng trên: kho dữ liệu và giao diện. Hàng dưới: các tiến trình; tiến trình gọi ra ngoài đứng cuối.
+    %% Mô tả ghi Module: … (container chạy mã) hay Schema: … (kho gốc); kho phụ trợ nêu dữ liệu nó giữ.
     System_Boundary(b0, "{{Tên hệ thống}}") {
         ContainerDb(db, "{{CSDL chính}}", "{{Hệ quản trị}}", "Schema: {{ma_vung_1, ma_vung_2, ma_vung_3}}")
         Container(web, "{{Ứng dụng giao diện}}", "{{Công nghệ}}", "{{Ai dùng, để làm gì}}")
@@ -44,6 +45,7 @@ C4Container
     Rel(worker, db, "{{Quét Outbox, hết hạn}}", "SQL/TCP")
     Rel(worker, ext1, "{{Gửi yêu cầu}}", "{{Giao thức}}")
 
+    %% Rel từ Person, tới hay từ System_Ext: $offsetY="-40". N = số khối hàng trên, ≥ số Person, số System_Ext, 2–4.
     %% Sau khi điền, chạy script render rồi dời từng nhãn bị báo chồng (bước 30–60).
     UpdateRelStyle(actor1, web, $offsetY="-40")
     UpdateRelStyle(worker, ext1, $offsetY="-40")

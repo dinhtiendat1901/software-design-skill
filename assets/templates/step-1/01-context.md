@@ -5,6 +5,7 @@
 ## 1. Sơ đồ bối cảnh hệ thống
 
 ```mermaid
+%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%
 C4Context
     title Sơ đồ bối cảnh — {{Tên hệ thống}}
 

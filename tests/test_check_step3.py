@@ -271,9 +271,14 @@ class CheckStep3Test(unittest.TestCase):
         rep, _ = chk.run(self.dir)
         self.assertFalse([i for i in rep.issues[9] if "chỗ trống" in i.msg])
         self.set_sub("3.2", "Đang làm")
-        self.assertWarns(9, "chỗ trống của file mẫu chưa điền (3.2)")
+        self.assertWarns(9, "bước con 3.2 đang làm: còn 2 chỗ trống của file mẫu")
 
     def test_fresh_templates_do_not_fail_at_step_entry(self) -> None:
+        self.fresh_step3()
+        rep, _ = chk.run(self.dir)
+        self.assertEqual(rep.count("FAIL"), 0, [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"])
+
+    def fresh_step3(self) -> None:
         tpl = ROOT / "assets" / "templates" / "step-3"
         for name in (ARCH, ADR):
             shutil.copy(tpl / name, self.dir / name)
@@ -283,8 +288,30 @@ class CheckStep3Test(unittest.TestCase):
         progress = (tpl / "README-progress.md").read_text(encoding="utf-8")
         (self.dir / README).write_text(readme[:start] + progress + "\n" + readme[end:], encoding="utf-8")
         self.set_step_status("Đang làm")
+
+    def test_draft_threshold_keeps_template_rels_quiet(self) -> None:
+        self.fresh_step3()
+        self.edit(ARCH, '    Person(actor1, "{{Tên vai trò}}", "{{Mục đích}}")',
+                  '    Person(customer, "Khách hàng", "Chủ tài khoản")\n    Person(opsStaff, "Nhân viên Đối soát", "Xử lý sai lệch")')
+        self.edit(ARCH, '        System_Ext(ext1, "{{Tên hệ thống ngoài}}", "{{Vai trò của nó}}")',
+                  '        System_Ext(interbank, "Mạng Liên ngân hàng", "Quyết toán")\n        System_Ext(notifySvc, "Cổng Thông báo (SMS/Push)", "OTP")')
         rep, _ = chk.run(self.dir)
         self.assertEqual(rep.count("FAIL"), 0, [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"])
+        self.assertFalse([i for i in rep.issues[3] if "chưa nằm trong 'Module" in i.msg])
+        placeholder_warns = [i for i in rep.issues[9] if "chỗ trống" in i.msg]
+        self.assertEqual(len(placeholder_warns), 1, [i.msg for i in placeholder_warns])
+
+    def test_container_db_placeholders_belong_to_32(self) -> None:
+        self.edit(ARCH, '"Schema: payment, ledger, profile, recon"', '"Schema: {{ma_vung}}"')
+        self.set_step_status("Đang làm")
+        for sub in ("3.4", "3.3", "3.2"):
+            self.set_sub(sub, "Chưa làm")
+        rep, _ = chk.run(self.dir)
+        self.assertFalse([i for i in rep.issues[9] if "chỗ trống" in i.msg])
+
+    def test_aux_store_needs_no_schema(self) -> None:
+        self.edit(ARCH, '        ContainerDb(db,', '        ContainerDb(cache, "Bộ đệm", "Redis", "Khóa tạm cho PAYMENT")\n        ContainerDb(db,')
+        self.assertClean(3, "Bộ đệm")
 
     def test_mysql_database_keyword_accepted(self) -> None:
         self.edit(ARCH, '"Schema: payment, ledger, profile, recon"', '"Database: payment, ledger, profile, recon"')

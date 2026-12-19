@@ -37,6 +37,8 @@ Bản đồ vùng (Mục 1): Đã duyệt (2026-12-18)
 
 Đang chờ người dùng: —
 
+Ghi chú cho bước con sau: —
+
 ## Nhật ký cổng duyệt
 
 | Ngày | Bước | Sự kiện | Ghi chú |

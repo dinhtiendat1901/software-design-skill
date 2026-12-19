@@ -275,7 +275,12 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 
 ## 7. Quy ước Mermaid chung
 
-- Mỗi sơ đồ một khối ` ```mermaid `. Dòng đầu là loại sơ đồ (`C4Context`, `erDiagram`…).
+- Mỗi sơ đồ một khối ` ```mermaid `. Dòng đầu là loại sơ đồ (`C4Context`, `erDiagram`…). Riêng sơ
+  đồ C4 (`C4Context`, `C4Container`) có thêm một dòng đứng trước:
+  `%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%`. Mermaid xếp sơ đồ C4 theo bề
+  ngang màn hình; với lề mặc định, màn rộng 1280 px chỉ chứa 3 khối một hàng, nên cùng một sơ đồ ra
+  hai hình khác nhau trên laptop và màn lớn. Thu lề như trên thì 4 khối một hàng vừa từ 1280 px trở
+  lên.
 - Chuỗi hiển thị đặt trong `"..."`. Bên trong chuỗi không dùng dấu `"`. Cần trích dẫn thì dùng `'...'` hoặc `«...»`.
 - **Tên chuẩn** (tên thực thể `erDiagram`, cột Thuật ngữ chuẩn của Từ điển) viết bằng **tiếng
   Anh, chỉ ký tự ASCII**, không dấu cách, thống nhất một kiểu cho cả dự án: `UPPER_SNAKE_CASE`

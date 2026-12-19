@@ -66,6 +66,10 @@ class CheckStep2Test(unittest.TestCase):
             self.assertEqual(rep.count("FAIL"), 0, kw)
             self.assertEqual(rep.count("WARN"), 0, kw)
 
+    def test_progress_note_lines_are_not_content(self) -> None:
+        self.edit("README.md", "Đang chờ người dùng: —", "Đang chờ người dùng: xác nhận [Giả định] ưu tiên ít tiến trình")
+        self.assertClean(11, "[Giả định]")
+
     def test_step1_checker_still_passes_after_step2(self) -> None:
         rep, code = s1.run(self.dir, gate=True)
         self.assertEqual((code, rep.count("FAIL"), rep.count("WARN")), (0, 0, 0))

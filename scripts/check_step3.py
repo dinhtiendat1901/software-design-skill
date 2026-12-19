@@ -330,6 +330,8 @@ def check_c4(ctx: Ctx, text: str) -> None:
         if el.func not in s1.REL:
             continue
         args = el.args[1:] if el.func == "RelIndex" else el.args
+        if any("{{" in a for a in args):
+            continue  # Rel mẫu chưa điền: báo theo luật chỗ trống
         if len(args) < 3:
             rep.fail(2, at(el), f"{el.func} thiếu nhãn")
             continue
@@ -371,12 +373,14 @@ def check_c4(ctx: Ctx, text: str) -> None:
             for code in re.findall(r"[A-Z][A-Z0-9_]*", m.group(1)):
                 hosted.setdefault(code, []).append(el.label)
         desc = el.arg(3)
-        if el.func == "ContainerDb" and not re.search(r"Schema:|Database:|DB riêng", desc):
+        aux = AUX_TECH_RE.search(f"{el.label} {el.arg(2)}")
+        if el.func == "ContainerDb" and not aux and "{{" not in desc and not re.search(r"Schema:|Database:|DB riêng", desc):
             rep.warn(3, at(el), f"ContainerDb \"{el.label}\": mô tả nên liệt kê 'Schema: …' của các vùng "
                      "(MySQL: 'Database: …')")
+    chosen31 = "FAIL" if ctx.gate or ctx.sub.get("3.1") == "Đã chốt" else None
     for code in ctx.codes:
         if code not in hosted:
-            rep.add(ctx.level("3.1"), 3, ARCH_FILE, f"vùng {code} chưa nằm trong 'Module: …' của container nào trên C4Container")
+            rep.add(chosen31, 3, ARCH_FILE, f"vùng {code} chưa nằm trong 'Module: …' của container nào trên C4Container")
     for code in hosted:
         if code not in ctx.codes:
             rep.fail(3, ARCH_FILE, f"'Module: {code}' trên C4Container không phải mã vùng nào của Bước 2")
@@ -601,6 +605,7 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
             steps[s2.cell(cells, sc)] = (s2.cell(cells, vc), line)
     s3_status, line3 = steps.get("3", ("", 0))
     approved = s3_status.startswith("Đã duyệt")
+    pending: dict[tuple[str, str], list[int]] = {}
     for name, text in texts.items():
         heading = ""
         for no, line in enumerate(text.splitlines(), 1):
@@ -608,7 +613,13 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
                 heading = line
             for m in s1.PLACEHOLDER_RE.finditer(line):
                 sub = section_sub(heading) if name == ARCH_FILE else "3.1"
-                rep.add(ctx.level(sub), 9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền ({sub}): {m.group(0)}")
+                if "ContainerDb(" in line:
+                    sub = "3.2"  # kho dữ liệu điền ở 3.2
+                level = ctx.level(sub)
+                if level == "WARN":
+                    pending.setdefault((name, sub), []).append(no)
+                else:
+                    rep.add(level, 9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền ({sub}): {m.group(0)}")
             if s1.ASSUMPTION_RE.search(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
             if s1.PROPOSAL_RE.search(line):
@@ -617,6 +628,9 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
                              "đó vào Ghi chú của dòng Duyệt (foundations.md mục 4.6)")
                 else:
                     rep.info(9, f"{name}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
+    for (name, sub), lines in pending.items():
+        rep.warn(9, f"{name}:{lines[0]}", f"bước con {sub} đang làm: còn {len(lines)} chỗ trống của file mẫu "
+                 f"(dòng {', '.join(map(str, sorted(set(lines))[:8]))}{'…' if len(set(lines)) > 8 else ''}) — điền hay xóa trước khi chốt {sub}")
     for m in NFR_HEADING_RE.finditer(texts.get(ARCH_FILE, "")):
         rep.warn(9, ARCH_FILE, f"mục '{m.group(0).strip()[:50]}' thuộc hạng mục Bước 3 đã bỏ (NFR, quy ước code, triển khai)")
     s2_status, line2 = steps.get("2", ("", 0))

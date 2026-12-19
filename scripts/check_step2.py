@@ -47,6 +47,7 @@ CYCLE_ACK_RE = re.compile(r"Vòng phụ thuộc đã xác nhận:\s*(?P<codes>[^
 NO_FLOW_RE = re.compile(r"Không có quy trình qua bộ lọc")
 NO_STATE_RE = re.compile(r"Không vẽ vòng đời:\s*`?([A-Z][A-Z0-9_]*)`?")
 NO_REL_RE = re.compile(r"Không có quan hệ:\s*`?([A-Z][A-Z0-9_]*)`?")
+NOTE_LINE_RE = re.compile(r"^\s*(Đang chờ người dùng|Ghi chú cho bước con sau):")
 WAITING_LINE_RE = re.compile(r"^\s*Đang chờ người dùng:", re.MULTILINE)
 TIME_LABEL_RE = re.compile(r"^\s*(Hết|Quá)\b")
 DT_RE = re.compile(r"\bDT-([A-Z][A-Z0-9_]*)-(\d{2,})\b")
@@ -1322,6 +1323,8 @@ def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
         for no, line in enumerate(text.splitlines(), 1):
             for m in s1.PLACEHOLDER_RE.finditer(line):
                 rep.fail(11, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
+            if NOTE_LINE_RE.match(line):
+                continue  # dòng ghi chú tiến độ nhắc lại câu đang hỏi, không phải nội dung
             if s1.ASSUMPTION_RE.search(line):
                 rep.warn(11, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
             if s1.PROPOSAL_RE.search(line):

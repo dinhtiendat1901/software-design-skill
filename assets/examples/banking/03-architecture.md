@@ -8,6 +8,7 @@ Phương án người dùng chọn ở 3.1: Modular Monolith chạy thành hai t
 ## Sơ đồ khối thực thi — `C4Container` (Mục 2, 3, 4)
 
 ```mermaid
+%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%
 C4Container
     title Sơ đồ khối thực thi — Hệ thống Thanh toán & Sổ cái
 

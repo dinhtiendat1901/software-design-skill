@@ -86,6 +86,7 @@ chủ động loại ra, để khỏi bàn lại.
 
 Cú pháp và bố cục đã kiểm render (Mermaid 11.17):
 ```mermaid
+%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%
 C4Context
     title Sơ đồ bối cảnh — Hệ thống X
     Person(actor1, "Vai trò A", "Mục đích dùng hệ thống")
@@ -110,7 +111,11 @@ C4Context
 
 **Bố cục chuẩn.** Mermaid tự xếp `C4Context` theo thứ tự khai báo, không cho kéo thả. Bố cục dưới
 đây đã thử trên ba sơ đồ thật (2 tác nhân + 2 hệ thống ngoài; 4 + 3; 4 + 3 có nhãn dài), cả ba ra
-0 nhãn chồng. Sơ đồ khác vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng script render:
+0 nhãn chồng ở bề ngang màn 1280 và 3840 px. Sơ đồ khác vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng
+script render:
+0. **Dòng đầu khối** là `%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%`, rồi mới tới
+   `C4Context`. Thiếu dòng này thì màn rộng 1280 px chỉ chứa 3 khối một hàng và hình đổi theo màn
+   (`foundations.md` mục 7).
 1. **Thứ tự khai báo:** mọi `Person` → `System_Boundary` chứa hệ thống trung tâm → một
    `Boundary(bx, "Hệ thống bên ngoài", "Ngoài phạm vi")` gom mọi `System_Ext` → các `Rel` →
    các `UpdateRelStyle` → `UpdateLayoutConfig`. Khung "Hệ thống bên ngoài" chỉ để gom cho gọn,
@@ -122,7 +127,7 @@ C4Context
    xuyên qua hộp.
 3. **Nhãn so le:** mọi mũi tên đổ vào cùng một hệ thống nên nhãn dồn vào giữa, chồng lên nhau và
    đè lên tiêu đề khung "Ranh giới hệ thống". Dời theo thứ tự khai báo:
-   - `Rel` từ `Person` thứ 1, 2, 3, 4 dùng `$offsetY` lần lượt `"-15"`, `"-45"`, `"-75"`, `"0"`;
+   - `Rel` từ `Person` thứ 1, 2, 3, 4 dùng `$offsetY` lần lượt `"-15"`, `"-45"`, `"-60"`, `"0"`;
      từ người thứ 5 lặp lại từ đầu;
    - `Rel` tới `System_Ext` thứ 1, 3, … dùng `$offsetY="-40"`; thứ 2, 4, … dùng `$offsetY="0"`.
 4. **Kiểm bằng script render** (mục 9). Còn báo chồng thì chỉnh thêm `$offsetX` / `$offsetY` của
@@ -267,7 +272,9 @@ Mermaid xếp sơ đồ C4 theo bề ngang màn hình. Trang render tự cố đ
 ở hai bề ngang 1280 và 3840 px. Sơ đồ phải sạch ở cả hai: chỗ chỉ hỏng ở một bề ngang có ghi
 `[màn rộng …px]` ở đầu. Nhờ vậy kết quả không phụ thuộc khung trình duyệt to hay nhỏ, hiện hay ẩn.
 Trang chỉ render khi tab đang hiện; render lúc tab ẩn thì bản tóm tắt cảnh báo và kết quả không đáng
-tin. Kết quả vẫn lạ (ví dụ sơ đồ bỗng thành một cột dọc, báo chồng hàng loạt) thì mở trang ở một tab
+tin. `clean` chỉ xét nhãn và hộp: mũi tên cắt ngang chữ của một nhãn khác thì không bị báo, nên trước
+cổng duyệt chụp ảnh xem một lần. Kết quả vẫn lạ (ví dụ sơ đồ bỗng thành một cột dọc, báo chồng hàng
+loạt) thì mở trang ở một tab
 mới rồi đọc lại, và chụp ảnh để xem tận mắt. Xong việc thì dừng tiến trình mình đã chạy. Không có
 trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ có nhãn chồng không.
 
