@@ -10,6 +10,7 @@
 | Khóa chính | UUIDv7 sinh ở tầng ứng dụng | `ADR-06` |
 | Tiền | `numeric(19,4)` kèm `currency` | `ADR-07` |
 | Thời điểm | `timestamptz`, lưu UTC | — |
+| Múi giờ nghiệp vụ | Giờ Việt Nam (UTC+7): ngày nghiệp vụ, hạn mức ngày, mốc `CUTOFF_WINDOW` tính theo múi này | — |
 | Hạn dọn bảng Nhóm 3 mặc định | Chống trùng 48 giờ sau hết hạn; Outbox đã gửi 7 ngày; nhật ký gọi ngoài 180 ngày | — |
 
 ## Schema `payment` — erDiagram Chặng 3

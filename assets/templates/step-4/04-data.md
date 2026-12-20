@@ -14,6 +14,7 @@ Có yêu cầu giữ dữ liệu nghiệp vụ (chứng từ, nhật ký) thì t
 | Khóa chính | {{UUIDv7 sinh ở ứng dụng / bigint tự tăng}} | {{ADR-xx / —}} |
 | Tiền | {{numeric(19,4) / bigint theo đơn vị nhỏ nhất}} | {{ADR-xx / —}} |
 | Thời điểm | {{timestamptz (PostgreSQL) / datetime_3 (MySQL), lưu UTC}} | — |
+| Múi giờ nghiệp vụ | {{Giờ Việt Nam (UTC+7): mốc ngày, đợt nhắc của luật Bước 2 tính theo múi này}} | — |
 | Hạn dọn bảng Nhóm 3 mặc định | {{chống trùng 48 giờ; Outbox đã gửi 7 ngày}} | {{ADR-xx / —}} |
 
 ## Schema `{{schema}}` — erDiagram Chặng 3
@@ -56,8 +57,10 @@ erDiagram
 
 <!-- Mỗi INV-* của Bước 2 một dòng. Ràng buộc một dòng / chống trùng: DDL ở 4.1.
 Ràng buộc cộng gộp nhiều dòng hay đối chiếu hai bảng: chuyển sang 4.3, ghi luồng bảo vệ.
-Mỗi INV-* có một mã DOM_* ở 04-errors.md; không lời gọi hợp lệ nào vi phạm được thì ghi thêm
-"— không mã lỗi: chỉ code sai mới vi phạm". -->
+Chuyển trạng thái một dòng: UPDATE … WHERE status = … trong lệnh ghi, Ở đâu trỏ 04-contracts.md: C-xx.
+Lúc 4.1 chưa có luồng thì ghi tên ngắn (04-flows.md: Luồng giữ chỗ); 4.3 đổi thành số.
+Mỗi INV-* có một mã DOM_* ở 04-errors.md; vi phạm không làm lời gọi nào bị từ chối thì ghi thêm
+"— không mã lỗi: <lý do>" (chỉ code sai mới vi phạm / hệ quả là thông báo / bản tin trùng bỏ qua êm). -->
 
 | Mã luật | Cách bảo vệ | Ở đâu |
 | :--- | :--- | :--- |

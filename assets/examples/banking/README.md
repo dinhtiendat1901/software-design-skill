@@ -83,6 +83,10 @@ Ràng buộc ADR phải giữ khi viết code:
 
 Câu hỏi treo đã Hoãn: `OQ-05` — nạp hồ sơ khách từ hệ thống quầy để phiên bản sau.
 
+Việc phải có trước khi viết code: tài liệu kỹ thuật kết nối Mạng Liên ngân hàng (định dạng lệnh, mTLS,
+mã lỗi) và Cổng Thông báo cho các Adapter của `C-08`, `C-09`, `C-10`; tài khoản môi trường thử của hai
+đối tác.
+
 ## Nhật ký cổng duyệt
 
 | Ngày | Bước | Sự kiện | Ghi chú |

@@ -74,6 +74,7 @@ flowchart TD
     Q3 -- "Đồng ý" --> A4 --> GATE --> CODE
     Q3 -- "Đổi cơ chế" --> A3
     A3 -. "Cột version, chỉ mục, bảng chiếm chỗ" .-> A1
+    A2 -. "Cột mã đối tác, bảng chống trùng" .-> A1
 ```
 
 **a. Vào bước.** Chỉ bắt đầu khi Bước 3 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ đây
@@ -83,7 +84,12 @@ file vùng (`erDiagram` Chặng 2, vòng đời, Bảng Bất biến, Từ đi�
 - đặt Bước 4 `Đang làm`, điền cột Tài liệu `[Dữ liệu](04-data.md) · [Hợp đồng](04-contracts.md) ·
   [Luồng](04-flows.md) · [Mã lỗi](04-errors.md)`, chèn mục "Tiến độ Bước 4" từ `README-progress.md`
   (từ dòng tiêu đề trở xuống, không chép khối chú thích);
-- tạo 4 file từ mẫu. Chỗ trống `{{…}}` ở mục của bước con chưa làm cứ để nguyên, script không báo.
+- tạo 4 file từ mẫu. Chỗ trống `{{…}}` ở mục của bước con chưa làm cứ để nguyên, script không báo;
+- `adr.md` còn tiêu đề cột cuối `Ràng buộc xuống Bước 4` thì đổi thành `Ràng buộc xuống Bước 4 & code`
+  (ADR `4.x` ràng buộc thẳng xuống code).
+Phiên mới làm tiếp Bước 4 đọc dòng `Đang chờ người dùng:` và `Ghi chú cho bước con sau:` **của mục
+Tiến độ Bước 4**; dòng cùng tên ở mục tiến độ của bước đã duyệt không còn dùng. Ghi chú dài thì viết
+thành danh sách ngay dưới dòng đó.
 
 **Ngưỡng dựng nháp.** 4.1 dựng nháp `erDiagram` Chặng 3 của mọi schema ngay khi vào bước: mọi biến số
 đã khóa ở Bước 2–3, chỉ còn 3 quy ước chung. Quy ước nào chưa biết thì dựng theo khuyến nghị và gắn
@@ -97,8 +103,11 @@ quyết định có phương án bị loại thật thì ghi ADR `4.x`; không g
   mục, trước khi viết tài liệu mã lỗi dựa trên chúng.
 
 Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi. Bước con sau chỉ bắt đầu khi bước trước
-đã `Đã chốt`, trừ chiều ngược 4.3 → 4.1 được sửa mà không mở lại 4.1: cột `version`, chỉ mục, và bảng,
-cột hay giá trị `CHECK` phục vụ một cơ chế khóa (ví dụ bảng chiếm chỗ, mục 6) kèm ADR `4.3`. **Đặt một
+đã `Đã chốt`, trừ hai chiều ngược được sửa mà không mở lại 4.1:
+- 4.2 → 4.1: cột giữ mã tham chiếu đối tác (mã hóa đơn, mã lịch), bảng chống trùng `idempotency_records`
+  của schema có lệnh ghi (bảng Nhóm 3 chưa có mầm thì kèm ADR `4.2`);
+- 4.3 → 4.1: cột `version`, chỉ mục, và bảng, cột hay giá trị `CHECK` phục vụ một cơ chế khóa (ví dụ
+  bảng chiếm chỗ, mục 6) kèm ADR `4.3`. **Đặt một
 bước con `Đã chốt` thì đóng luôn câu treo chặng `Bước 4` mà nó giải** (mục 13); đừng để tới 4.4.
 
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
@@ -159,8 +168,12 @@ chưa chốt), ghi vào bảng "Quy ước vật lý chung" đầu `04-data.md`:
 3. Hạn dọn bảng Nhóm 3 mặc định (ví dụ chống trùng 48 giờ, Outbox đã gửi 7 ngày); bảng nào khác mặc
    định thì ghi ở bảng vòng đời.
 
-Người dùng hay luật có yêu cầu **hạn giữ dữ liệu nghiệp vụ** (ví dụ giữ chứng từ thanh toán 5 năm) thì
-ghi thêm dòng `Hạn giữ dữ liệu nghiệp vụ` vào bảng quy ước; không hỏi riêng khi chưa ai nhắc.
+Bảng quy ước còn hai dòng không cần hỏi riêng:
+- `Múi giờ nghiệp vụ` (ví dụ giờ Việt Nam, UTC+7): lưu UTC, nhưng mốc "0 giờ", "cuối ngày", "đợt nhắc
+  sáng" của luật Bước 2 tính theo múi giờ này;
+- `Hạn giữ dữ liệu nghiệp vụ`, chỉ khi người dùng hay luật có yêu cầu (ví dụ giữ hồ sơ khám 10 năm):
+  ghi ở bảng quy ước (không sửa Từ điển Tầng 1 đã duyệt), liệt kê các bảng thuộc phạm vi; phạm vi do
+  Claude suy ra thì gắn `[Giả định]`.
 
 **Năm nguyên tắc:**
 1. **Mỗi schema một `erDiagram` Chặng 3.** Tên bảng `snake_case` số nhiều (`ACCOUNT` → `accounts`,
@@ -180,16 +193,26 @@ ghi thêm dòng `Hạn giữ dữ liệu nghiệp vụ` vào bảng quy ước; 
      (`PENDING`, `PUBLISHED`, `FAILED`), `retry_count`, `next_retry_at`, `created_at`;
    - `external_call_logs`: mã tham chiếu đối tác, thời điểm gọi, kết cục (`ACK`, `NACK`, `TIMEOUT`).
    Mỗi bảng Nhóm 3 có **định nghĩa ngắn và hạn dọn** ở bảng vòng đời (Đầu ra #2), không đưa vào Từ
-   điển Tầng 1–2.
+   điển Tầng 1–2. Rà thêm hai loại bảng ma trận Bước 3 có thể chưa đặt mầm (kèm ADR `4.1`):
+   - `idempotency_records` cho schema có lệnh ghi qua API không tự lũy đẳng (4.2 đòi `Idempotency-Key`);
+   - bảng cấu hình cho chính sách Tầng 1–2 mà người dùng tự đổi được lúc chạy (ví dụ mức cọc do quản lý
+     đặt): `Nhóm 3: <TÊN>_SETTING`, ô Định nghĩa trỏ về thuật ngữ chính sách, hạn dọn "giữ lâu dài".
+   Dòng `FAILED` của `outbox_events` cần người xử lý tay thì thêm cột `resolved_at`; hạn dọn tính từ đó.
 4. **Hạ tầng hóa bất biến, hai nhánh.** Rà từng `INV-*` của Bước 2, ghi vào bảng "Bảo vệ bất biến":
-   - ràng buộc một dòng hay chống trùng → DDL ngay ở 4.1: `NOT NULL`, `UK`, `CHECK`;
+   - ràng buộc một dòng hay chống trùng → DDL ngay ở 4.1: `NOT NULL`, `UK`, `CHECK`; ràng buộc nhiều
+     dòng mà DDL diễn tả được (khoảng giờ không chồng nhau: `EXCLUDE` của PostgreSQL) cũng thuộc nhánh
+     này, ghi đủ ở bảng Ràng buộc ghép, ADR `4.1`;
+   - ràng buộc chuyển trạng thái của một dòng (chỉ hủy khi còn `BOOKED`) → câu lệnh cập nhật có điều kiện
+     `UPDATE … WHERE status = …` trong lệnh ghi đó; ô Ở đâu trỏ hợp đồng (`04-contracts.md: C-xx`),
+     không cần vẽ luồng;
    - ràng buộc cộng gộp nhiều dòng hay đối chiếu hai bảng (ví dụ `AVAILABLE_BALANCE >= 0`) → chuyển sang
-     4.3, bảo vệ bằng khóa đồng thời trong giao dịch ngắn; ghi tên luồng sẽ bảo vệ nó.
-   Mỗi bất biến có một mã `DOM_*` báo vi phạm cho người dùng (mục 7). Ngoại lệ: không lời gọi hợp lệ
-   nào vi phạm được nó (chữ ký hợp đồng không cho sửa trường đó, hay giá trị do hệ thống tự sinh) thì
-   ô Cách bảo vệ ghi thêm `— không mã lỗi: chỉ code sai mới vi phạm`; vi phạm khi đó rơi vào lỗi chung
-   của bộ lọc ngoại lệ, không cần mã riêng. Bất biến người dùng có thể chạm (hai người cùng giữ một
-   chỗ, nhập trùng) luôn có mã, kể cả khi DDL chặn.
+     4.3, bảo vệ bằng khóa đồng thời trong giao dịch ngắn. Lúc 4.1 chưa có luồng thì ghi tên ngắn
+     (`04-flows.md: Luồng giữ tiền`); 4.3 vẽ xong thì đổi thành số (`Luồng 2`).
+   Mỗi bất biến có một mã `DOM_*` báo vi phạm cho người dùng (mục 7). Ngoại lệ: vi phạm không làm lời
+   gọi nào bị từ chối, thì ô Cách bảo vệ ghi thêm `— không mã lỗi: <lý do>`. Ba lý do hợp lệ: chỉ code
+   sai mới vi phạm (chữ ký hợp đồng không cho sửa trường đó, giá trị do hệ thống tự sinh); hệ quả là một
+   thông báo (báo Lễ tân); bản tin trùng được bỏ qua êm. Bất biến người dùng có thể chạm (hai người cùng
+   giữ một chỗ, nhập trùng) luôn có mã, kể cả khi DDL chặn.
 5. **Khóa lược đồ hai nhịp.** Chỉ mục chưa chốt ở 4.1: lập nháp, chốt ở 4.3 khi đã có truy vấn thật.
 
 **Xác nhận:** hỏi một câu xác nhận 3 quy ước (gộp với `[Giả định]` khác nếu có, như thuộc tính thiếu ở
@@ -207,7 +230,9 @@ dòng trên bảng chỉ mục hợp đồng (mục 10).
 **Biên 1 — API đồng bộ và cổng gọi đối tác.**
 - Chiều vào: `Method + Path` (hay tên RPC); header bắt buộc: `Authorization`, `Idempotency-Key` cho mọi
   lệnh ghi (thiếu thì ghi lý do miễn ngay dưới chữ ký: `// Không Idempotency-Key: <lý do>`, ví dụ lệnh
-  ghi tự nhiên lũy đẳng), `X-Trace-Id` nếu có; Request/Response DTO. Giao dịch có gọi đối tác phải phân
+  ghi tự nhiên lũy đẳng), `X-Trace-Id` nếu có; Request/Response DTO. Mỗi kênh vào phải đã biết ai gọi
+  và xác thực thế nào; Bước 1–3 chưa chốt (ví dụ bệnh nhân đặt online có đăng nhập không) thì xử lý như
+  yêu cầu mới lộ ra (mục 3g), không tự chọn. Giao dịch có gọi đối tác phải phân
   biệt **kết quả đã chốt** (`200`/`201`, ví dụ `COMPLETED`) với **đã nhận nhưng đang chờ đối soát**
   (`202`, ví dụ `PROCESSING_PENDING_RECON`), để client không tạo lệnh mới gây chuyển đúp.
 - Chiều ra: mỗi `System_Ext` nằm sau một **cổng nội bộ `*Port`** dùng kiểu dữ liệu của hệ thống
@@ -219,6 +244,9 @@ dòng trên bảng chỉ mục hợp đồng (mục 10).
   soát" áp cho lời gọi mà đối tác **có thể đã ghi nhận tiền hay hàng**. Lời gọi không để lại gì ở đối
   tác (tạo link thanh toán khi khách chưa được chuyển đi, tra cứu) thì `UNKNOWN_TIMEOUT` được giải tỏa
   ngay; ghi rõ điều đó ở nhánh luồng.
+- Đối tác chưa có tài liệu API: cổng nội bộ `*Port` vẫn chốt theo kiểu của hệ thống (đó là phần thiết
+  kế); phần Adapter phải chờ tài liệu thật thì ghi vào "Việc phải có trước khi viết code" của mục bàn
+  giao (mục 13), cùng mọi điều ADR để lại cho lúc triển khai (đường mạng, tài khoản đối tác).
 
 **Biên 2 — cổng module trong tiến trình.** Mỗi kênh `In-Process` của ma trận Bước 3 đi qua cổng công
 khai của vùng đích (`<Vùng>ModuleFacade`). Chỉ truyền **Value DTO bất biến**, không ORM entity, không
@@ -226,8 +254,11 @@ phiên DB. Mỗi phương thức ghi kèm **gợi ý biên giao dịch**: mặc 
 `COMMIT`/`ROLLBACK` một giao dịch ngắn trong schema của vùng đích, không kéo dài giao dịch xuyên schema
 hay xuyên lời gọi mạng. **Ngoại lệ đã duyệt:** Bước 3 chốt một kênh ghi chung một giao dịch xuyên hai
 schema cùng kho (ô ma trận hay ADR, xem `step-3-architecture.md` mục 9) thì phương thức đó ghi `chạy
-trong giao dịch của bên gọi (ADR-xx)`. Bước 3 chỉ ghi ở ô ma trận mà chưa có ADR thì ghi ADR `4.2` dạng
-`Bổ sung ADR-xx:` nêu bất biến cần nó; đó không phải đổi kiến trúc. Không tự thêm ngoại lệ mới.
+trong giao dịch của bên gọi (ADR-xx)`. Bước 3 chỉ ghi ở ô ma trận mà chưa có ADR thì ghi ADR `4.2` với
+ô Điểm rẽ `Bổ sung ADR-xx:` (`xx` là ADR được bổ sung, thường là ADR chốt kho), nêu bất biến cần nó và
+hai schema; đó không phải đổi kiến trúc. ADR đó cũng ghi cách giao dịch lan sang cổng module: qua ngữ
+cảnh của khung ứng dụng (ví dụ lan truyền giao dịch của Spring, `AsyncLocalStorage` của Node), **không**
+qua tham số phiên DB trên chữ ký. Không tự thêm ngoại lệ mới.
 
 **Biên 3 — gói tin sự kiện / Outbox.** Tách vỏ chuẩn (`event_id`, `event_type` dạng
 `<module>.<thực thể>.<động từ quá khứ>`, `schema_version`, `occurred_at` UTC, `producer_module`,
@@ -255,7 +286,10 @@ mục hợp đồng phủ hết kênh của ma trận Bước 3.
 
 **Chỉ vẽ luồng trọng yếu:** (a) luồng ghi nhạy cảm đồng thời hay bảo vệ bất biến nhiều dòng; (b) luồng
 phối hợp nhiều schema, nhiều container hay gọi `System_Ext`; (c) luồng Worker quét Outbox, quét hết
-hạn. Bỏ qua đọc và CRUD đơn giản. Mỗi bất biến chuyển từ 4.1 sang phải có luồng bảo vệ nó.
+hạn. Bỏ qua đọc và CRUD đơn giản. Mỗi bất biến cộng gộp chuyển từ 4.1 sang phải có luồng bảo vệ nó (bất
+biến chuyển trạng thái một dòng đã nằm ở hợp đồng, mục 4). Bộ chuyển Outbox của một schema chạy trong
+container có module chủ schema đó (bảng Cư trú); container chạy bộ chuyển không chứa module đó thì ghi
+ADR `Bổ sung ADR-xx:` nêu nơi chạy, như ví dụ ngân hàng `ADR-10`.
 
 **Năm vai trò `participant`** (thay cho `C4Component`; khoảng 4–6 cột mỗi sơ đồ, tối đa 7 — sơ đồ rộng
 hơn bị thu nhỏ khó đọc thì tách luồng; cấm tên tùy hứng như `Manager`, `Helper`, `Processor`):
@@ -287,6 +321,7 @@ lời gọi `*Port`: đối tác chậm 5–30 giây sẽ treo kết nối và k
 | Bài toán | Cơ chế | Trên `sequenceDiagram` | Bổ sung ngược về 4.1 |
 | :--- | :--- | :--- | :--- |
 | Nhiều luồng cùng trừ hay giữ trên một chủ thể (bất biến cộng gộp) | Khóa bi quan `SELECT … FOR UPDATE` trên dòng cha | Xếp hàng trên ID chủ thể trong giao dịch ngắn | Chỉ mục tra nhanh các dòng con đang hiệu lực |
+| Khoảng thời gian không được chồng nhau (lịch hẹn của một ghế, ca làm của một bác sĩ) | PostgreSQL: `EXCLUDE USING gist (chair_id WITH =, tstzrange(start_at, end_at) WITH &&)` (cần extension `btree_gist`); hệ khác: bảng chiếm chỗ theo khung giờ cố định | Chèn hay dời lịch; vi phạm ràng buộc → lỗi `DOM_*` | DDL ở 4.1 (ghi ở bảng Ràng buộc ghép), ADR `4.1` |
 | Một chỗ chỉ được một người giữ (ghế, khung giờ), dòng cha nằm ở schema khác hay hệ quản trị không có chỉ mục duy nhất một phần | **Bảng chiếm chỗ** trong schema của chủ ghi, `UK` trên khóa của chỗ; giữ = chèn dòng, nhả = xóa dòng | Chèn dòng chiếm chỗ đầu giao dịch; trùng `UK` → lỗi `DOM_*` | Thêm bảng chiếm chỗ (`Nhóm 2:` nếu là thực thể giữ chỗ của Bước 2, nếu không `Nhóm 3:`), ADR `4.3` |
 | Sửa hồ sơ ít va chạm (chống mất cập nhật) | Khóa lạc quan, cột `version` | `UPDATE … SET version = version + 1 WHERE id = ? AND version = ?`; 0 dòng → lỗi xung đột | Thêm `int version "NOT NULL, DEFAULT 1"` vào bảng đó |
 | Nhiều Worker cùng quét hàng đợi hay khoản hết hạn | `FOR UPDATE SKIP LOCKED` + `LIMIT n` | Mỗi Worker bốc một lô khác nhau | Chỉ mục khớp điều kiện chờ và thứ tự quét |
@@ -299,7 +334,8 @@ của InnoDB để chặn trùng (dễ kẹt chéo): dùng bảng chiếm chỗ.
 `NACK_*`, `UNKNOWN_TIMEOUT`; ghi mã lỗi tượng trưng và gợi ý `Retryable` ngay trên nhánh.
 
 **Chốt chỉ mục (khép Mục 2).** Trích mọi truy vấn không đi theo khóa chính trên các sơ đồ để lập
-bảng chỉ mục (mục 9). Truy vấn theo khóa chính hay cột đã có `UK` thì không cần chỉ mục mới. Thích
+bảng chỉ mục (mục 9). Truy vấn theo khóa chính hay cột đã có `UK` thì không cần chỉ mục mới. Màn đọc
+không vẽ luồng (lịch trong ngày, báo cáo tháng) thì chỉ mục trỏ hợp đồng `Đọc` của nó (`C-xx`). Thích
 ứng hệ quản trị:
 - PostgreSQL, SQL Server, SQLite: ưu tiên **chỉ mục một phần** (`WHERE status = 'PENDING'`) cho hàng
   đợi và bảng giữ tạm, để bản ghi đã xong không nằm trong cây chỉ mục;
@@ -386,7 +422,9 @@ erDiagram
 
 - Mỗi schema một khối, đặt dưới tiêu đề `## Schema \`<schema>\` — erDiagram Chặng 3`. Schema nhiều
   bảng làm sơ đồ thu nhỏ khó đọc (trang render báo tỉ lệ dưới 0,5) thì tách các bảng Nhóm 3 đứng riêng
-  sang khối thứ hai, tiêu đề `## Schema \`<schema>\` — bảng Nhóm 3`.
+  sang khối thứ hai, tiêu đề `## Schema \`<schema>\` — bảng Nhóm 3`. Khối gồm nhiều bảng không quan hệ
+  (Mermaid xếp chúng thành một hàng ngang) thì thêm dòng `direction LR` ngay dưới `erDiagram` để chúng
+  xếp dọc.
 - **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu không ngoặc, không dấu phẩy,
   theo hệ quản trị:
 
@@ -426,7 +464,8 @@ erDiagram
 
 - Cột **Bảng** ghi `<schema>.<bảng>`. Cột **Loại**: `B-Tree`, `Một phần`, `Tổ hợp`, `Một phần tổ hợp`,
   `Duy nhất`. Hệ quản trị không có chỉ mục một phần (MySQL, MariaDB) thì không dùng loại `Một phần`.
-- Cột **Truy vấn nguồn** trỏ tới luồng trên `04-flows.md` (`Luồng N`) và việc dùng nó.
+- Cột **Truy vấn nguồn** trỏ tới luồng trên `04-flows.md` (`Luồng N`), hay hợp đồng `Đọc` (`C-xx`), hay
+  việc dọn bảng Nhóm 3, và việc dùng nó. Chỉ mục trên bảng chỉ ghi thêm phải có nguồn như vậy.
 - Mỗi bảng có chú thích `Nhóm 3:` trên `erDiagram` có đúng một dòng ở bảng thứ hai, cột Hạn dọn không
   trống.
 
@@ -557,6 +596,8 @@ mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md
   rồi `adr.md`, `03-architecture.md`, file vùng khi cần nghĩa nghiệp vụ);
 - các ràng buộc ADR phải giữ (mỗi ADR một dòng: mã và ràng buộc xuống code);
 - các câu treo đã `Hoãn`;
+- **việc phải có trước khi viết code**: tài liệu API đối tác còn thiếu, đường mạng, tài khoản đối tác,
+  điều ADR để lại cho lúc triển khai (ghi `Không có` nếu không có);
 - lời nhắc mở **phiên mới** để viết code (Phase Reset: ngữ cảnh sạch, chỉ nạp hồ sơ đã khóa).
 Rồi dừng. Skill không viết code; phiên viết code đọc mục này là biết bắt đầu từ đâu.
 

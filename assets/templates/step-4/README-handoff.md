@@ -21,3 +21,5 @@ Ràng buộc ADR phải giữ khi viết code:
 | `{{ADR-01}}` | {{…}} |
 
 Câu hỏi treo đã Hoãn: {{`OQ-xx` — lý do / Không có}}.
+
+Việc phải có trước khi viết code: {{tài liệu API đối tác còn thiếu, đường mạng, tài khoản đối tác… / Không có}}.

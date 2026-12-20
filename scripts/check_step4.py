@@ -190,6 +190,8 @@ class Ctx:
     invariants: dict[str, str] = field(default_factory=dict)  # INV → file
     seeds: list[tuple[str, str]] = field(default_factory=list)  # (MẦM, schema)
     in_process: list[tuple[str, str]] = field(default_factory=list)
+    shared_tx: list[tuple[str, str]] = field(default_factory=list)  # kênh In-Process ghi chung giao dịch
+    contract_ids: set[str] = field(default_factory=set)
     externals: list[str] = field(default_factory=list)
     adr_codes: dict[str, str] = field(default_factory=dict)  # mã → ô Quyết định
     schemas: dict[str, dict[str, PTable]] = field(default_factory=dict)
@@ -321,14 +323,26 @@ def load_architecture(ctx: Ctx, text: str) -> None:
             if lvl.startswith("In-Process"):
                 for a, b in s3.CHANNEL_RE.findall(raw_kenh):
                     ctx.in_process.append((a.strip(), b.strip()))
+                if s3.SHARED_TX_RE.search(" ".join(cells)):
+                    for a, b in s3.CHANNEL_RE.findall(raw_kenh):
+                        ctx.shared_tx.append((a.strip(), b.strip()))
             raw_seed = cells[mc] if mc is not None and mc < len(cells) else ""
-            names = [n for n in s3.SEED_RE.findall(raw_seed) if n not in ctx.domain_schema]
-            schemas = [x.lower() for x in re.findall(r"(?i)\b(?:schema|database)\s+`?([A-Za-z0-9_]+)`?", raw_seed)]
-            schemas += [x.lower() for x in re.findall(r"`([a-z][a-z0-9_]*)`", raw_seed) if x.lower() in ctx.domain_schema.values()]
-            for name in names:
-                for schema in dict.fromkeys(schemas):
-                    if (name, schema) not in ctx.seeds:
-                        ctx.seeds.append((name, schema))
+            # Ô mầm có thể ghép nhiều cụm "MẦM tại schema x; MẦM2 tại schema y": ghép mầm với schema
+            # trong cùng cụm; cụm không nêu schema thì dùng mọi schema của cả ô.
+            whole = seed_schemas(ctx, raw_seed)
+            for part in re.split(r";|\n", raw_seed):
+                names = [n for n in s3.SEED_RE.findall(part) if n not in ctx.domain_schema]
+                schemas = seed_schemas(ctx, part) or whole
+                for name in names:
+                    for schema in schemas:
+                        if (name, schema) not in ctx.seeds:
+                            ctx.seeds.append((name, schema))
+
+
+def seed_schemas(ctx: Ctx, text: str) -> list[str]:
+    schemas = [x.lower() for x in re.findall(r"(?i)\b(?:schema|database)\s+`?([A-Za-z0-9_]+)`?", text)]
+    schemas += [x.lower() for x in re.findall(r"`([a-z][a-z0-9_]*)`", text) if x.lower() in ctx.domain_schema.values()]
+    return list(dict.fromkeys(schemas))
 
 
 def load_domains(ctx: Ctx) -> None:
@@ -404,7 +418,7 @@ def parse_physical(block: s1.Block, where: str, ctx: Ctx, level: str | None) -> 
     for no, line in block.lines[start:]:
         s = line.strip()
         at = f"{where}:{no}"
-        if not s or s.startswith("%%"):
+        if not s or s.startswith("%%") or re.fullmatch(r"direction\s+(TB|BT|LR|RL)", s):
             continue
         if current is not None:
             if s == "}":
@@ -451,15 +465,15 @@ def check_data(ctx: Ctx, text: str) -> None:
         if not blocks:
             rep.add(lv, 1, f"{DATA_FILE}:{line}", f"mục Schema `{schema}` chưa có erDiagram Chặng 3")
             continue
-        if len(blocks) > 1:
-            rep.warn(1, f"{DATA_FILE}:{line}", f"schema `{schema}` có {len(blocks)} erDiagram — mỗi schema một sơ đồ")
         offset = line  # dòng của tiêu đề; dòng trong khối tính lại theo file
-        block = s1.Block(blocks[0].kind, [(no + offset, l) for no, l in blocks[0].lines])
-        tabs, rels = parse_physical(block, DATA_FILE, ctx, lv)
-        # Schema đông bảng được tách bảng Nhóm 3 sang khối thứ hai (mục "Schema `x` — bảng Nhóm 3").
-        ctx.schemas.setdefault(schema, {}).update(tabs)
+        # Schema đông bảng được tách bảng Nhóm 3 sang khối thứ hai (mục "Schema `x` — bảng Nhóm 3",
+        # hay khối thứ hai dưới cùng tiêu đề): gộp mọi khối của schema.
+        for b in blocks:
+            block = s1.Block(b.kind, [(no + offset, l) for no, l in b.lines])
+            tabs, rels = parse_physical(block, DATA_FILE, ctx, lv)
+            ctx.schemas.setdefault(schema, {}).update(tabs)
+            check_schema(ctx, schema, tabs, rels)
         found.setdefault(schema, line)
-        check_schema(ctx, schema, tabs, rels)
     for schema, tabs in ctx.schemas.items():
         check_mapping(ctx, schema, tabs)
     for code, schema in ctx.domain_schema.items():
@@ -618,6 +632,11 @@ def check_invariants(ctx: Ctx, text: str, flows_text: str) -> None:
         for ref in re.findall(r"\b([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)\b", where):
             if ref.split(".")[0] in ctx.schemas and ctx.table(ref) is None:
                 rep.fail(3, at, f"{code}: '{ref}' không phải bảng nào trên erDiagram Chặng 3")
+        for cid in re.findall(r"\bC-\d{2,}\b", where):
+            if ctx.contract_ids and cid not in ctx.contract_ids:
+                rep.add(ctx.level("4.2"), 3, at, f"{code}: trỏ tới {cid} nhưng 04-contracts.md không có hợp đồng đó")
+        if "04-flows" in where and not re.search(r"Luồng\s+\d+", where):
+            rep.add(ctx.level("4.3"), 3, at, f"{code}: 4.3 đã vẽ luồng thì đổi tên luồng tạm ở ô 'Ở đâu' thành số (Luồng N)")
         if not FLOW_REF_RE.search(where) and not re.search(r"[a-z]+\.[a-z_]+", where):
             rep.add(ctx.level("4.1"), 3, at, f"{code}: ô 'Ở đâu' phải trỏ tới bảng (04-data.md: schema.bảng) hay luồng (04-flows.md: Luồng N)")
     for code, src in ctx.invariants.items():
@@ -640,15 +659,20 @@ def check_indexes(ctx: Ctx, text: str) -> None:
             continue
         at = f"{DATA_FILE}:{line}"
         table = ctx.table(name)
+        refs = FLOW_REF_RE.findall(src)
+        crefs = [c for c in re.findall(r"\bC-\d{2,}\b", src) if not ctx.contract_ids or c in ctx.contract_ids]
         if table is None:
             rep.fail(7, at, f"'{name}' không phải bảng nào trên erDiagram Chặng 3 (ghi dạng schema.bảng)")
-        elif table.append_only:
-            rep.warn(7, at, f"chỉ mục trên bảng chỉ ghi thêm {name} — chỉ giữ khi một luồng thật sự cần")
+        elif table.append_only and not refs and not crefs:
+            rep.warn(7, at, f"chỉ mục trên bảng chỉ ghi thêm {name} — chỉ giữ khi một luồng hay hợp đồng đọc thật sự cần (ghi nó ở Truy vấn nguồn)")
         if no_partial and "một phần" in kind.lower():
             rep.fail(7, at, f"{m_dbms.group(0)} không có chỉ mục một phần — dùng chỉ mục tổ hợp đặt cột trạng thái lên đầu")
-        refs = FLOW_REF_RE.findall(src)
-        if not refs and "dọn" not in src.lower():
-            rep.add(lv, 7, at, f"chỉ mục trên {name}: cột Truy vấn nguồn phải trỏ tới 'Luồng N' của 04-flows.md (hay việc dọn rác bảng Nhóm 3)")
+        if not refs and not crefs and "dọn" not in src.lower():
+            rep.add(lv, 7, at, f"chỉ mục trên {name}: cột Truy vấn nguồn phải trỏ tới 'Luồng N' của 04-flows.md, hợp đồng đọc C-xx, "
+                    "hay việc dọn bảng Nhóm 3")
+        for c in re.findall(r"\bC-\d{2,}\b", src):
+            if ctx.contract_ids and c not in ctx.contract_ids:
+                rep.add(lv, 7, at, f"chỉ mục trên {name} trỏ tới {c} nhưng 04-contracts.md không có hợp đồng đó")
         for n in refs:
             if int(n) not in ctx.flows:
                 rep.add(lv, 7, at, f"chỉ mục trên {name} trỏ tới Luồng {n} nhưng 04-flows.md chưa có luồng đó")
@@ -785,6 +809,16 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
     for a, b in dict.fromkeys(ctx.in_process):
         if not any(bound == "2" and f"{a} → {b}" in kenh.replace("->", "→") for _, bound, _, kenh, _ in rows):
             rep.add(lv, 4, CONTRACTS_FILE, f"kênh In-Process `{a} → {b}` của Bước 3 chưa có hợp đồng Biên 2 (cổng module)")
+    for a, b in dict.fromkeys(ctx.shared_tx):
+        text_b2 = "".join(segs.get(cid, "") for cid, bound, _, kenh, _ in rows
+                          if bound == "2" and f"{a} → {b}" in kenh.replace("->", "→"))
+        codes = re.findall(r"giao dịch của bên gọi\s*\(\s*(ADR-\d+)", text_b2)
+        if not codes:
+            rep.add(lv, 4, CONTRACTS_FILE, f"kênh `{a} → {b}` ghi chung một giao dịch ở Bước 3: phương thức cổng module của nó "
+                    "phải ghi 'chạy trong giao dịch của bên gọi (ADR-xx)'")
+        for code in codes:
+            if code not in ctx.adr_codes:
+                rep.add(lv, 4, CONTRACTS_FILE, f"kênh `{a} → {b}`: {code} không có trong adr.md — ghi ADR 4.2 'Bổ sung ADR-xx:'")
     for label in ctx.externals:
         if not any(bound == "1B" and label in kenh for _, bound, _, kenh, _ in rows):
             rep.add(lv, 4, CONTRACTS_FILE, f"hệ thống ngoài \"{label}\" chưa có hợp đồng Biên 1B (cổng đối tác)")
@@ -1069,7 +1103,10 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
 
 
 # ---------------------------------------------------------------- criterion 11: khác
-def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "") -> None:
+STEP4_ADR_RE = re.compile(r"^\|\s*`?ADR-\d+`?\s*\|\s*4\.")
+
+
+def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: str = "") -> None:
     rep = ctx.rep
     s4 = ctx.steps.get("4", ("", 0))
     s3_status = ctx.steps.get("3", ("", 0))
@@ -1103,6 +1140,17 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "") -> None:
         for lang, start, lines in code_blocks(text):
             if lang in ("yaml", "yml") and any(re.match(r"^\s*openapi\s*:", l) for _, l in lines):
                 rep.warn(11, f"{name}:{start}", "OpenAPI YAML dài không thuộc Bước 4 — dùng bảng chỉ mục hợp đồng và khối chữ ký")
+    for name, text in texts.items():
+        for no, line in enumerate(text.splitlines(), 1):
+            for code in ADR_CODE_RE.findall(line):
+                if ctx.adr_codes and code not in ctx.adr_codes:
+                    rep.fail(11, f"{name}:{no}", f"{code} không có trong adr.md")
+    for no, line in enumerate(adr_text.splitlines(), 1):
+        if STEP4_ADR_RE.match(line) and s1.PROPOSAL_RE.search(line):
+            if approved:
+                rep.warn(11, f"{ADR_FILE}:{no}", "Bước 4 đã duyệt nhưng còn nhãn (Claude đề xuất) — bỏ nhãn, ghi vào Ghi chú của dòng Duyệt")
+            else:
+                rep.info(11, f"{ADR_FILE}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
     for no, line in enumerate(oq_text.splitlines(), 1):
         if s1.PROPOSAL_RE.search(line):
             if approved:
@@ -1156,6 +1204,7 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
             if "hệ quản trị" in s2.cell(cells, 0).lower():
                 ctx.dbms = s2.cell(cells, 1)
     load_flows(ctx, texts[FLOWS_FILE])
+    ctx.contract_ids = set(re.findall(r"^\|\s*`?(C-\d{2,})`?\s*\|", texts[CONTRACTS_FILE], re.MULTILINE))
     check_data(ctx, texts[DATA_FILE])
     check_seeds(ctx, texts[DATA_FILE])
     check_invariants(ctx, texts[DATA_FILE], texts[FLOWS_FILE])
@@ -1166,7 +1215,8 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     check_errors(ctx, texts[ERRORS_FILE])
     check_sync(ctx, hooks, texts[FLOWS_FILE])
     check_closure(ctx, texts[OQ_FILE], texts[STATE_FILE])
-    check_common(ctx, {n: texts[n] for n in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)}, texts[OQ_FILE])
+    check_common(ctx, {n: texts[n] for n in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)}, texts[OQ_FILE],
+                 texts[ADR_FILE])
     return rep, 1 if rep.count("FAIL") else 0
 
 

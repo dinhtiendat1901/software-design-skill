@@ -111,7 +111,9 @@ Chỗ nào phải đoán để dựng nháp thì gắn nhãn `[Giả định]` n
     một câu liệt kê chúng, **tối đa 4 mục, đánh số** để người dùng chỉ được "sai mục 2"; nhiều hơn
     thì tách thành hai câu. Mỗi mục ghi rõ phương án Claude đang đề xuất. Ba phương án:
     `Đúng hết` / `Có chỗ sai` / `Có mục để Claude quyết`. Chọn `Có chỗ sai` thì hỏi tiếp chỗ nào.
-    Mục người dùng để Claude quyết thì xử lý như giao quyền (mục 3.5).
+    Mục người dùng để Claude quyết thì xử lý như giao quyền (mục 3.5). Người dùng trả lời một mục
+    bằng câu hỏi ("tiền Việt có cần số lẻ không?"): trả lời ngắn một câu, rồi hỏi lại đúng mục đó
+    ngay trong lượt, thành câu lựa chọn riêng; các mục khác đã trả lời thì chốt luôn.
 - Có công cụ hỏi lựa chọn (ví dụ `AskUserQuestion`) thì dùng nó: mỗi câu hỏi một mục, mỗi phương
   án có mô tả một dòng, bật chọn nhiều khi cần. Không có thì viết câu hỏi đánh số với phương án a/b/c.
 - Câu hỏi phải tự đứng được: nêu rõ nó nói về phần tử nào trong tài liệu.

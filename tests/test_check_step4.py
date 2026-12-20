@@ -261,6 +261,8 @@ class CheckStep4Test(unittest.TestCase):
 
     def test_index_on_append_only_table(self) -> None:
         self.edit(DATA, "| `recon.received_events` |", "| `ledger.ledger_entries` | `idx_entries_by_acc (account_id, posted_at)` | Tổ hợp | Luồng 2: sao kê |\n| `recon.received_events` |")
+        self.assertClean(7, "chỉ mục trên bảng chỉ ghi thêm")  # có luồng cần nó thì không nhắc
+        self.edit(DATA, "| Tổ hợp | Luồng 2: sao kê |", "| Tổ hợp | Sao kê |")
         self.assertWarns(7, "chỉ mục trên bảng chỉ ghi thêm ledger.ledger_entries")
 
     # -- criterion 8: tài liệu mã lỗi
@@ -522,6 +524,61 @@ class CheckStep4Test(unittest.TestCase):
         path.write_text(text.rstrip() + "\n| 2026-12-21 | 4 | Xin duyệt | (Claude đề xuất) thử |\n", encoding="utf-8")
         rep2, _ = s2.run(self.dir)
         self.assertFalse([i for i in rep2.issues[11] if i.level == "INFO" and i.where.startswith(README)])
+
+    # -- sau lần chạy thử 2, phần A
+    def test_seed_cell_with_several_schemas(self) -> None:
+        self.edit("03-architecture.md", "| `OUTBOX_EVENT` tại schema `payment` |",
+                  "| `OUTBOX_EVENT` tại schema `payment`; `RECEIVED_EVENT` tại schema `recon` |")
+        self.assertClean(2, "mầm Nhóm 3")
+
+    def test_shared_transaction_channel(self) -> None:
+        self.edit("03-architecture.md", "| Giao dịch ACID trong schema `ledger`, khóa dòng",
+                  "| Một giao dịch CSDL chung với lệnh, khóa dòng")
+        rep3, _ = s3.run(self.dir)
+        self.assertTrue(any("ghi chung một giao dịch" in i.msg and i.level == "WARN" for i in rep3.issues[5]))
+        self.assertFails(4, "kênh `PAYMENT → LEDGER` ghi chung một giao dịch ở Bước 3")
+        self.edit(CONTRACTS, "// [C-11] LedgerModuleFacade — Value DTO; mỗi lần gọi tự mở và đóng một giao dịch ngắn trong schema ledger",
+                  "// [C-11] LedgerModuleFacade — Value DTO; chạy trong giao dịch của bên gọi (ADR-99)")
+        self.assertFails(4, "ADR-99 không có trong adr.md")
+        self.assertFails(11, "ADR-99 không có trong adr.md")
+        self.edit(CONTRACTS, "(ADR-99)", "(ADR-01)")
+        self.assertClean(4, "ghi chung một giao dịch")
+
+    def test_step4_adr_proposal_belongs_to_step4(self) -> None:
+        self.edit("adr.md", "| `ADR-06` | 4.1 | Kiểu khóa chính toàn hệ thống | UUIDv7", "| `ADR-06` | 4.1 | Kiểu khóa chính toàn hệ thống | (Claude đề xuất) UUIDv7")
+        rep3, _ = s3.run(self.dir)
+        self.assertFalse([i for i in rep3.issues[9] if "Claude đề xuất" in i.msg])
+        self.assertWarns(11, "Bước 4 đã duyệt nhưng còn nhãn (Claude đề xuất)")
+
+    def test_direction_line_and_second_block(self) -> None:
+        self.edit(DATA, "## Schema `payment` — bảng Nhóm 3", "## Schema `payment` — erDiagram Chặng 3 (tiếp)")
+        self.edit(DATA, "```mermaid\nerDiagram\n    idempotency_records {", "```mermaid\nerDiagram\n    direction LR\n    idempotency_records {")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertEqual([i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"], [])
+        text = (self.dir / DATA).read_text(encoding="utf-8")
+        text = text.replace("## Schema `payment` — erDiagram Chặng 3 (tiếp)\n", "", 1)
+        (self.dir / DATA).write_text(text, encoding="utf-8")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertEqual([i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"], [])
+
+    def test_invariant_pointing_to_contract(self) -> None:
+        self.edit(DATA, "| 04-flows.md: Luồng 2 |\n", "| 04-contracts.md: C-99 |\n", 1)
+        self.assertFails(3, "trỏ tới C-99 nhưng 04-contracts.md không có hợp đồng đó")
+
+    def test_invariant_flow_named_before_43(self) -> None:
+        self.edit(DATA, "| `INV-LEDGER-01` | `CHECK posted_balance >= 0`; khóa dòng `accounts` `FOR UPDATE`, cộng khoản giữ hiệu lực trong giao dịch ngắn | 04-flows.md: Luồng 2 |",
+                  "| `INV-LEDGER-01` | `CHECK posted_balance >= 0`; khóa dòng `accounts` `FOR UPDATE`, cộng khoản giữ hiệu lực trong giao dịch ngắn | 04-flows.md: Luồng giữ tiền |")
+        self.assertFails(3, "đổi tên luồng tạm ở ô 'Ở đâu' thành số")
+        self.set_step("Đang làm")
+        for sub in ("4.2", "4.3", "4.4"):
+            self.set_sub(sub, "Chưa làm" if sub != "4.2" else "Đang làm")
+        self.assertClean(3, "đổi tên luồng tạm")
+
+    def test_index_source_read_contract(self) -> None:
+        self.edit(DATA, "| Một phần | Luồng 3: quét khoản giữ hết `HOLD_TTL` |", "| Một phần | `C-05`: màn số dư |")
+        self.assertClean(7, "Truy vấn nguồn phải trỏ")
+        self.edit(DATA, "| Một phần | `C-05`: màn số dư |", "| Một phần | `C-98`: màn số dư |")
+        self.assertFails(7, "trỏ tới C-98 nhưng 04-contracts.md không có hợp đồng đó")
 
 if __name__ == "__main__":
     unittest.main()

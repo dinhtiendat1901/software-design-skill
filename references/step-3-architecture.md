@@ -384,8 +384,8 @@ C4Container
   `In-Process` chỉ dùng được khi hai vùng chung một container trong bảng Cư trú.
 - **Cột Mầm Nhóm 3** liệt kê tên `UPPER_SNAKE_CASE` kèm schema, hoặc `Không`.
 - **Kênh `In-Process` ghi chung một giao dịch** xuyên hai schema (chỉ được khi hai schema nằm cùng một
-  kho, và một bất biến tức thời cần cả hai): ghi rõ trong ô Kênh và ghi ADR `3.3` nêu bất biến nào cần
-  nó. Bước 4 vẽ giao dịch đó theo ADR này; mặc định mỗi lời gọi cổng module là một giao dịch riêng.
+  kho, và một bất biến tức thời cần cả hai): ghi rõ ở dòng ma trận và ghi ADR `3.3` nêu bất biến nào
+  cần nó và hai schema. Bước 4 vẽ giao dịch đó theo ADR này; mặc định mỗi lời gọi cổng module là một giao dịch riêng.
 - Mọi kênh 1B, mọi hệ thống ngoài, mọi Câu hỏi treo chặng Bước 3 về giao tiếp đều phải có dòng. Câu
   treo được trả lời bởi một dòng có sẵn thì ghi mã câu vào cột Kênh của dòng đó, sau phần tóm tắt
   (`` `PAYMENT → Mạng Liên ngân hàng` — gửi lệnh chuyển (`OQ-02`) ``), khỏi lặp dòng.
@@ -421,7 +421,8 @@ C4Container
   trong bảng) hay `Đã giải quyết — 03-architecture.md: <kênh>` (`<kênh>` chép đúng đầu cột Kênh của
   một dòng ma trận, hay chính mã câu nếu câu có dòng riêng). Script kiểm chỗ trỏ tới có thật, nhưng
   không phân biệt câu giao tiếp với câu phong cách: câu giao tiếp phải có dòng ma trận là việc Claude tự
-  xét. Câu chưa giải được ở Bước 3 thì dời bước kèm lý do.
+  xét. Câu chưa giải được ở Bước 3 thì dời bước kèm lý do; người dùng chọn để phiên bản sau thì
+  `Hoãn — <lý do>` (`foundations.md` mục 2).
 - Câu treo chặng Bước 1, Bước 2 đã được người dùng để treo ở cổng trước thì ở cổng Bước 3 chỉ nhắc một
   dòng; chỉ hỏi câu mới phát sinh trong Bước 3.
 - Câu chặng `Bước 4` liên quan được ghi mẫu hình ở ma trận, nhưng vẫn để `Mở` cho Bước 4 làm chi tiết.

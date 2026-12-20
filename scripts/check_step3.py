@@ -551,6 +551,10 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
             continue  # dòng mẫu chưa điền: báo theo luật chỗ trống
         if not lvl.startswith(LEVELS):
             rep.add(strict, 5, at, f"cột Cấp ranh giới phải bắt đầu bằng {', '.join(LEVELS)} (đang là '{lvl[:30]}')")
+        row_text = " ".join(cells)
+        if lvl.startswith("In-Process") and SHARED_TX_RE.search(row_text) and not re.search(r"ADR-\d+", row_text):
+            rep.add("WARN" if level else None, 5, at, "kênh In-Process ghi chung một giao dịch: nêu mã ADR chốt nó "
+                    "(bất biến nào cần, hai schema nào) — Bước 4 vẽ giao dịch theo ADR này")
         for m in CHANNEL_RE.finditer(raw_kenh):
             a, b = m.group(1).strip(), m.group(2).strip()
             channels.add((a, b))
@@ -697,6 +701,11 @@ def section_sub(heading: str) -> str:
     return next((sub for key, sub in SECTION_SUB if key in low), "3.4")
 
 
+STEP4_ADR_ROW_RE = re.compile(r"^\|\s*`?ADR-\d+`?\s*\|\s*4\.")
+# "Một giao dịch CSDL", "chung một giao dịch", "giao dịch chung"; không bắt "ghi cùng giao dịch" (Outbox).
+SHARED_TX_RE = re.compile(r"(?i)(?:\bmột|chung một|cùng một)\s+giao\s+dịch|giao\s+dịch\s+chung")
+
+
 def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
     rep = ctx.rep
     t = s2.find(s2.tables(state_text), "Bước", "Trạng thái")
@@ -713,6 +722,8 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
         for no, line in enumerate(text.splitlines(), 1):
             if line.startswith("#"):
                 heading = line
+            if name == ADR_FILE and STEP4_ADR_ROW_RE.match(line):
+                continue  # dòng ADR 4.x thuộc Bước 4, script Bước 4 xét nhãn của nó
             for m in s1.PLACEHOLDER_RE.finditer(line):
                 sub = section_sub(heading) if name == ARCH_FILE else "3.1"
                 if "ContainerDb(" in line:
