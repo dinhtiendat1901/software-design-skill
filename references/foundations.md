@@ -63,7 +63,8 @@ Cách xác định bước hiện tại khi bắt đầu một phiên:
   `Đang làm`, ghi một dòng vào nhật ký cổng duyệt, và bước đó phải qua cổng duyệt lại.
 
 **Nhật ký cổng duyệt** (bảng cuối `README.md`) ghi một dòng cho mỗi sự kiện: `Xin duyệt`,
-`Cần sửa` (kèm điều người dùng muốn sửa), `Duyệt` (kèm tiêu chí chưa đạt nếu có), `Mở lại`.
+`Cần sửa` (kèm điều người dùng muốn sửa), `Duyệt` (kèm tiêu chí chưa đạt nếu có), `Mở lại`, và `Sửa chữ
+Bước N` (sửa chữ một tài liệu đã duyệt mà không đổi nghĩa, khi đóng sổ câu treo ở Bước 4).
 
 **Điểm duyệt giữa bước.** File hướng dẫn của một bước có thể đặt thêm điểm duyệt chính thức bên
 trong bước (ví dụ Bước 2 duyệt bản đồ vùng trước khi đi sâu từng vùng). Điểm duyệt đó đi đúng thủ

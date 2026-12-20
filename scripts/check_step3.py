@@ -605,7 +605,8 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
             elif status.startswith("Đã giải quyết") and not closed_ref_ok(ctx, qid, status):
                 rep.add(strict, 5, f"{OQ_FILE}:{line}", f"{qid} đã đóng nhưng không trỏ tới chỗ giải quyết có thật — "
                         "ghi 'Đã giải quyết — adr.md: ADR-xx' (ADR có trong bảng) hay "
-                        "'— 03-architecture.md: <kênh>' (dòng có trong ma trận)")
+                        "'— 03-architecture.md: <kênh>' (dòng có trong ma trận; cả dạng 'sửa chữ 03-architecture.md: "
+                        "`<kênh>`' của Bước 4)")
     return {s for s in seeds if s not in ctx.codes}
 
 

@@ -424,6 +424,11 @@ def parse_physical(block: s1.Block, where: str, ctx: Ctx, level: str | None) -> 
             if s == "}":
                 current = None
                 continue
+            nxt = s1.ER_BLOCK_START_RE.match(s)
+            if nxt:
+                rep.add(level, 1, f"{where}:{current.line}", f"{current.name}: khối bảng thiếu dấu '}}' đóng (trước bảng {nxt.group('name')})")
+                current = tables_.setdefault(nxt.group("name"), PTable(nxt.group("name"), no))
+                continue
             m = TABLE_ATTR_RE.match(s)
             if not m:
                 rep.add(level, 1, at, f"{current.name}: cột sai cú pháp (cần: kiểu tên [PK|FK|UK] \"chú thích\"): {s[:60]}")
@@ -908,6 +913,8 @@ def check_sequence(ctx: Ctx, flow: Flow, block: s1.Block, offset: int) -> None:
                 stack[-1][2] = True
                 stack[-1][3] = tx_schemas(ctx, flow, m.group("text"), at(no), lv)
             continue
+        if re.search(r"_<br\s*/?>|<br\s*/?>_", s):
+            rep.add(lv, 5, at(no), f"Luồng {flow.number}: mã bị ngắt giữa chừng bởi <br/> — mỗi mã lỗi nằm trọn một dòng")
         if ";" in s and (SEQ_MSG_RE.match(s) or SEQ_NOTE_RE.match(s)):
             rep.fail(5, at(no), f"Luồng {flow.number}: dấu ';' trong nhãn — Mermaid coi là xuống dòng, sơ đồ lỗi cú pháp; dùng dấu phẩy")
         m = SEQ_MSG_RE.match(s)
@@ -946,6 +953,11 @@ def tx_schemas(ctx: Ctx, flow: Flow, text: str, where: str, lv: str | None) -> s
         for code in codes:
             if ctx.adr_codes and code not in ctx.adr_codes:
                 ctx.rep.add(lv, 5, where, f"Luồng {flow.number}: {code} trên nhãn giao dịch không có trong adr.md")
+            elif code in ctx.adr_text:
+                missing = [x for x in sorted(schemas) if not re.search(rf"(?i)\b{re.escape(x)}\b", ctx.adr_text[code])]
+                if missing:
+                    ctx.rep.add(lv, 5, where, f"Luồng {flow.number}: {code} không nhắc schema {', '.join(missing)} — "
+                                "nhãn giao dịch xuyên schema phải trỏ ADR chốt đúng giao dịch đó")
     if ctx.schemas and not schemas & set(ctx.schemas):
         return None
     return schemas
@@ -1069,6 +1081,7 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
     if t is not None:
         stc, chc = s2.col(t, "Trạng thái"), s2.col(t, "Chặng")
         closed_44 = ctx.sub.get("4.4") == "Đã chốt"
+        fixed_wording = False
         for line, cells in t.rows:
             qid, status, stage = s1.clean_cell(cells[0]), s2.cell(cells, stc), s2.cell(cells, chc)
             at = f"{OQ_FILE}:{line}"
@@ -1078,15 +1091,30 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
                 rep.fail(10, at, f"{qid}: còn 'Mở' — đóng sổ là việc cuối của 4.4: giải quyết, hay người dùng chọn mở lại bước đó, "
                          "sửa chữ, hoặc Hoãn")
             elif status == "Mở" and re.search(r"Bước\s*4\b", stage):
-                done = [sub for sub in re.findall(r"\b4\.[1-4]\b", stage) if ctx.sub.get(sub) == "Đã chốt"]
+                subs = re.findall(r"\b4\.[1-4]\b", stage)
+                done = [sub for sub in subs if ctx.sub.get(sub) == "Đã chốt"]
                 if done:
                     rep.warn(10, at, f"{qid}: chặng {done[0]} đã chốt mà câu còn 'Mở' — đóng nó khi chốt bước con giải nó")
+                elif not subs and ctx.sub.get("4.3") == "Đã chốt":
+                    rep.warn(10, at, f"{qid}: câu chặng Bước 4 còn 'Mở' mà không ghi bước con — ghi 'Bước 4 (4.x)' ở cột Chặng "
+                             "và đóng nó khi bước con đó chốt")
             elif status == "Mở" and re.search(r"Bước\s*[123]\b", stage) and ctx.sub.get("4.1", "Chưa làm") != "Chưa làm":
                 rep.warn(10, at, f"{qid}: câu chặng {re.search(r'Bước\s*[123]', stage).group(0)} còn 'Mở' — hỏi người dùng ở cuối 4.4: "
                          "mở lại bước đó, sửa chữ, hay Hoãn")
             if (status.startswith("Đã giải quyết") and re.search(r"Bước\s*4\b", stage)
                     and not re.search(r"0?4-[a-z]+\.md|adr\.md|OQ-\d+", status)):
                 rep.warn(10, at, f"{qid}: câu chặng Bước 4 đã đóng nên trỏ tới chỗ giải quyết (04-*.md hay adr.md)")
+            if status.startswith("Đã giải quyết"):
+                for bad in dead_pointers(ctx, status):
+                    rep.add(ctx.level("4.4"), 10, at, f"{qid}: trỏ tới {bad} nhưng chỗ đó không có")
+            if "sửa chữ" in status.lower():
+                fixed_wording = True
+        ids = sorted(int(x) for x in re.findall(r"^\|\s*`?OQ-(\d+)`?\s*\|", oq_text, re.MULTILINE))
+        gaps = [n for n in range(1, ids[-1] + 1) if n not in ids] if ids else []
+        if gaps:
+            rep.warn(10, OQ_FILE, f"dãy mã câu hỏi treo thiếu {', '.join(f'OQ-{n:02d}' for n in gaps)} — không xóa dòng, không bỏ số")
+        if fixed_wording and not re.search(r"(?i)sửa chữ", s2.section(state_text, "Nhật ký cổng duyệt")):
+            rep.add(ctx.level("4.4"), 10, STATE_FILE, "có câu treo đóng bằng 'sửa chữ' nhưng Nhật ký cổng duyệt chưa có dòng 'Sửa chữ Bước N'")
     approved = ctx.steps.get("4", ("", 0))[0].startswith("Đã duyệt")
     handoff = s2.section(state_text, "Bàn giao lập trình")
     if approved and not handoff:
@@ -1100,6 +1128,21 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
                 continue
             if code not in handoff:
                 rep.warn(10, STATE_FILE, f"mục Bàn giao lập trình chưa liệt kê ràng buộc của {code}")
+
+
+def dead_pointers(ctx: Ctx, status: str) -> list[str]:
+    """Con trỏ 04-flows.md: Luồng N, 04-contracts.md: C-xx, 04-data.md: schema.bảng không có thật."""
+    bad = []
+    for m in re.finditer(r"04-flows\.md\s*:\s*Luồng\s+(\d+)", status):
+        if ctx.flows and int(m.group(1)) not in ctx.flows:
+            bad.append(f"Luồng {m.group(1)}")
+    for m in re.finditer(r"04-contracts\.md\s*:\s*`?(C-\d{2,})", status):
+        if ctx.contract_ids and m.group(1) not in ctx.contract_ids:
+            bad.append(m.group(1))
+    for m in re.finditer(r"04-data\.md\s*:\s*`?([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)", status):
+        if m.group(1) in ctx.schemas and ctx.table(f"{m.group(1)}.{m.group(2)}") is None:
+            bad.append(f"{m.group(1)}.{m.group(2)}")
+    return bad
 
 
 # ---------------------------------------------------------------- criterion 11: khác
@@ -1164,8 +1207,11 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: s
         rep.fail(11, f"{STATE_FILE}:{s3_status[1]}", f"Bước 3 đang '{s3_status[0] or '(không rõ)'}' — chỉ làm Bước 4 khi Bước 3 đã duyệt")
     if ctx.gate and not (s4[0] == "Chờ duyệt" or approved):
         rep.warn(11, f"{STATE_FILE}:{s4[1]}", f"đang xin duyệt nhưng Bước 4 là '{s4[0]}' — đặt 'Chờ duyệt' trước khi trình")
-    if (ctx.gate or s4[0] == "Chờ duyệt") and ctx.sub.get("4.4", "Chưa làm") != "Đã chốt":
-        rep.add("FAIL" if ctx.gate else "WARN", 11, STATE_FILE,
+    if ctx.sub.get("4.1", "Chưa làm") != "Chưa làm" and re.search(r"Ràng buộc xuống Bước 4\s*\|", adr_text):
+        rep.add(ctx.level("4.1"), 11, ADR_FILE, "tiêu đề cột cuối của adr.md còn 'Ràng buộc xuống Bước 4' — đổi thành "
+                "'Ràng buộc xuống Bước 4 & code' khi vào Bước 4")
+    if (ctx.gate or s4[0] == "Chờ duyệt" or approved) and ctx.sub.get("4.4", "Chưa làm") != "Đã chốt":
+        rep.add("FAIL" if ctx.gate or approved else "WARN", 11, STATE_FILE,
                 f"xin duyệt khi 4.4 đang '{ctx.sub.get('4.4', 'Chưa làm')}' — đóng sổ câu hỏi treo, đặt 4.4 'Đã chốt' trước khi ghi 'Chờ duyệt'")
     rep3, code = s3.run(ctx.directory)
     if code == 2:

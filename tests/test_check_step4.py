@@ -580,5 +580,50 @@ class CheckStep4Test(unittest.TestCase):
         self.edit(DATA, "| Một phần | `C-05`: màn số dư |", "| Một phần | `C-98`: màn số dư |")
         self.assertFails(7, "trỏ tới C-98 nhưng 04-contracts.md không có hợp đồng đó")
 
+    # -- sau lần chạy thử 2, phần B
+    def test_step4_question_without_substep(self) -> None:
+        self.set_step("Đang làm")
+        self.set_sub("4.4", "Đang làm")
+        self.add_oq("| `OQ-08` | Hạn chờ quét lại sau khi hủy ca. | Bước 3 | Bước 4 — Thiết kế chi tiết | Mở |")
+        self.assertWarns(10, "OQ-08: câu chặng Bước 4 còn 'Mở' mà không ghi bước con")
+
+    def test_adr_header_not_renamed(self) -> None:
+        self.edit("adr.md", "| Ràng buộc xuống Bước 4 & code |", "| Ràng buộc xuống Bước 4 |")
+        self.assertFails(11, "tiêu đề cột cuối của adr.md còn 'Ràng buộc xuống Bước 4'")
+
+    def test_error_code_split_by_br(self) -> None:
+        self.edit(FLOWS, "409 TECH_IDEMPOTENCY_IN_PROGRESS<br/>", "409 TECH_IDEMPOTENCY<br/>_IN_PROGRESS<br/>")
+        self.assertFails(5, "mã bị ngắt giữa chừng bởi <br/>")
+
+    def test_dead_pointer_in_closed_question(self) -> None:
+        self.edit(OQ, "Đã giải quyết — 04-flows.md: Luồng 3", "Đã giải quyết — 04-flows.md: Luồng 42")
+        self.assertFails(10, "trỏ tới Luồng 42 nhưng chỗ đó không có")
+
+    def test_cross_schema_label_with_unrelated_adr(self) -> None:
+        self.edit(FLOWS, "Note over U,PR: TX 1 (payment) — chống trùng, kiểm OTP", "Note over U,PR: TX 1 (payment + recon, ADR-06) — chống trùng, kiểm OTP")
+        self.assertFails(5, "ADR-06 không nhắc schema")
+
+    def test_question_numbering_gap(self) -> None:
+        self.add_oq("| `OQ-09` | Câu mới. | Bước 4 | Bước 4 (4.4) | Hoãn — để sau |")
+        self.assertWarns(10, "dãy mã câu hỏi treo thiếu OQ-08")
+
+    def test_wording_fix_needs_log_row(self) -> None:
+        self.add_oq("| `OQ-08` | Nhãn Rel thiếu kênh. | Bước 4 (4.4) | Bước 1 — Bối cảnh | Đã giải quyết — sửa chữ 01-context.md: Rel khách hàng |")
+        self.assertFails(10, "Nhật ký cổng duyệt chưa có dòng 'Sửa chữ Bước N'")
+        path = self.dir / README
+        path.write_text(path.read_text(encoding="utf-8").rstrip() + "\n| 2026-12-20 | 4 | Sửa chữ Bước 1: nhãn Rel khách hàng | — |\n", encoding="utf-8")
+        self.assertClean(10, "Sửa chữ Bước N")
+
+    def test_missing_brace_names_next_table(self) -> None:
+        text = (self.dir / DATA).read_text(encoding="utf-8")
+        start = text.index("    external_call_logs {")
+        close = text.rindex("    }\n", 0, start)
+        (self.dir / DATA).write_text(text[:close] + text[close + len("    }\n"):], encoding="utf-8")
+        self.assertFails(1, "khối bảng thiếu dấu '}' đóng (trước bảng")
+
+    def test_approved_with_44_open(self) -> None:
+        self.set_sub("4.4", "Đang làm")
+        self.assertFails(11, "xin duyệt khi 4.4 đang 'Đang làm'")
+
 if __name__ == "__main__":
     unittest.main()

@@ -65,7 +65,7 @@ flowchart TD
     Q1{"Xác nhận quy ước vật lý chung?"}
     A2["4.2: hợp đồng ở 3 đường biên"]
     A3["4.3: sequenceDiagram, giao dịch, khóa, chỉ mục"]
-    Q3{"Xác nhận cơ chế khóa và chỉ mục?"}
+    Q3{"Xác nhận cơ chế khóa?"}
     A4["4.4: tài liệu mã lỗi, khớp 3 chiều, đóng sổ"]
     GATE(["Cổng duyệt cuối Bước 4"])
     CODE(["Bàn giao lập trình ở phiên mới"])
@@ -86,7 +86,9 @@ file vùng (`erDiagram` Chặng 2, vòng đời, Bảng Bất biến, Từ đi�
   (từ dòng tiêu đề trở xuống, không chép khối chú thích);
 - tạo 4 file từ mẫu. Chỗ trống `{{…}}` ở mục của bước con chưa làm cứ để nguyên, script không báo;
 - `adr.md` còn tiêu đề cột cuối `Ràng buộc xuống Bước 4` thì đổi thành `Ràng buộc xuống Bước 4 & code`
-  (ADR `4.x` ràng buộc thẳng xuống code).
+  (ADR `4.x` ràng buộc thẳng xuống code);
+- mỗi câu treo chặng `Bước 4` còn `Mở` được gán bước con sẽ giải nó: cột Chặng thành
+  `Bước 4 (4.x) — …` (script dựa vào đó để nhắc đóng câu khi bước con chốt).
 Phiên mới làm tiếp Bước 4 đọc dòng `Đang chờ người dùng:` và `Ghi chú cho bước con sau:` **của mục
 Tiến độ Bước 4**; dòng cùng tên ở mục tiến độ của bước đã duyệt không còn dùng. Ghi chú dài thì viết
 thành danh sách ngay dưới dòng đó.
@@ -99,16 +101,23 @@ thành danh sách ngay dưới dòng đó.
 quyết định có phương án bị loại thật thì ghi ADR `4.x`; không ghi nhật ký cổng duyệt:
 - **4.1 — xác nhận nhanh 3 quy ước vật lý chung** (mục 4), chỉ hỏi quy ước chưa chốt từ trước.
 - **4.2 — hỏi khi cần** đối chiếu tài liệu API có thật của hệ thống ngoài (mục 5).
-- **Sau 4.3 — một câu xác nhận gọn** về cơ chế khóa đồng thời, cột `version` bổ sung ngược và bảng chỉ
-  mục, trước khi viết tài liệu mã lỗi dựa trên chúng.
+- **Sau 4.3 — một câu xác nhận gọn** về cơ chế khóa có hệ quả người dùng thấy được (ai thắng khi hai người
+  cùng giữ một chỗ, lúc nào báo "đã có người sửa trước"), trước khi viết tài liệu mã lỗi dựa trên chúng.
+  Cột `version` và bảng chỉ mục Claude tự chốt, chỉ báo trong tin "Đã cập nhật": người dùng không rành
+  kỹ thuật không đánh giá được chúng.
 
 Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi. Bước con sau chỉ bắt đầu khi bước trước
-đã `Đã chốt`, trừ hai chiều ngược được sửa mà không mở lại 4.1:
+đã `Đã chốt`. **Sửa ngược** tài liệu của bước con đã chốt thì được, không mở lại nó, khi việc sửa là hệ
+quả của quyết định ở bước con sau hay một chỗ sót rõ ràng; ghi từng chỗ vào tin "Đã cập nhật". Ví dụ:
 - 4.2 → 4.1: cột giữ mã tham chiếu đối tác (mã hóa đơn, mã lịch), bảng chống trùng `idempotency_records`
   của schema có lệnh ghi (bảng Nhóm 3 chưa có mầm thì kèm ADR `4.2`);
 - 4.3 → 4.1: cột `version`, chỉ mục, và bảng, cột hay giá trị `CHECK` phục vụ một cơ chế khóa (ví dụ
-  bảng chiếm chỗ, mục 6) kèm ADR `4.3`. **Đặt một
-bước con `Đã chốt` thì đóng luôn câu treo chặng `Bước 4` mà nó giải** (mục 13); đừng để tới 4.4.
+  bảng chiếm chỗ, mục 6) kèm ADR `4.3`;
+- 4.3 → 4.2: bảng chọn khóa lạc quan thì hợp đồng ghi của nó mang trường `version` và Error Hooks thêm
+  `TECH_CONCURRENCY_CONFLICT`; Nơi cài đổi theo ADR nơi chạy; thêm hợp đồng cho lệnh luồng cần;
+- 4.3 bỏ bớt luồng 4.1 đã dự kiến khi bất biến của nó hóa ra chỉ cần trỏ hợp đồng (mục 4).
+Chỉ ba quy ước vật lý chung và điều người dùng đã chọn mới phải hỏi lại khi đổi. **Đặt một bước con
+`Đã chốt` thì đóng luôn câu treo chặng `Bước 4` mà nó giải** (mục 13); đừng để tới 4.4.
 
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
 với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần
@@ -143,8 +152,10 @@ loại trước khi làm:
 - chỉ chạm chi tiết Bước 4 (một cột, một hợp đồng, một nhánh lỗi): làm luôn ở bước con đang làm;
 - đổi kiến trúc: mục 3d; đổi luật Bước 2 hay phạm vi Bước 1: mục 3e;
 - chạm cả hai: ghi một câu treo ở chặng sớm nhất bị chạm.
-Với hai loại sau, hỏi một câu lựa chọn: `Mở lại Bước N ngay` / `Treo tới cuối Bước 4` / `Ngoài phạm vi
-lần này (Hoãn)`. Khuyến nghị mở lại ngay khi yêu cầu chạm nhiều hợp đồng, luồng; treo khi chỉ chạm một
+Với hai loại sau, trước hết tìm cách đáp ứng gần đúng chỉ chạm Bước 4 (ví dụ "nút Hủy trong tin Zalo"
+thành đường dẫn tới trang lịch hẹn đã có, thay vì Zalo gọi ngược vào hệ thống). Có thì đưa nó thành
+phương án đầu (`Làm theo cách gần đúng`, nói rõ khác yêu cầu ở đâu). Rồi hỏi một câu lựa chọn:
+`Mở lại Bước N ngay` / `Treo tới cuối Bước 4` / `Ngoài phạm vi lần này (Hoãn)`. Khuyến nghị mở lại ngay khi yêu cầu chạm nhiều hợp đồng, luồng; treo khi chỉ chạm một
 hai chỗ. Câu treo ghi rõ phần Bước 4 bị ảnh hưởng để lúc đóng sổ biết sửa gì.
 
 **Thứ tự ưu tiên khi hỏi:** 4.1: kiểu khóa chính → độ chính xác tiền → hạn dọn bảng Nhóm 3 →
@@ -244,6 +255,8 @@ dòng trên bảng chỉ mục hợp đồng (mục 10).
   soát" áp cho lời gọi mà đối tác **có thể đã ghi nhận tiền hay hàng**. Lời gọi không để lại gì ở đối
   tác (tạo link thanh toán khi khách chưa được chuyển đi, tra cứu) thì `UNKNOWN_TIMEOUT` được giải tỏa
   ngay; ghi rõ điều đó ở nhánh luồng.
+- Kênh mà ma trận Bước 3 ghi "báo người xử lý tay" khi gửi hỏng: cần một lệnh ghi để đánh dấu đã xử lý
+  (cột `resolved_at` của bảng Outbox, mục 4) và đủ khóa lọc cho màn danh sách (chi nhánh, đối tác).
 - Đối tác chưa có tài liệu API: cổng nội bộ `*Port` vẫn chốt theo kiểu của hệ thống (đó là phần thiết
   kế); phần Adapter phải chờ tài liệu thật thì ghi vào "Việc phải có trước khi viết code" của mục bàn
   giao (mục 13), cùng mọi điều ADR để lại cho lúc triển khai (đường mạng, tài khoản đối tác).
@@ -289,7 +302,9 @@ phối hợp nhiều schema, nhiều container hay gọi `System_Ext`; (c) luồ
 hạn. Bỏ qua đọc và CRUD đơn giản. Mỗi bất biến cộng gộp chuyển từ 4.1 sang phải có luồng bảo vệ nó (bất
 biến chuyển trạng thái một dòng đã nằm ở hợp đồng, mục 4). Bộ chuyển Outbox của một schema chạy trong
 container có module chủ schema đó (bảng Cư trú); container chạy bộ chuyển không chứa module đó thì ghi
-ADR `Bổ sung ADR-xx:` nêu nơi chạy, như ví dụ ngân hàng `ADR-10`.
+ADR `Bổ sung ADR-xx:` nêu nơi chạy, như ví dụ ngân hàng `ADR-10`. Đó không phải đổi kiến trúc: cơ chế
+(Outbox, bất đồng bộ) giữ nguyên, chỉ nơi chạy đổi. Ô ma trận Bước 3 còn nhắc nơi chạy cũ thì ghi một câu
+treo "sửa chữ" để đóng ở cuối 4.4 (mục 13).
 
 **Năm vai trò `participant`** (thay cho `C4Component`; khoảng 4–6 cột mỗi sơ đồ, tối đa 7 — sơ đồ rộng
 hơn bị thu nhỏ khó đọc thì tách luồng; cấm tên tùy hứng như `Manager`, `Helper`, `Processor`):
@@ -327,6 +342,8 @@ lời gọi `*Port`: đối tác chậm 5–30 giây sẽ treo kết nối và k
 | Nhiều Worker cùng quét hàng đợi hay khoản hết hạn | `FOR UPDATE SKIP LOCKED` + `LIMIT n` | Mỗi Worker bốc một lô khác nhau | Chỉ mục khớp điều kiện chờ và thứ tự quét |
 | Hai request trùng tới cùng lúc | Chèn có `UK`: `INSERT … ON CONFLICT DO NOTHING` (PostgreSQL, SQLite), `INSERT IGNORE` hay bắt lỗi trùng khóa (MySQL, MariaDB), `MERGE` (SQL Server) | Chèn bản ghi chống trùng đầu giao dịch đầu | Dựa trên `UK` đã khóa ở 4.1 |
 
+| Kiểm điều kiện ở schema khác rồi ghi (đặt lịch vào ca của bác sĩ, ca có thể bị hủy ngay sau khi đọc) | Đọc qua cổng module, không khóa xuyên schema; bên đổi điều kiện phát sự kiện, bên nhận rà lại các bản ghi tạo trong khoảng chạy đua (chờ quá thời gian tối đa của một giao dịch rồi mới quét) | Ghi chú trên luồng nhận sự kiện; tham số chờ ở Từ điển Tầng 3 | Không; hay chấp nhận khoảng hở, ghi ADR `4.3` |
+
 Không khóa dòng cha ở schema của vùng khác (cấm truy vấn xuyên schema); không dựa vào khóa khoảng trống
 của InnoDB để chặn trùng (dễ kẹt chéo): dùng bảng chiếm chỗ.
 
@@ -347,10 +364,12 @@ Không đánh chỉ mục thừa trên bảng chỉ ghi thêm. Luồng nào ch�
 **Từ điển Tầng 3:** dưới mỗi `sequenceDiagram`, một bảng ngắn cho lệnh, sự kiện, tham số kỹ thuật chỉ
 xuất hiện trong sơ đồ đó (mục 11). Tham số kỹ thuật (timeout, số lần thử, chu kỳ quét, kích thước lô)
 chốt con số ở đây. Tham số không thuộc luồng nào (nhịp làm mới màn hình, giới hạn tần suất) ghi ở bảng
-"Tham số kỹ thuật chung" đầu `04-flows.md`.
+"Tham số kỹ thuật chung" đầu `04-flows.md`, cũng như tham số dùng ở từ hai luồng trở lên (ghi một lần, các
+luồng trỏ về).
 
-**Xác nhận:** sau khi vẽ xong, hỏi một câu xác nhận gọn: cơ chế khóa từng bài toán, cột `version` đã
-bổ sung, bảng chỉ mục. Ghi ADR `4.3` cho ngã rẽ có phương án bị loại thật. Đặt 4.3 `Đã chốt`.
+**Xác nhận:** sau khi vẽ xong, hỏi một câu xác nhận gọn về cơ chế khóa có hệ quả người dùng thấy được
+(mục 3b); cột `version`, bảng chỉ mục chỉ báo trong tin "Đã cập nhật". Ghi ADR `4.3` cho ngã rẽ có
+phương án bị loại thật. Đặt 4.3 `Đã chốt`.
 
 ## 7. Bước 4.4 — Tài liệu kiểm thực, mã lỗi & ngoại lệ (Mục 6), đóng sổ
 
@@ -424,7 +443,7 @@ erDiagram
   bảng làm sơ đồ thu nhỏ khó đọc (trang render báo tỉ lệ dưới 0,5) thì tách các bảng Nhóm 3 đứng riêng
   sang khối thứ hai, tiêu đề `## Schema \`<schema>\` — bảng Nhóm 3`. Khối gồm nhiều bảng không quan hệ
   (Mermaid xếp chúng thành một hàng ngang) thì thêm dòng `direction LR` ngay dưới `erDiagram` để chúng
-  xếp dọc.
+  xếp dọc. Khối có quan hệ mà vẫn quá rộng cũng thử `direction LR` trước khi tách.
 - **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu không ngoặc, không dấu phẩy,
   theo hệ quản trị:
 
@@ -463,7 +482,8 @@ erDiagram
 | `payment.idempotency_records` | Sổ chống trùng lệnh ghi theo `Idempotency-Key` | 48 giờ sau `expires_at` | `IdempotencyCleanupPoller` xóa theo lô |
 
 - Cột **Bảng** ghi `<schema>.<bảng>`. Cột **Loại**: `B-Tree`, `Một phần`, `Tổ hợp`, `Một phần tổ hợp`,
-  `Duy nhất`. Hệ quản trị không có chỉ mục một phần (MySQL, MariaDB) thì không dùng loại `Một phần`.
+  `Duy nhất`, `Của ràng buộc` (chỉ mục do `UK` hay `EXCLUDE` tự tạo: ghi một dòng để không ai tạo chỉ mục
+  trùng, Truy vấn nguồn trỏ luồng dùng nó). Hệ quản trị không có chỉ mục một phần (MySQL, MariaDB) thì không dùng loại `Một phần`.
 - Cột **Truy vấn nguồn** trỏ tới luồng trên `04-flows.md` (`Luồng N`), hay hợp đồng `Đọc` (`C-xx`), hay
   việc dọn bảng Nhóm 3, và việc dùng nó. Chỉ mục trên bảng chỉ ghi thêm phải có nguồn như vậy.
 - Mỗi bảng có chú thích `Nhóm 3:` trên `erDiagram` có đúng một dòng ở bảng thứ hai, cột Hạn dọn không
@@ -532,7 +552,7 @@ sequenceDiagram
   Khung `rect` không chứa lời gọi tới `*Port`.
 - Nhãn mũi tên ngắn: tên hàm và tham số chính, hay mã kết quả. Mã lỗi viết đúng tên ở `04-errors.md`.
   Nhãn dài (nhiều mã lỗi, ghi chú giao dịch) thì xuống dòng bằng `<br/>`: nhãn dài giữa hai cột liền
-  nhau kéo giãn cả sơ đồ.
+  nhau kéo giãn cả sơ đồ. Mỗi mã lỗi nằm trọn một dòng, không ngắt giữa mã.
   Không dùng dấu `;` trong nhãn hay ghi chú (Mermaid coi là xuống dòng). Giao dịch một câu lệnh có thể
   ghi gọn trên nhãn mũi tên: `U->>PR: TX 3 (payment) — markPublished(event_id)`.
 - **Từ điển Tầng 3** ngay dưới sơ đồ (người dùng chốt ngày 2026-12-20):
@@ -585,10 +605,17 @@ tương ứng "Deferred Backlog"): việc người dùng chọn để phiên b�
   - `Sửa chữ, không mở lại`: chỉ cho câu treo về **chữ** (nhãn `Rel` thiếu chi tiết, ô Hồ sơ Vùng lệch
     chữ với tài liệu sau) mà không đổi nghĩa đã duyệt. Sửa đúng chỗ đó, ghi dòng nhật ký `Sửa chữ Bước
     N: <chỗ sửa>` (cột Bước ghi `4`), chạy lại script kiểm của bước đó; câu treo thành `Đã giải quyết —
-    sửa chữ <file>: <phần tử>`;
-  - `Hoãn`: tính năng để phiên bản sau, hồ sơ hiện tại vẫn đúng khi thiếu nó.
-- Không tự đặt `Hoãn` thay người dùng. Người dùng giao quyền thì ghi `Hoãn — (Claude đề xuất) <lý do>`
-  ở ô Trạng thái; nhãn được liệt kê ở cổng và bỏ khi duyệt như mọi điểm `(Claude đề xuất)`.
+    sửa chữ <file>: <phần tử>`, phần tử chép đúng như script của bước đó đòi (ví dụ
+    `sửa chữ 03-architecture.md: \`CLINIC → BOOKING\``, tên kênh đúng đầu cột Kênh);
+  - `Hoãn`: tính năng để phiên bản sau, hồ sơ hiện tại vẫn đúng khi thiếu nó. Câu treo là lỗ hổng chứ
+    không phải tính năng (vòng đời thiếu một nhánh) thì phương án `Hoãn` nêu hệ quả một vế ("Lễ tân tự
+    gọi bệnh nhân khi …").
+- Không tự đặt `Hoãn` thay người dùng. Người dùng giao quyền ("bạn đề xuất đi"):
+  - câu có khuyến nghị `Sửa chữ` hay `Hoãn`: chốt theo khuyến nghị, ghi nhãn `(Claude đề xuất)` (dạng
+    `Hoãn — (Claude đề xuất) <lý do>` ở ô Trạng thái); nhãn được liệt kê ở cổng và bỏ khi duyệt;
+  - câu có khuyến nghị `Mở lại Bước N`: giao quyền chưa đủ để mở lại bước đã duyệt (`foundations.md`
+    mục 2 đòi yêu cầu rõ). Hỏi lại ngay trong lượt một câu đơn `Mở lại Bước N` / `Hoãn`, nêu hệ quả của
+    `Hoãn`.
 
 **Bàn giao lập trình** (người dùng chốt ngày 2026-12-20). Ngay sau khi người dùng duyệt Bước 4, thêm
 mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md`:
