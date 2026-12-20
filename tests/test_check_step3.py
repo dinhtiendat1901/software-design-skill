@@ -465,5 +465,36 @@ class CheckStep3Test(unittest.TestCase):
         self.assertEqual(chk.main(["check_step3.py", "--gat"]), 2)
 
 
+    # -- co giãn theo quy mô, giai đoạn 1
+    def test_substep_without_fork(self) -> None:
+        path = self.dir / "adr.md"
+        lines = [l for l in path.read_text(encoding="utf-8").splitlines()
+                 if not l.startswith(("| `ADR-03` | 3.3", "| `ADR-04` | 3.3", "| `ADR-05` | 3.3"))]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.edit("README.md", "| `ADR-03`, `ADR-04`, `ADR-05` |", "| Không có ngã rẽ: thử |")
+        self.assertClean(7, "chưa có ADR nào cho bước 3.3")
+
+    def test_isolation_level1_shared_schema(self) -> None:
+        self.edit("03-architecture.md", "CSDL chính → schema `ledger`", "CSDL chính → schema `payment`")
+        self.assertFails(3, "cùng ghi vào schema `payment`")
+        self.edit("adr.md", "| Một cụm PostgreSQL, mỗi vùng một schema (`payment`, `ledger`, `profile`, `recon`) |",
+                  "| Một cụm PostgreSQL, mức cô lập 1, chung schema `payment` |")
+        self.assertClean(3, "cùng ghi vào schema")
+
+    def test_no_ref_means_no_boundary_rule(self) -> None:
+        for path in (self.dir / "domains").glob("*.md"):
+            path.write_text(path.read_text(encoding="utf-8").replace("_REF", "_LINK"), encoding="utf-8")
+        text = (self.dir / "03-architecture.md").read_text(encoding="utf-8")
+        text = "\n".join(l for l in text.splitlines() if not l.startswith("Luật biên dữ liệu"))
+        (self.dir / "03-architecture.md").write_text(text + "\n", encoding="utf-8")
+        self.assertClean(4, "Luật biên dữ liệu")
+
+    def test_matrix_not_applicable_needs_no_channels(self) -> None:
+        text = (self.dir / "03-architecture.md").read_text(encoding="utf-8")
+        lines = [l for l in text.splitlines() if not (l.startswith("| ") and ("Cấp ranh giới" in l or "→" in l or l.startswith("| :---")) and "Mã vùng" not in l)]
+        text = "\n".join(lines)
+        (self.dir / "03-architecture.md").write_text(text + "\nKhông áp dụng: thử\n", encoding="utf-8")
+        self.assertFails(5, "chưa có ma trận Giao tiếp")
+
 if __name__ == "__main__":
     unittest.main()

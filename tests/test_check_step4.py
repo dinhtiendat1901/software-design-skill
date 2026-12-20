@@ -651,5 +651,46 @@ class CheckStep4Test(unittest.TestCase):
         rule = (TEMPLATES / "CLAUDE-glossary-rule.md").read_text(encoding="utf-8")
         self.assertLess(rule.index(chk.RULE_START), rule.index(chk.RULE_END))
 
+    # -- co giãn theo quy mô, giai đoạn 1
+    def replace_section(self, name: str, heading: str, body: str) -> None:
+        text = (self.dir / name).read_text(encoding="utf-8")
+        start = text.index(heading)
+        nxt = text.find("\n## ", start + len(heading))
+        end = nxt + 1 if nxt >= 0 else len(text)
+        (self.dir / name).write_text(text[:start] + heading + "\n\n" + body + "\n\n" + text[end:], encoding="utf-8")
+
+    def test_concurrency_not_applicable(self) -> None:
+        self.replace_section(FLOWS, "## Kiểm soát đồng thời", "Không áp dụng: thử")
+        self.assertClean(6, "thiếu bảng 'Kiểm soát đồng thời'")
+
+    def test_index_table_not_applicable(self) -> None:
+        self.replace_section(DATA, "## Chỉ mục vật lý (Mục 2B — chốt ở 4.3)", "Không áp dụng: thử")
+        self.assertClean(7, "thiếu bảng 'Chỉ mục vật lý'")
+
+    def test_error_table_6a_not_applicable(self) -> None:
+        self.replace_section(ERRORS, "## Bảng 6A — Kiểm thực đầu vào (tầng 1)", "Không áp dụng: thử")
+        self.assertClean(8, "thiếu Bảng 6A")
+
+    def test_no_flow_with_not_applicable(self) -> None:
+        text = (self.dir / FLOWS).read_text(encoding="utf-8")
+        cut = text.index("## Luồng 1")
+        (self.dir / FLOWS).write_text(text[:cut], encoding="utf-8")
+        self.assertFails(5, "chưa có mục '## Luồng N")
+        (self.dir / FLOWS).write_text(text[:cut] + "## Luồng kỹ thuật\n\nKhông áp dụng: thử\n", encoding="utf-8")
+        self.assertClean(5, "chưa có mục '## Luồng N")
+
+    def test_sqlite_has_no_for_update(self) -> None:
+        path = self.dir / DATA
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = [l.replace(l.split("|")[2], " SQLite, một file ") if l.startswith("| Hệ quản trị |") else l for l in lines]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.assertFails(6, "SQLite không có 'FOR UPDATE'")
+
+    def test_schema_not_derivable_warns(self) -> None:
+        text = (self.dir / "03-architecture.md").read_text(encoding="utf-8")
+        text = text.replace("CSDL chính → schema `", "CSDL chính → `")
+        (self.dir / "03-architecture.md").write_text(text, encoding="utf-8")
+        self.assertWarns(1, "không suy ra được schema của từng vùng")
+
 if __name__ == "__main__":
     unittest.main()

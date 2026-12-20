@@ -278,7 +278,7 @@ def load_adr(ctx: Ctx, text: str) -> None:
                 rep.fail(7, at, f"{code}: ô '{key}' ghi '{value}' — cột này là mỏ neo, phải nêu phương án đã loại "
                          "hay ràng buộc cụ thể (không có thì nói rõ vì sao)")
     for sub in ("3.1", "3.2", "3.3"):
-        if sub not in ctx.adr_steps:
+        if sub not in ctx.adr_steps and not NO_FORK_RE.search(ctx.sub_adr.get(sub, "")):
             level = "FAIL" if ctx.gate or ctx.sub.get(sub) == "Đã chốt" else None
             rep.add(level, 7, ADR_FILE, f"chưa có ADR nào cho bước {sub} dù bước đó đã chốt")
     for sub, ref in ctx.sub_adr.items():
@@ -506,9 +506,9 @@ def check_residency(ctx: Ctx, text: str) -> None:
                     rep.fail(6, at, f"{code}: cột Kho phụ trợ dùng {tech} nhưng {', '.join(rejected)} đã loại {tech}")
         for key in STORE_KEY_RE.findall(store):
             slot = (db_hits[0] if db_hits else "", key.lower())
-            if slot in stores:
+            if slot in stores and not level1_chosen(ctx):
                 rep.fail(3, at, f"{code} và {stores[slot]} cùng ghi vào schema `{key}` — phá Single-Writer: "
-                         "mỗi vùng một schema riêng")
+                         "mỗi vùng một schema riêng (hay ghi ADR 3.2 chọn mức cô lập 1, chung schema)")
             stores.setdefault(slot, code)
     for code in ctx.codes:
         if code not in rows:
@@ -518,6 +518,10 @@ def check_residency(ctx: Ctx, text: str) -> None:
 # ---------------------------------------------------------------- criterion 4
 def check_boundary_rule(ctx: Ctx, text: str) -> None:
     level = ctx.level("3.2")
+    folder = ctx.directory / s2.DOMAINS_DIR
+    domain_texts = [p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.md"))] if folder.is_dir() else []
+    if domain_texts and not any("_REF" in t for t in domain_texts):
+        return  # không vùng nào tham chiếu vùng khác (thường là dự án một vùng): luật biên _REF không áp dụng
     m = BOUNDARY_RULE_RE.search(text)
     if not m or "_REF" not in m.group("rest"):
         ctx.rep.add(level, 4, ARCH_FILE, "thiếu dòng 'Luật biên dữ liệu: khối _REF …' ngay dưới bảng Cư trú")
@@ -534,7 +538,10 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
     t = s2.find(s2.tables(text), "Kênh", "Cấp ranh giới")
     seeds: set[str] = set()
     if t is None:
-        rep.add(level, 5, ARCH_FILE, "chưa có ma trận Giao tiếp (cột 'Kênh / Bài toán', 'Cấp ranh giới & cơ chế', …)")
+        nothing = not ctx.edges_1b and not (set(ctx.step1_exts) | ctx.ext_labels)
+        if not (nothing and s2.na_in(s2.section_like(text, "Ma trận"))):
+            rep.add(level, 5, ARCH_FILE, "chưa có ma trận Giao tiếp (cột 'Kênh / Bài toán', 'Cấp ranh giới & cơ chế', …)"
+                    + ("" if not nothing else " — không có kênh nào thì ghi 'Không áp dụng: <lý do>' dưới tiêu đề ma trận"))
         return seeds
     kc, lc, sc = s2.col(t, "Kênh"), s2.col(t, "Cấp ranh giới"), s2.col(t, "Mầm")
     channels: set[tuple[str, str]] = set()
@@ -700,6 +707,14 @@ def check_step2_still_ok(ctx: Ctx, seeds: set[str], oq_text: str) -> None:
 def section_sub(heading: str) -> str:
     low = heading.lower()
     return next((sub for key, sub in SECTION_SUB if key in low), "3.4")
+
+
+NO_FORK_RE = re.compile(r"(?i)không áp dụng\s*:|không có ngã rẽ")
+LEVEL1_RE = re.compile(r"(?i)mức\s*(?:cô lập\s*)?1\b|chung (?:một )?schema")
+def level1_chosen(ctx: "Ctx") -> bool:
+    """ADR 3.2 chọn mức cô lập 1 (chung schema) ở ô Quyết định — không tính chữ ở ô Phương án đã loại."""
+    return any(row.get("Bước") == "3.2" and LEVEL1_RE.search(row.get("Quyết định", ""))
+               for row in ctx.adr_rows.values())
 
 
 STEP4_ADR_ROW_RE = re.compile(r"^\|\s*`?ADR-\d+`?\s*\|\s*4\.")

@@ -121,6 +121,25 @@ def section(text: str, title: str) -> str:
     return rest[:n.start()] if n else rest
 
 
+# Dòng thoát chuẩn cho đầu ra không áp dụng với dự án này (foundations.md mục 8).
+NA_RE = re.compile(r"(?im)^\s*(?:[-*>]\s*)?Không áp dụng\s*:\s*\S")
+
+
+def section_like(text: str, keyword: str) -> str:
+    """Nội dung mục `##` đầu tiên có tiêu đề chứa `keyword` (không phân biệt hoa thường), "" nếu không có."""
+    m = re.search(rf"(?im)^##\s+[^\n]*{re.escape(keyword)}[^\n]*$", text)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    n = re.search(r"^##\s", rest, re.MULTILINE)
+    return rest[:n.start()] if n else rest
+
+
+def na_in(text: str) -> bool:
+    """Có dòng `Không áp dụng: <lý do>` trong đoạn văn bản."""
+    return NA_RE.search(text) is not None
+
+
 def blank_section(text: str, title: str) -> str:
     """Xóa nội dung mục `## <title>` (tới mục `##` kế tiếp) nhưng giữ số dòng."""
     m = re.search(rf"^##\s+{re.escape(title)}\s*$", text, re.MULTILINE)

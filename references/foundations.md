@@ -8,6 +8,7 @@
 5. Cơ chế A — Từ điển phân tầng có kế thừa
 6. Cơ chế B — erDiagram duy nhất, tiến hóa qua 3 chặng
 7. Quy ước Mermaid chung
+8. Quy mô dự án và đầu ra không áp dụng
 
 ---
 
@@ -333,3 +334,19 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `C4Container`, `flowchart`,
   `stateDiagram-v2`, `erDiagram`, và chữ chồng nhau trên `sequenceDiagram`; nó cũng báo sơ đồ quá rộng
   (`small`: đọc ở khung 1000 px chữ còn dưới nửa cỡ).
+
+## 8. Quy mô dự án và đầu ra không áp dụng
+
+**Dòng `Không áp dụng`.** Một đầu ra bắt buộc của bước mà dự án này không có gì để ghi (không có kênh
+giao tiếp nào, không có luồng nào qua bộ lọc, không có bài toán đồng thời, không có chỉ mục ngoài khóa
+chính…) thì thay bảng hay sơ đồ bằng **một dòng** ngay dưới tiêu đề của mục đó:
+
+```
+Không áp dụng: <lý do một vế, gắn với dữ kiện của dự án>
+```
+
+Ví dụ: `Không áp dụng: hệ thống một vùng, không có hệ thống ngoài.` Script kiểm nhận dòng này thay cho
+bảng hay sơ đồ. Không dùng nó để bỏ qua một đầu ra có nội dung thật: lý do phải đúng với tài liệu (script
+còn kiểm vài điều kiện, ví dụ ma trận Giao tiếp chỉ được "không áp dụng" khi Bước 1–2 không có kênh nào).
+Mỗi file hướng dẫn bước ghi rõ mục nào được thay bằng dòng này.
+

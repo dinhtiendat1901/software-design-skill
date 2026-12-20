@@ -481,6 +481,9 @@ def check_data(ctx: Ctx, text: str) -> None:
         found.setdefault(schema, line)
     for schema, tabs in ctx.schemas.items():
         check_mapping(ctx, schema, tabs)
+    if found and not ctx.domain_schema:
+        rep.warn(1, ARCH_FILE, "không suy ra được schema của từng vùng từ bảng Cư trú (cần chữ 'Schema `x`' hay 'Database `x`' "
+                 "ở cột Lưu trữ) — script bỏ qua đối chiếu thực thể Chặng 2 với bảng")
     for code, schema in ctx.domain_schema.items():
         if schema not in found:
             rep.add(lv, 1, DATA_FILE, f"schema `{schema}` (vùng {code}) chưa có mục 'Schema `{schema}`' với erDiagram Chặng 3")
@@ -652,6 +655,8 @@ def check_invariants(ctx: Ctx, text: str, flows_text: str) -> None:
 def check_indexes(ctx: Ctx, text: str) -> None:
     rep, lv = ctx.rep, ctx.level("4.3")
     t = s2.find(s2.tables(text), "Chỉ mục", "Truy vấn nguồn")
+    if t is None and s2.na_in(s2.section_like(text, "Chỉ mục")):
+        return
     if t is None:
         rep.add(lv, 7, DATA_FILE, "thiếu bảng 'Chỉ mục vật lý' (cột Bảng, Chỉ mục & cột / điều kiện, Loại, Truy vấn nguồn)")
         return
@@ -842,8 +847,9 @@ def load_flows(ctx: Ctx, text: str) -> None:
 
 def check_flows(ctx: Ctx, text: str) -> None:
     rep, lv = ctx.rep, ctx.level("4.3")
-    if not ctx.flows:
-        rep.add(lv, 5, FLOWS_FILE, "chưa có mục '## Luồng N — …' nào với sequenceDiagram")
+    if not ctx.flows and not s2.na_in(text):
+        rep.add(lv, 5, FLOWS_FILE, "chưa có mục '## Luồng N — …' nào với sequenceDiagram — không có luồng nào qua bộ lọc "
+                "thì ghi 'Không áp dụng: <lý do>'")
     for flow in ctx.flows.values():
         blocks = [b for b in s1.mermaid_blocks(flow.text) if b.kind == "sequenceDiagram"]
         at0 = f"{FLOWS_FILE}:{flow.line}"
@@ -965,7 +971,15 @@ def tx_schemas(ctx: Ctx, flow: Flow, text: str, where: str, lv: str | None) -> s
 
 def check_concurrency(ctx: Ctx, text: str) -> None:
     rep, lv = ctx.rep, ctx.level("4.3")
+    if re.search(r"(?i)sqlite", ctx.dbms):
+        for no, line in enumerate(text.splitlines(), 1):
+            m = re.search(r"(?i)FOR UPDATE|SKIP LOCKED", line)
+            if m:
+                rep.add(lv, 6, f"{FLOWS_FILE}:{no}", f"SQLite không có '{m.group(0)}' — khóa cả CSDL bằng 'BEGIN IMMEDIATE', "
+                        "một tiến trình ghi (step-4 mục 6)")
     t = s2.find(s2.tables(text), "Bài toán", "Cơ chế")
+    if t is None and s2.na_in(s2.section_like(text, "Kiểm soát đồng thời")):
+        return
     if t is None:
         rep.add(lv, 6, FLOWS_FILE, "thiếu bảng 'Kiểm soát đồng thời' (cột Bài toán, Cơ chế, Luồng, Bảng & cột)")
         return
@@ -1003,7 +1017,9 @@ def check_errors(ctx: Ctx, text: str) -> None:
             rep.add(lv, 8, ERRORS_FILE, f"vỏ lỗi thiếu {', '.join(missing)}")
     tabs = s2.tables(text)
     t6a, t6b = s2.find(tabs, "Trường", "Quy tắc"), s2.find(tabs, "Mã lỗi", "Retryable")
-    if t6a is None:
+    if t6a is None and s2.na_in(s2.section_like(text, "6A")):
+        pass
+    elif t6a is None:
         rep.add(lv, 8, ERRORS_FILE, "thiếu Bảng 6A — kiểm thực đầu vào (Hợp đồng nguồn, Trường / header, Quy tắc, Mã lỗi)")
     else:
         mc = s2.col(t6a, "Mã lỗi")
@@ -1017,6 +1033,8 @@ def check_errors(ctx: Ctx, text: str) -> None:
             if code in ctx.error_codes:
                 rep.fail(8, at, f"mã {code} xuất hiện hai lần trong tài liệu mã lỗi")
             ctx.error_codes[code] = "6A"
+    if t6b is None and s2.na_in(s2.section_like(text, "6B")):
+        return
     if t6b is None:
         rep.add(lv, 8, ERRORS_FILE, "thiếu Bảng 6B — mã lỗi nghiệp vụ & kỹ thuật (Mã lỗi, Tầng & vết nguồn, Mã biên, Retryable, Trạng thái để lại dưới DB)")
         return

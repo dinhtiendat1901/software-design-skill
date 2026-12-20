@@ -175,7 +175,8 @@ chưa chốt), ghi vào bảng "Quy ước vật lý chung" đầu `04-data.md`:
 1. Khóa chính toàn hệ thống. Khuyến nghị theo hệ quản trị: PostgreSQL, SQL Server → `UUIDv7` sinh ở
    ứng dụng (giữ thứ tự thời gian, ít phân mảnh chỉ mục, sinh được trước khi ghi); MySQL, MariaDB →
    `bigint` tự tăng (khóa chính InnoDB là chỉ mục cụm, khóa 16 byte làm mọi chỉ mục phụ phình to), kèm
-   mã công khai ngẫu nhiên nếu ID lộ ra ngoài. Người dùng nêu dữ kiện mới (đội quen kiểu nào, cần sinh
+   mã công khai ngẫu nhiên nếu ID lộ ra ngoài; SQLite → `integer` tự tăng (tiền thì số nguyên theo đơn
+   vị nhỏ nhất, vì SQLite không có kiểu thập phân chính xác). Người dùng nêu dữ kiện mới (đội quen kiểu nào, cần sinh
    ID ngoại tuyến) thì được đổi khuyến nghị, nói rõ vì sao đổi.
 2. Độ chính xác tiền: `numeric(19,4)` hay `bigint` theo đơn vị nhỏ nhất (tiền không có số lẻ như VND
    hợp `bigint`).
@@ -302,7 +303,9 @@ mục hợp đồng phủ hết kênh của ma trận Bước 3.
 
 **Chỉ vẽ luồng trọng yếu:** (a) luồng ghi nhạy cảm đồng thời hay bảo vệ bất biến nhiều dòng; (b) luồng
 phối hợp nhiều schema, nhiều container hay gọi `System_Ext`; (c) luồng Worker quét Outbox, quét hết
-hạn. Bỏ qua đọc và CRUD đơn giản. Mỗi bất biến cộng gộp chuyển từ 4.1 sang phải có luồng bảo vệ nó (bất
+hạn. Bỏ qua đọc và CRUD đơn giản. Không luồng nào qua bộ
+lọc (ứng dụng chỉ có thêm, sửa, xóa một bảng một lần) thì `04-flows.md` ghi `Không áp dụng: <lý do>` thay
+cho các mục `## Luồng N`. Mỗi bất biến cộng gộp chuyển từ 4.1 sang phải có luồng bảo vệ nó (bất
 biến chuyển trạng thái một dòng đã nằm ở hợp đồng, mục 4). Bộ chuyển Outbox của một schema chạy trong
 container có module chủ schema đó (bảng Cư trú); container chạy bộ chuyển không chứa module đó thì ghi
 ADR `Bổ sung ADR-xx:` nêu nơi chạy, như ví dụ ngân hàng `ADR-10`. Đó không phải đổi kiến trúc: cơ chế
@@ -347,13 +350,21 @@ lời gọi `*Port`: đối tác chậm 5–30 giây sẽ treo kết nối và k
 
 | Kiểm điều kiện ở schema khác rồi ghi (đặt lịch vào ca của bác sĩ, ca có thể bị hủy ngay sau khi đọc) | Đọc qua cổng module, không khóa xuyên schema; bên đổi điều kiện phát sự kiện, bên nhận rà lại các bản ghi tạo trong khoảng chạy đua (chờ quá thời gian tối đa của một giao dịch rồi mới quét) | Ghi chú trên luồng nhận sự kiện; tham số chờ ở Từ điển Tầng 3 | Không; hay chấp nhận khoảng hở, ghi ADR `4.3` |
 
+**SQLite** không có `SELECT … FOR UPDATE` hay `SKIP LOCKED`: giao dịch ghi mở bằng `BEGIN IMMEDIATE`
+(khóa ghi cả CSDL, các giao dịch ghi xếp hàng), chỉ một tiến trình ghi, Worker quét hàng đợi chạy một bản.
+Script báo FAIL khi gặp `FOR UPDATE`, `SKIP LOCKED` trên dự án SQLite.
+
+Dự án không có bài toán đồng thời nào (một người ghi, không giữ chỗ, không trừ số dư) thì mục "Kiểm soát đồng
+thời" ghi `Không áp dụng: <lý do>` (`foundations.md` mục 8) thay cho bảng.
+
 Không khóa dòng cha ở schema của vùng khác (cấm truy vấn xuyên schema); không dựa vào khóa khoảng trống
 của InnoDB để chặn trùng (dễ kẹt chéo): dùng bảng chiếm chỗ.
 
 **Nhánh lỗi.** Dùng `alt` / `else` cho các nhánh đụng khóa chống trùng, thiếu điều kiện bất biến,
 `NACK_*`, `UNKNOWN_TIMEOUT`; ghi mã lỗi tượng trưng và gợi ý `Retryable` ngay trên nhánh.
 
-**Chốt chỉ mục (khép Mục 2).** Trích mọi truy vấn không đi theo khóa chính trên các sơ đồ để lập
+**Chốt chỉ mục (khép Mục 2).** Không có truy vấn nào ngoài khóa chính và cột `UK` thì mục "Chỉ mục vật
+lý" ghi `Không áp dụng: <lý do>`. Còn lại, trích mọi truy vấn không đi theo khóa chính trên các sơ đồ để lập
 bảng chỉ mục (mục 9). Truy vấn theo khóa chính hay cột đã có `UK` thì không cần chỉ mục mới. Màn đọc
 không vẽ luồng (lịch trong ngày, báo cáo tháng) thì chỉ mục trỏ hợp đồng `Đọc` của nó (`C-xx`). Thích
 ứng hệ quản trị:
@@ -450,14 +461,14 @@ erDiagram
 - **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu không ngoặc, không dấu phẩy,
   theo hệ quản trị:
 
-| Dữ liệu | PostgreSQL | MySQL, MariaDB | SQL Server |
-| :--- | :--- | :--- | :--- |
-| Định danh | `uuid` / `bigint` | `bigint` / `binary_16` | `uniqueidentifier` / `bigint` |
-| Tiền | `numeric_19_4` / `bigint` | `decimal_19_4` / `bigint` | `decimal_19_4` / `bigint` |
-| Thời điểm (UTC) | `timestamptz` | `datetime_3` | `datetimeoffset` |
-| Chuỗi | `varchar_N`, `text` | `varchar_N`, `text` | `nvarchar_N` |
-| JSON | `jsonb` | `json` | `nvarchar_max` |
-| Đúng sai | `boolean` | `tinyint_1` | `bit` |
+| Dữ liệu | PostgreSQL | MySQL, MariaDB | SQL Server | SQLite |
+| :--- | :--- | :--- | :--- | :--- |
+| Định danh | `uuid` / `bigint` | `bigint` / `binary_16` | `uniqueidentifier` / `bigint` | `integer` (tự tăng) / `text` (UUID) |
+| Tiền | `numeric_19_4` / `bigint` | `decimal_19_4` / `bigint` | `decimal_19_4` / `bigint` | `integer` theo đơn vị nhỏ nhất |
+| Thời điểm (UTC) | `timestamptz` | `datetime_3` | `datetimeoffset` | `text` ISO-8601 UTC |
+| Chuỗi | `varchar_N`, `text` | `varchar_N`, `text` | `nvarchar_N` | `text` (độ dài chặn bằng `CHECK`) |
+| JSON | `jsonb` | `json` | `nvarchar_max` | `text` |
+| Đúng sai | `boolean` | `tinyint_1` | `bit` | `integer` 0/1 |
 
   Kiểu tiền không bao giờ `float`, `double`, `real`.
 - **Chú thích cột ngắn** (khoảng 40 ký tự; `CHECK IN (…)` của cột `status` thì ghi đủ tập giá trị):
@@ -570,7 +581,8 @@ sequenceDiagram
 
 ## 12. Quy chuẩn tài liệu mã lỗi
 
-`04-errors.md` là **file riêng** (không gộp vào `04-contracts.md`), gồm 3 phần:
+`04-errors.md` là **file riêng** (không gộp vào `04-contracts.md`), gồm 3 phần (Bảng 6A hay 6B không có
+mã nào thì ghi `Không áp dụng: <lý do>` dưới tiêu đề của nó; vỏ lỗi luôn có):
 1. **Vỏ lỗi thống nhất:** một khối ` ```json ` có đủ `error_code`, `message`, `retryable`,
    `retry_after_ms`, `trace_id`, `field_errors`; kèm luật chống lộ thông tin nội bộ.
 2. **Bảng 6A — kiểm thực đầu vào (tầng 1):**

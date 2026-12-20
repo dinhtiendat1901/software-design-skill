@@ -216,14 +216,16 @@ phương án:
 3. **Mức cô lập theo phong cách 3.1:**
    - Modular Monolith hay API + Worker nền → **mức 2**: một cụm CSDL, mỗi vùng một schema riêng (hạ
      xuống mức 1 — chung schema, tiền tố bảng — chỉ khi MVP rất nhỏ hay hệ quản trị không tách được
-     schema hay database, như SQLite). Với MySQL hay MariaDB, "schema"
+     schema hay database, như SQLite). Chọn mức 1 thì ô Quyết định của ADR 3.2 ghi rõ "mức cô lập 1, chung
+     schema", và cột Lưu trữ của mọi vùng ghi cùng một tên schema (SQLite: `Schema \`main\``); script kiểm
+     dựa vào hai chỗ này. Với MySQL hay MariaDB, "schema"
      chính là "database": mỗi vùng một database trên cùng máy chủ vẫn là mức 2; mô tả `ContainerDb`
      ghi `Schema: …` hay `Database: …` đều được;
    - Microservices hay lai → **mức 3** cho các dịch vụ tách riêng: mỗi dịch vụ một cụm CSDL riêng,
      tránh "monolith phân tán". Thêm một tiến trình dùng chung CSDL (ví dụ Worker thứ hai) không phải
      lai, vẫn mức 2.
-4. **Luật biên dữ liệu (cứng):** khối `_REF` chỉ giữ cột định danh tham chiếu; **cấm khóa ngoại xuyên
-   schema hay vùng**, **cấm `JOIN` hay ghi thẳng vào bảng của vùng khác**, kể cả khi chung một cụm.
+4. **Luật biên dữ liệu (cứng, khi có từ 2 vùng tham chiếu nhau):** khối `_REF` chỉ giữ cột định danh
+   tham chiếu; **cấm khóa ngoại xuyên schema hay vùng**, **cấm `JOIN` hay ghi thẳng vào bảng của vùng khác**, kể cả khi chung một cụm.
 5. **Xác nhận nhanh:** ghi cấu hình vào bảng Cư trú (mục 8), rồi hỏi một câu: `Đồng ý` / `Đổi hệ
    quản trị` (ghi tên vào ô khác). Có vùng xám về kho phụ trợ thì thêm một câu đánh đổi hẹp, 2 lựa chọn.
    Người dùng đổi hệ quản trị thì kiểm hệ mới còn giữ được mức cô lập và bất biến tức thời không. Lý
@@ -276,7 +278,9 @@ Sweeper, Transactional Outbox, Saga…). Mỗi mẫu hình cần bảng kỹ thu
 đặt hàng cho Bước 4. **Không vẽ** mầm vào `erDiagram` Chặng 2.
 
 **Xác nhận:** ghi ma trận (mục 9), hỏi một câu xác nhận (có thể gộp với câu đánh đổi nếu có ngã rẽ).
-**Ghi ADR (Bước 3.3)** cho mỗi ngã rẽ đã chọn. Đặt 3.3 `Đã chốt`.
+**Ghi ADR (Bước 3.3)** cho mỗi ngã rẽ đã chọn. Không có kênh nào (một vùng, không hệ thống ngoài, không
+câu treo giao tiếp) thì dưới tiêu đề ma trận ghi `Không áp dụng: <lý do>` (`foundations.md` mục 8) và ô ADR
+của 3.3 ghi `Không có ngã rẽ: <lý do>`. Đặt 3.3 `Đã chốt`.
 
 ## 7. Quy chuẩn sơ đồ `C4Container`
 
@@ -366,6 +370,8 @@ C4Container
   (hay cụm DB riêng ở mức 3).
 - Ngay dưới bảng là một dòng cố định: `Luật biên dữ liệu: khối _REF chỉ giữ định danh tham chiếu; cấm
   khóa ngoại xuyên schema, cấm JOIN hay ghi thẳng vào bảng của vùng khác.`
+- Không vùng nào có khối `_REF` (thường là dự án một vùng): bỏ dòng này và ADR về luật biên; script
+  không đòi.
 - Single-Writer của Bước 2 giữ nguyên: mỗi schema chỉ do module của vùng chủ ghi.
 
 ## 9. Quy chuẩn ma trận Giao tiếp
@@ -403,7 +409,9 @@ C4Container
 - ADR ghi cho ngã rẽ có phương án bị loại thật (người dùng chọn, hay Claude đề xuất khi được giao
   quyền). Mẫu hình hiển nhiên, không có lựa chọn thay thế đáng kể (bỏ qua thông báo trùng của cùng một
   giao dịch) chỉ ghi ở ma trận.
-- Có ít nhất một ADR cho mỗi bước con 3.1, 3.2, 3.3. Mỗi kho phụ trợ, broker, gateway có ADR chốt nó:
+- Có ít nhất một ADR cho mỗi bước con 3.1, 3.2, 3.3; bước con không có ngã rẽ thật nào (thường là 3.3 của
+  dự án một vùng, không hệ thống ngoài) thì ô ADR của nó trong mục tiến độ ghi `Không có ngã rẽ: <lý do>`
+  thay cho mã ADR. Mỗi kho phụ trợ, broker, gateway có ADR chốt nó:
   tên công nghệ nằm ở ô Quyết định đã chốt. Tên chỉ nằm ở ô Phương án đã loại là trái ADR.
 - **"Phương án đã loại" và "Ràng buộc xuống Bước 4" bắt buộc**: chúng là mỏ neo để phiên sau không gợi
   ý lại công nghệ đã bác bỏ, hay viết SQL xuyên schema. Không ghi `—` hay `Không`; thật sự không có
