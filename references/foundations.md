@@ -434,7 +434,18 @@ Mỗi file hướng dẫn bước ghi rõ mục nào được thay bằng dòng 
 
 ### 8.6. Hạng Mở rộng
 
-Chi tiết ở các file hướng dẫn bước (đoạn "Theo hạng").
+Mỗi việc chia chỉ làm khi chính số đo của nó vượt ngưỡng: dự án lên Mở rộng vì nhiều container mà ít
+vùng thì không chia bản đồ vùng, và ngược lại.
+
+| Số đo vượt ngưỡng | Bước | Thay đổi | Ở đâu |
+| :--- | :--- | :--- | :--- |
+| ≥ 9 vùng | 2 | Cột `Nhóm` trong Hồ sơ Vùng; Sơ đồ nhóm vùng; Sơ đồ 1A, 1B theo nhóm | `step-2-domains.md` mục 4.7 |
+| ≥ 8 container ứng dụng | 3 | Một `C4Container` mỗi hệ thống con; bảng Cư trú, ma trận có thể chia theo hệ thống con | `step-3-architecture.md` mục 7, đoạn "Nhiều hệ thống con" |
+| File `04-*.md` quá ~600 dòng | 4 | File thành thư mục cùng tên, mỗi phần một file | `step-4-detailed-design.md` mục 2, đoạn "Chia file theo thư mục" |
+
+Bảng chia thành nhiều bảng **cùng dòng tiêu đề** được script đọc như một bảng (ở mọi bước). Nâng từ Chuẩn
+lên Mở rộng thì các thay đổi trên là danh sách bổ sung của mục 8.4: bản đồ vùng chia theo nhóm phải qua
+lại điểm duyệt Mục 1 (chỉ trình phần chia nhóm; ranh giới vùng không đổi thì không hỏi lại).
 
 ## 9. Thay đổi sau khi thiết kế khép — giữ hồ sơ đồng bộ
 

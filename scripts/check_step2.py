@@ -209,11 +209,21 @@ def tables(text: str) -> list[LTable]:
 
 
 def find(tabs: list[LTable], *must: str) -> LTable | None:
+    """Bảng đầu tiên có đủ các cột; các bảng sau có đúng tiêu đề đó được gộp dòng vào.
+
+    Một bảng được phép chia thành nhiều bảng cùng tiêu đề (theo nhóm vùng, theo hệ thống con, theo file
+    ở hạng Mở rộng): script đọc chúng như một bảng.
+    """
+    first: LTable | None = None
+    rows: list[tuple[int, list[str]]] = []
     for t in tabs:
         joined = " | ".join(t.header).lower()
-        if all(m.lower() in joined for m in must):
-            return t
-    return None
+        if first is None and all(m.lower() in joined for m in must):
+            first = t
+            rows = list(t.rows)
+        elif first is not None and t.header == first.header:
+            rows.extend(t.rows)
+    return None if first is None else LTable(first.header, rows, first.line)
 
 
 def col(t: LTable, *keys: str) -> int | None:
@@ -496,6 +506,7 @@ class Charter:
     name: str
     role: str
     line: int
+    group: str = ""  # mã nhóm vùng (cột Nhóm, hạng Mở rộng)
 
 
 @dataclass
@@ -532,6 +543,7 @@ class Ctx:
     progress: dict[str, dict] = field(default_factory=dict)
     map_status: str | None = None
     compact: bool = False  # hạng Gọn, một vùng: không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng
+    grouped: bool = False  # hạng Mở rộng, ≥ 9 vùng: bản đồ vùng chia theo nhóm (cột Nhóm, sơ đồ nhóm vùng)
     docs: dict[str, DomainDoc] = field(default_factory=dict)
     channels: set[frozenset[str]] = field(default_factory=set)  # cặp vùng có mũi tên trên 1B
 
@@ -584,6 +596,10 @@ def load_charter(ctx: Ctx, text: str) -> None:
         rep.fail(1, DOMAINS_FILE, "thiếu bảng Hồ sơ Vùng (cột 'Mã vùng', 'Tên vùng', 'Vai trò', …)")
         return
     ci = {k: col(t, k) for k in ("Mã vùng", "Tên vùng", "Vai trò", "Trách nhiệm", "Phạm vi loại trừ")}
+    gc = next((i for i, h in enumerate(t.header) if h.strip().lower() == "nhóm"), None)
+    if gc is None and ctx.grouped:
+        rep.fail(1, f"{DOMAINS_FILE}:{t.line}", "hạng Mở rộng (≥ 9 vùng): bảng Hồ sơ Vùng cần cột 'Nhóm' ghi mã nhóm vùng "
+                 "(step-2-domains.md mục 4.7)")
     for key, idx in ci.items():
         if idx is None:
             rep.fail(1, f"{DOMAINS_FILE}:{t.line}", f"bảng Hồ sơ Vùng thiếu cột '{key}'")
@@ -611,7 +627,11 @@ def load_charter(ctx: Ctx, text: str) -> None:
         for key in ("Trách nhiệm", "Phạm vi loại trừ"):
             if ci[key] is not None and not cell(cells, ci[key]):
                 rep.fail(1, at, f"{code}: ô '{key}' trống")
-        ctx.charter[code] = Charter(code, name, role, line)
+        group = s1.strip_tags(cell(cells, gc)) if gc is not None else ""
+        if gc is not None and not s1.UPPER_SNAKE_RE.match(group):
+            rep.fail(1, at, f"{code}: cột Nhóm phải là mã nhóm ASCII UPPER_SNAKE_CASE (đang là '{group}')")
+            group = ""
+        ctx.charter[code] = Charter(code, name, role, line, group)
     if not ctx.charter:
         rep.fail(1, DOMAINS_FILE, "bảng Hồ sơ Vùng chưa có vùng nào")
 
@@ -646,19 +666,44 @@ def load_progress(ctx: Ctx, text: str) -> None:
 
 
 # ---------------------------------------------------------------- criterion 1: 02-domains.md
+GROUP_IN_HEADING_RE = re.compile(r"[Nn]hóm\s+`?([A-Z][A-Z0-9_]*)`?")
+MAX_GROUP_SIZE = 8
+
+
 def check_map(ctx: Ctx, text: str) -> None:
     rep = ctx.rep
     located = [loc for loc in blocks_with_heading(text) if loc.block.kind in ("flowchart", "graph")]
-    one_a = next((loc for loc in located if "1A" in loc.heading), None)
-    one_b = next((loc for loc in located if "1B" in loc.heading), None)
-    if one_a is None and not (ctx.compact and na_in(section_like(text, "1A"))):
+    one_as = [loc for loc in located if "1A" in loc.heading]
+    one_bs = [loc for loc in located if "1B" in loc.heading]
+    if not one_as and not (ctx.compact and na_in(section_like(text, "1A"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1A (khối flowchart dưới tiêu đề có '1A')")
-    elif one_a is not None:
-        check_1a(ctx, one_a)
-    if one_b is None and not (ctx.compact and na_in(section_like(text, "1B"))):
+    lanes: dict[str, int] = {}
+    for loc in one_as:
+        for code in check_1a(ctx, loc):
+            if code in lanes:
+                rep.warn(1, f"{DOMAINS_FILE}:{loc.fence}", f"Sơ đồ 1A: vùng {code} đã có khung ở sơ đồ 1A trước (dòng {lanes[code]})")
+            lanes.setdefault(code, loc.fence)
+    if one_as:
+        for code, ch in ctx.charter.items():
+            if code not in lanes:
+                rep.fail(1, f"{DOMAINS_FILE}:{ch.line}", f"vùng {code} có trong Hồ sơ Vùng nhưng không có khung trên 1A")
+    if not one_bs and not (ctx.compact and na_in(section_like(text, "1B"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1B (khối flowchart dưới tiêu đề có '1B')")
-    elif one_b is not None:
-        check_1b(ctx, one_b, text)
+    nodes: set[str] = set()
+    graph: dict[str, set[str]] = {}
+    for loc in one_bs:
+        n, edges = check_1b(ctx, loc)
+        nodes |= n
+        for a, b in edges:
+            graph.setdefault(a, set()).add(b)
+    if one_bs:
+        for code, ch in ctx.charter.items():
+            if code not in nodes:
+                rep.fail(1, f"{DOMAINS_FILE}:{ch.line}", f"vùng {code} không có nút trên 1B")
+        ctx.channels = {frozenset((a, b)) for a, dsts in graph.items() for b in dsts}
+        check_cycles(ctx, graph, text, one_bs[0])
+    if ctx.grouped or len(one_as) > 1 or len(one_bs) > 1:
+        check_groups(ctx, located, one_as, one_bs, graph)
     if ctx.map_status and ctx.map_status.startswith("Không áp dụng") and not ctx.compact:
         rep.fail(1, STATE_FILE, "bản đồ vùng chỉ được 'Không áp dụng' ở hạng Gọn có một vùng (foundations.md mục 8) — "
                  "vẽ Sơ đồ 1A, 1B và qua điểm duyệt bản đồ vùng")
@@ -667,7 +712,8 @@ def check_map(ctx: Ctx, text: str) -> None:
             rep.warn(2, f"{DOMAINS_FILE}:{no}", "nhắc tới Use Case — Bước 2 không làm Use Case")
 
 
-def check_1a(ctx: Ctx, loc: Located) -> None:
+def check_1a(ctx: Ctx, loc: Located) -> list[str]:
+    """Kiểm một Sơ đồ 1A; trả về các mã vùng có khung trên sơ đồ này."""
     rep = ctx.rep
     flow = parse_flowchart(loc.block)
     at = lambda no: f"{DOMAINS_FILE}:{no}"  # noqa: E731
@@ -691,9 +737,6 @@ def check_1a(ctx: Ctx, loc: Located) -> None:
             rep.warn(1, at(no), f"Sơ đồ 1A: nhãn khung {sid} nên là \"{want}\" (đang là \"{label}\")")
         if not flow.lane_members.get(sid):
             rep.warn(1, at(no), f"Sơ đồ 1A: vùng {sid} không giữ thực thể Nhóm 1 nào")
-    for code, ch in ctx.charter.items():
-        if code not in flow.lanes:
-            rep.fail(1, f"{DOMAINS_FILE}:{ch.line}", f"vùng {code} có trong Hồ sơ Vùng nhưng không có khung trên 1A")
     for nid, node in flow.nodes.items():
         lanes = seen_in.get(nid, set())
         domain_lanes = [ln for ln in lanes if ln in ctx.charter]
@@ -712,11 +755,17 @@ def check_1a(ctx: Ctx, loc: Located) -> None:
             rep.fail(1, at(node.line), f"Sơ đồ 1A: {nid} là tham chiếu — 1A chỉ ghi thực thể vùng sở hữu")
         if nid in ctx.charter:
             rep.fail(1, at(node.line), f"Sơ đồ 1A: tên thực thể {nid} trùng mã vùng")
+        prev = ctx.owner_1a.get(nid)
+        if domain_lanes and prev and prev not in domain_lanes:
+            rep.fail(1, at(node.line), f"Sơ đồ 1A: {nid} nằm ở vùng {prev} trên một sơ đồ 1A khác — đồng sở hữu, "
+                     "quy về một vùng chủ")
         if domain_lanes:
             ctx.owner_1a.setdefault(nid, sorted(domain_lanes)[0])
+    return [sid for sid in flow.lanes if sid in ctx.charter]
 
 
-def check_1b(ctx: Ctx, loc: Located, text: str) -> None:
+def check_1b(ctx: Ctx, loc: Located) -> tuple[set[str], set[tuple[str, str]]]:
+    """Kiểm một Sơ đồ 1B; trả về (mã vùng có nút, các mũi tên giữa hai vùng)."""
     rep = ctx.rep
     flow = parse_flowchart(loc.block)
     at = lambda no: f"{DOMAINS_FILE}:{no}"  # noqa: E731
@@ -730,11 +779,7 @@ def check_1b(ctx: Ctx, loc: Located, text: str) -> None:
             continue
         if s1.strip_tags(node.label) != ctx.charter[nid].name:
             rep.fail(1, at(node.line), f"Sơ đồ 1B: nhãn nút {nid} phải trùng Tên vùng \"{ctx.charter[nid].name}\"")
-    for code, ch in ctx.charter.items():
-        if code not in flow.nodes:
-            rep.fail(1, f"{DOMAINS_FILE}:{ch.line}", f"vùng {code} không có nút trên 1B")
     pairs: dict[tuple[str, str], int] = {}
-    graph: dict[str, set[str]] = {}
     for e in flow.edges:
         if e.src == e.dst:
             rep.fail(1, at(e.line), f"Sơ đồ 1B: mũi tên vòng về chính vùng {e.src}")
@@ -746,8 +791,12 @@ def check_1b(ctx: Ctx, loc: Located, text: str) -> None:
         if (e.src, e.dst) in pairs:
             rep.warn(1, at(e.line), f"Sơ đồ 1B: hai mũi tên cùng chiều {e.src} → {e.dst} — gộp nhãn")
         pairs.setdefault((e.src, e.dst), e.line)
-        graph.setdefault(e.src, set()).add(e.dst)
-    ctx.channels = {frozenset((e.src, e.dst)) for e in flow.edges if e.src != e.dst}
+    return {n for n in flow.nodes if n in ctx.charter}, set(pairs)
+
+
+def check_cycles(ctx: Ctx, graph: dict[str, set[str]], text: str, loc: Located) -> None:
+    rep = ctx.rep
+    at = lambda no: f"{DOMAINS_FILE}:{no}"  # noqa: E731
     # Mỗi dòng xác nhận che đúng một vòng: tập vùng của dòng phải bằng tập vùng của vòng.
     acked = {frozenset(re.findall(r"[A-Z][A-Z0-9_]*", m.group("codes"))) for m in CYCLE_ACK_RE.finditer(text)}
     for cycle in simple_cycles(graph):
@@ -755,6 +804,78 @@ def check_1b(ctx: Ctx, loc: Located, text: str) -> None:
             rep.warn(1, at(loc.fence), "Sơ đồ 1B: vòng phụ thuộc " + " → ".join(cycle + cycle[:1]) +
                      " — dấu hiệu hỏi–đáp vòng tròn; hỏi người dùng, giữ thì ghi dòng 'Vòng phụ thuộc đã xác nhận: "
                      + " ↔ ".join(cycle) + " — <lý do>'")
+
+
+def check_groups(ctx: Ctx, located: list[Located], one_as: list[Located], one_bs: list[Located],
+                 graph: dict[str, set[str]]) -> None:
+    """Bản đồ vùng chia theo nhóm (hạng Mở rộng, step-2-domains.md mục 4.7)."""
+    rep = ctx.rep
+    lv = ctx.trail_level()
+    at = lambda no: f"{DOMAINS_FILE}:{no}"  # noqa: E731
+    group_of = {code: ch.group for code, ch in ctx.charter.items() if ch.group}
+    if not ctx.grouped:
+        rep.warn(1, DOMAINS_FILE, "bản đồ vùng có nhiều Sơ đồ 1A/1B: chia theo nhóm dành cho hạng Mở rộng (≥ 9 vùng); "
+                 "dưới ngưỡng đó vẽ một 1A và một 1B")
+    for code, ch in ctx.charter.items():
+        if not ch.group:
+            rep.fail(1, at(ch.line), f"{code}: bản đồ vùng chia theo nhóm thì mỗi vùng ghi cột Nhóm")
+    groups: dict[str, list[str]] = {}
+    for code, g in group_of.items():
+        groups.setdefault(g, []).append(code)
+    for g, members in sorted(groups.items()):
+        if len(members) > MAX_GROUP_SIZE:
+            rep.warn(1, DOMAINS_FILE, f"nhóm {g} có {len(members)} vùng — tách nhóm, mỗi nhóm tối đa {MAX_GROUP_SIZE} vùng "
+                     "để sơ đồ còn đọc được")
+    if ctx.grouped and len(groups) < 2:
+        rep.warn(1, DOMAINS_FILE, "hạng Mở rộng nhưng mới có một nhóm vùng — chia nhóm theo mục tiêu nghiệp vụ")
+    for kind, locs in (("1A", one_as), ("1B", one_bs)):
+        drawn: set[str] = set()
+        for loc in locs:
+            m = GROUP_IN_HEADING_RE.search(loc.heading)
+            if not m:
+                rep.fail(1, at(loc.fence), f"Sơ đồ {kind}: tiêu đề phải ghi nhóm (\"… — nhóm `MÃ_NHÓM`\")")
+                continue
+            g = m.group(1)
+            if g not in groups:
+                rep.fail(1, at(loc.fence), f"Sơ đồ {kind}: nhóm {g} không có trong cột Nhóm của Hồ sơ Vùng")
+                continue
+            drawn.add(g)
+            flow = parse_flowchart(loc.block)
+            if kind == "1A":
+                for sid, (_, no, _) in flow.lanes.items():
+                    if group_of.get(sid) not in (None, g):
+                        rep.fail(1, at(no), f"Sơ đồ 1A nhóm {g}: vùng {sid} thuộc nhóm {group_of[sid]} — vẽ ở 1A của nhóm đó")
+            else:
+                for e in flow.edges:
+                    if group_of.get(e.src) != g and group_of.get(e.dst) != g:
+                        rep.warn(1, at(e.line), f"Sơ đồ 1B nhóm {g}: mũi tên {e.src} → {e.dst} không chạm vùng nào của nhóm")
+        for g in sorted(set(groups) - drawn):
+            rep.fail(1, DOMAINS_FILE, f"nhóm {g} chưa có Sơ đồ {kind} (tiêu đề \"{kind}. … — nhóm `{g}`\")")
+    overview = next((loc for loc in located if "nhóm vùng" in loc.heading.lower()
+                     and "1A" not in loc.heading and "1B" not in loc.heading), None)
+    if overview is None:
+        rep.fail(1, DOMAINS_FILE, "chưa có Sơ đồ nhóm vùng (khối flowchart dưới tiêu đề có 'Sơ đồ nhóm vùng'; "
+                 "mỗi nhóm một nút, mũi tên gộp các trao đổi giữa hai nhóm)")
+        return
+    flow = parse_flowchart(overview.block)
+    for nid, node in flow.nodes.items():
+        if nid not in groups:
+            rep.fail(1, at(node.line), f"Sơ đồ nhóm vùng: nút '{nid}' không phải mã nhóm nào trong cột Nhóm")
+    for g in sorted(set(groups) - set(flow.nodes)):
+        rep.fail(1, at(overview.fence), f"Sơ đồ nhóm vùng: thiếu nút nhóm {g}")
+    drawn_pairs = {(e.src, e.dst) for e in flow.edges}
+    needed: dict[tuple[str, str], list[str]] = {}
+    for a, dsts in graph.items():
+        for b in dsts:
+            ga, gb = group_of.get(a), group_of.get(b)
+            if ga and gb and ga != gb:
+                needed.setdefault((ga, gb), []).append(f"{a} → {b}")
+    for (ga, gb), chans in sorted(needed.items()):
+        if (ga, gb) not in drawn_pairs:
+            rep.add(lv, 1, at(overview.fence), f"Sơ đồ nhóm vùng: thiếu mũi tên {ga} → {gb} (gộp {', '.join(chans)})")
+    for e in flow.edges:
+        if e.src != e.dst and (e.src, e.dst) not in needed and e.src in groups and e.dst in groups:
+            rep.warn(1, at(e.line), f"Sơ đồ nhóm vùng: mũi tên {e.src} → {e.dst} không ứng với trao đổi nào trên 1B")
 
 
 def simple_cycles(graph: dict[str, set[str]]) -> list[list[str]]:
@@ -1396,11 +1517,12 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     ctx = Ctx(directory, gate, map_gate, rep)
     raw = {n: (directory / n).read_text(encoding="utf-8") for n in required}
     texts = {n: blank_comments(t) for n, t in raw.items()}
+    import scale
+    ctx.compact = scale.compact_single_domain(directory)
+    ctx.grouped = scale.expanded_splits(directory)[0]
     load_tier1(ctx, texts[GLOSSARY_FILE])
     load_charter(ctx, texts[DOMAINS_FILE])
     load_progress(ctx, texts[STATE_FILE])
-    import scale
-    ctx.compact = scale.compact_single_domain(directory)
     check_map(ctx, texts[DOMAINS_FILE])
     load_domains(ctx)
     for doc in ctx.docs.values():

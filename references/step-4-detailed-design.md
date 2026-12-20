@@ -58,6 +58,20 @@ ngày 2026-12-20. Mẫu: `assets/templates/step-4/` — `04-data.md`,
 `04-contracts.md`, `04-flows.md`, `04-errors.md`, `README-progress.md`, `README-handoff.md`,
 `CLAUDE-glossary-rule.md`, `CLAUDE-design-sync-rule.md`.
 
+**Chia file theo thư mục (hạng Mở rộng).** Ở hạng Mở rộng, file nào trong bốn file `04-*.md` dài quá
+khoảng 600 dòng (thường `04-data.md` khi có từ 6 schema, `04-contracts.md` khi có nhiều container) thì
+thay file đó bằng **thư mục cùng tên** (`04-data/`, `04-contracts/`…), mỗi phần một file:
+- Tên file con có số đầu cho thứ tự đọc: `00-chung.md` giữ phần chung (quy ước vật lý, bảng chỉ mục hợp
+  đồng, vỏ lỗi…), rồi `10-<schema>.md`, `20-<schema>.md`… hay theo biên, theo hệ thống con.
+- Bảng dùng chung (Bảo vệ bất biến, Chỉ mục vật lý, bảng chỉ mục hợp đồng, Bảng 6B…) có thể chia vào từng
+  file con, **giữ đúng dòng tiêu đề bảng**.
+- Con trỏ ghi đường dẫn file con: `04-data/20-ledger.md: ledger.holds`, `04-contracts/10-api.md: C-03`.
+- Không giữ song song cả `04-data.md` lẫn `04-data/`: có file thì script đọc file.
+
+Script kiểm Bước 4 ghép các file con theo thứ tự tên rồi kiểm như một file, báo lỗi theo đường dẫn file
+con. Mục "Bàn giao lập trình" liệt kê thư mục (`04-data/`) thay cho tên file. Dưới hạng Mở rộng thì giữ
+bốn file.
+
 ## 3. Trình tự chạy Bước 4
 
 ```mermaid
@@ -126,7 +140,8 @@ cổng). Cổng cuối trình cả Bước 3 lẫn Bước 4, chạy script ki�
 cả hai `Đã duyệt (YYYY-MM-DD)` và ghi một dòng nhật ký `Duyệt` với cột Bước `3+4`. Bốn file `04-*.md` vẫn
 giữ (nâng hạng sau này không phải tách file); mục nào không có gì thì ghi `Không áp dụng`. **Giao dịch
 nhạy cảm `Không`**: bảng Kiểm soát đồng thời và `04-flows.md` được ghi `Không áp dụng`, `Idempotency-Key`
-là tùy chọn; `Có` thì bắt buộc như các mục dưới. **Mở rộng**: xem mục 2, đoạn "Chia file theo thư mục".
+là tùy chọn; `Có` thì bắt buộc như các mục dưới. **Mở rộng**: file quá dài thì chia theo thư mục, mục 2,
+đoạn "Chia file theo thư mục".
 
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
 với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần

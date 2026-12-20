@@ -200,6 +200,19 @@ def findings(directory: Path, gate: bool) -> list[tuple[str, str, str]]:
     return []
 
 
+def expanded_splits(directory: Path) -> tuple[bool, bool]:
+    """Hạng Mở rộng: (chia bản đồ vùng theo nhóm, chia sơ đồ khối theo hệ thống con).
+
+    Mỗi việc chia chỉ bắt buộc khi chính số đo của nó vượt ngưỡng Mở rộng: dự án lên Mở rộng vì nhiều
+    container mà ít vùng thì không phải nhóm vùng, và ngược lại.
+    """
+    prof = read_profile(directory)
+    if prof.effective_tier != "Mở rộng":
+        return False, False
+    m = measure(directory)
+    return (m.domains or 0) >= EXPANDED_MIN["domains"], (m.containers or 0) >= EXPANDED_MIN["containers"]
+
+
 def compact_single_domain(directory: Path) -> bool:
     """Hạng Gọn và tài liệu có tối đa một vùng: được bỏ Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng."""
     prof, m = read_profile(directory), measure(directory)

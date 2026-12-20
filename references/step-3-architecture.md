@@ -41,7 +41,7 @@ nào, schema nào; khối `_REF` không có khóa ngoại xuyên vùng; mẫu h�
 
 | # | Thành phần | Nơi đặt | Bắt buộc |
 | :--- | :--- | :--- | :--- |
-| 1 | Sơ đồ khối thực thi `C4Container` | `03-architecture.md` | 1 sơ đồ cho cả hệ thống |
+| 1 | Sơ đồ khối thực thi `C4Container` | `03-architecture.md` | 1 sơ đồ cho cả hệ thống (hạng Mở rộng từ 8 container ứng dụng: 1 sơ đồ mỗi hệ thống con, mục 7) |
 | 2 | Bảng Cư trú & cô lập dữ liệu theo vùng | `03-architecture.md` | 1 bảng, mỗi vùng một dòng |
 | 3 | Ma trận Giao tiếp, chịu lỗi & mầm Nhóm 3 | `03-architecture.md` | 1 bảng |
 | 4 | Bảng ADR | `adr.md` | 1 bảng, ghi cuốn chiếu từ 3.1 tới 3.3 |
@@ -117,7 +117,8 @@ Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi.
 - **Không có cổng duyệt riêng cho Bước 3**: xong 3.4 thì đặt Bước 3 `Chờ duyệt`, ghi nhật ký `Xin duyệt`
   với cột Bước `3 (chung cổng với 4)`, rồi vào Bước 4 ngay; Bước 3 và 4 được duyệt cùng lúc ở cổng cuối
   Bước 4.
-**Mở rộng**: xem mục 7, đoạn "Nhiều hệ thống con".
+**Mở rộng** (từ 8 container ứng dụng): sơ đồ khối chia theo hệ thống con, mục 7, đoạn "Nhiều hệ thống
+con". Hạng Mở rộng vì nhiều vùng mà ít container thì Bước 3 làm như hạng Chuẩn.
 
 **c. Bước 3.4 và cổng duyệt cuối Bước 3.** 3.4 là bước hợp nhất, không hỏi người dùng:
 1. `C4Container` có đủ container cuối cùng, đúng bố cục mục 7, script render sạch;
@@ -369,6 +370,24 @@ C4Container
     UpdateRelStyle(worker, ext1, $offsetY="-40")
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 ```
+
+**Nhiều hệ thống con (hạng Mở rộng, từ 8 container ứng dụng).** Một sơ đồ cho 8 container trở lên
+render ra chữ nhỏ không đọc được. Chia container thành **hệ thống con**: mỗi hệ thống con là các container
+cùng phục vụ một nhóm việc (thường ứng với một hay vài nhóm vùng của Bước 2), 3–7 container mỗi hệ thống
+con. Mỗi hệ thống con một sơ đồ, tiêu đề `## Sơ đồ khối thực thi — hệ thống con <tên>`, theo đủ bố cục
+chuẩn ở trên:
+- `System_Boundary` đầu tiên mang tên hệ thống con, chứa container của nó và kho dữ liệu nó dùng.
+- Container của hệ thống con khác mà sơ đồ này gọi tới: vẽ lại trong một `System_Boundary` thứ hai tên
+  `Hệ thống con <tên kia>`, **giữ đúng alias, loại, nhãn, công nghệ** như ở sơ đồ gốc của nó. Khung này
+  khai báo **sau cùng**, sau khung Hệ thống bên ngoài, để nằm dưới cùng: mũi tên ra hệ thống ngoài không
+  cắt qua nó. Kho dữ liệu dùng chung vẽ lại y hệt, trong khung của hệ thống con đang vẽ.
+- Chỉ vẽ `Person`, `System_Ext` và `Rel` chạm hệ thống con này. Mỗi `Person`, `System_Ext` của Bước 1
+  phải có trên ít nhất một sơ đồ.
+
+Bảng Cư trú và ma trận Giao tiếp có thể chia theo hệ thống con thành nhiều bảng **cùng dòng tiêu đề**,
+mỗi bảng dưới một tiêu đề `###` tên hệ thống con. Script kiểm Bước 3 đọc các sơ đồ như một (phần tử vẽ
+lại mà khai báo khác thì FAIL) và gộp các bảng cùng tiêu đề. Dưới 8 container ứng dụng thì vẽ một sơ đồ
+(script báo WARN khi chia).
 
 ## 8. Quy chuẩn bảng Cư trú theo vùng
 

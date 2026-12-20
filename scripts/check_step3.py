@@ -202,11 +202,12 @@ def load_step2(ctx: Ctx, text: str) -> None:
             code = s1.strip_tags(s2.cell(cells, cc))
             if code:
                 ctx.codes[code] = s2.cell(cells, nc)
-    one_b = next((loc for loc in s2.blocks_with_heading(text)
-                  if loc.block.kind in ("flowchart", "graph") and "1B" in loc.heading), None)
-    if one_b is not None:
-        flow = s2.parse_flowchart(one_b.block)
-        ctx.edges_1b = [(e.src, e.dst) for e in flow.edges if e.src != e.dst]
+    # Hạng Mở rộng vẽ 1B theo nhóm: gộp mọi Sơ đồ 1B, mỗi kênh một lần.
+    for loc in s2.blocks_with_heading(text):
+        if loc.block.kind in ("flowchart", "graph") and "1B" in loc.heading:
+            for e in s2.parse_flowchart(loc.block).edges:
+                if e.src != e.dst and (e.src, e.dst) not in ctx.edges_1b:
+                    ctx.edges_1b.append((e.src, e.dst))
 
 
 def c4_elements(block: s1.Block, where: str, rep: Report, crit: int) -> list[C4El]:
@@ -311,11 +312,41 @@ def check_c4(ctx: Ctx, text: str) -> None:
     if not blocks:
         rep.add(ctx.level("3.1"), 2, ARCH_FILE, "chưa có sơ đồ C4Container")
         return
-    if len(blocks) > 1:
-        rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — Bước 3 chỉ một sơ đồ cho cả hệ thống")
-    els = c4_elements(blocks[0], ARCH_FILE, rep, 2)
+    import scale
+    split = scale.expanded_splits(ctx.directory)[1]
+    if len(blocks) > 1 and not split:
+        rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — chỉ hạng Mở rộng (≥ 8 container ứng dụng) mới chia "
+                 "sơ đồ khối theo hệ thống con; dưới ngưỡng đó vẽ một sơ đồ cho cả hệ thống")
     at = lambda el: f"{ARCH_FILE}:{el.line}"  # noqa: E731
-    check_layout(ctx, blocks[0], els)
+    # Hạng Mở rộng: mỗi hệ thống con một sơ đồ; phần tử vẽ lại ở sơ đồ khác phải khai báo y hệt.
+    els: list[C4El] = []
+    declared: dict[str, C4El] = {}
+    rels: set[tuple[str, ...]] = set()
+    for block in blocks:
+        block_els = c4_elements(block, ARCH_FILE, rep, 2)
+        check_layout(ctx, block, block_els)
+        apps = {el.alias for el in block_els if el.func in APP_CONTAINER}
+        if split and len(blocks) == 1 and len(apps) >= scale.EXPANDED_MIN["containers"]:
+            rep.add(ctx.level("3.4") or "WARN", 2, f"{ARCH_FILE}:{block.lines[0][0]}",
+                    f"hạng Mở rộng: sơ đồ có {len(apps)} container ứng dụng — chia sơ đồ khối theo hệ thống con "
+                    "(step-3-architecture.md mục 7, đoạn 'Nhiều hệ thống con')")
+        for el in block_els:
+            if el.func in s1.REL:
+                key = tuple(el.args)
+                if key not in rels:
+                    rels.add(key)
+                    els.append(el)
+                continue
+            if el.func not in s1.PERSON | s1.EXTERNAL_SYSTEM | ALL_CONTAINER or not el.args:
+                els.append(el)
+                continue
+            prev = declared.get(el.alias)
+            if prev is None:
+                declared[el.alias] = el
+                els.append(el)
+            elif (prev.func, prev.label, prev.arg(2)) != (el.func, el.label, el.arg(2)):
+                rep.fail(2, at(el), f"{el.func}({el.alias}) khác khai báo ở dòng {prev.line} — phần tử vẽ lại ở sơ đồ "
+                         "hệ thống con khác phải giữ đúng loại, nhãn, công nghệ")
     aliases: dict[str, C4El] = {}
     for el in els:
         if el.func in s1.PERSON | s1.EXTERNAL_SYSTEM | s1.BOUNDARY | ALL_CONTAINER and el.args:

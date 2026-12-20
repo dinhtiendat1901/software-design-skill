@@ -41,8 +41,8 @@ Bước 2 có 2 tầng: **Tầng vĩ mô** cho cả hệ thống (Mục 1) và *
 
 | # | Thành phần | Mục | Nơi đặt | Bắt buộc? |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Sơ đồ 1A — Ranh giới vùng & chủ quyền thực thể (`flowchart`) | 1 | `02-domains.md` | Bắt buộc, 1 sơ đồ cho cả hệ thống, không mũi tên |
-| 2 | Sơ đồ 1B — Trao đổi giữa các vùng (`flowchart`) | 1 | `02-domains.md` | Bắt buộc, 1 sơ đồ, mỗi vùng một nút |
+| 1 | Sơ đồ 1A — Ranh giới vùng & chủ quyền thực thể (`flowchart`) | 1 | `02-domains.md` | Bắt buộc, 1 sơ đồ cho cả hệ thống, không mũi tên (hạng Gọn một vùng: `Không áp dụng`; hạng Mở rộng từ 9 vùng: 1 sơ đồ mỗi nhóm, mục 4.7) |
+| 2 | Sơ đồ 1B — Trao đổi giữa các vùng (`flowchart`) | 1 | `02-domains.md` | Bắt buộc, 1 sơ đồ, mỗi vùng một nút (Gọn một vùng: `Không áp dụng`; Mở rộng từ 9 vùng: 1 sơ đồ mỗi nhóm, cộng Sơ đồ nhóm vùng) |
 | 3 | Bảng Hồ sơ Vùng | 1 | `02-domains.md` | Bắt buộc, 1 bảng, vai trò `Core` / `Supporting` / `Generic` |
 | 4 | `erDiagram` Chặng 2 của vùng | 5 | `domains/<MÃ>.md` | Bắt buộc với vùng có dữ liệu |
 | 5 | Lưu đồ quy trình (`flowchart` chia làn) | 3 | `domains/<MÃ>.md` | Có chọn lọc (mục 7) |
@@ -105,8 +105,8 @@ theo thứ tự làm. Khi bắt đầu một vùng, bổ sung các mục còn l�
 tiêu đề của mỗi sơ đồ ghi `Không áp dụng: hạng Gọn, một vùng`; Hồ sơ Vùng vẫn có (một dòng); dòng tiến độ
 ghi `Bản đồ vùng (Mục 1): Không áp dụng — hạng Gọn, một vùng` và **bỏ điểm duyệt Mục 1**, vào thẳng vòng
 lặp của vùng. Gom cụm ra từ hai vùng trở lên thì dự án đã vượt hạng Gọn: nâng hạng theo `foundations.md`
-mục 8.4 (báo người dùng), vẽ 1A, 1B và qua điểm duyệt Mục 1 như hạng Chuẩn. **Mở rộng**: xem mục 4,
-đoạn "Nhóm vùng".
+mục 8.4 (báo người dùng), vẽ 1A, 1B và qua điểm duyệt Mục 1 như hạng Chuẩn. **Mở rộng** (từ 9 vùng):
+chia bản đồ vùng theo nhóm, mục 4.7.
 
 **c. Điểm duyệt Mục 1.** Thủ tục cổng duyệt của `foundations.md` mục 4, với các khác biệt:
 - đặt `Bản đồ vùng (Mục 1): Chờ duyệt` trong mục tiến độ, chạy script kiểm với `--map-gate`;
@@ -285,6 +285,29 @@ Khi làm sâu từng vùng:
    (và Hồ sơ Vùng nếu phạm vi đổi) ngay, không cần duyệt lại bản đồ vùng; liệt kê ở cổng duyệt cuối.
 3. **Cần kênh mới giữa hai vùng chưa nối,** hoặc chiều mới tạo vòng phụ thuộc: **dừng và hỏi** người
    dùng. Chỉ khi họ chốt mở kênh mới (thay vì đi qua vùng điều phối sẵn có) mới thêm mũi tên vào 1B.
+
+### 4.7. Nhóm vùng (hạng Mở rộng, từ 9 vùng)
+
+Từ 9 vùng, một Sơ đồ 1A và một Sơ đồ 1B có quá nhiều khung và mũi tên, render ra chữ nhỏ không đọc
+được. Khi Hồ sơ quy mô là hạng Mở rộng và Hồ sơ Vùng có từ 9 dòng, chia bản đồ vùng theo **nhóm vùng**:
+
+1. **Gom nhóm.** Mỗi nhóm là một cụm vùng phục vụ chung một mục tiêu nghiệp vụ (ví dụ nhóm Tiền, nhóm
+   Vận hành), tối đa 8 vùng một nhóm. Vùng trao đổi nhiều với nhau thì nên chung nhóm. Hỏi người dùng
+   cách gom bằng câu hỏi đánh đổi khi có hai cách gom hợp lý.
+2. **Cột `Nhóm`** thêm vào cuối bảng Hồ sơ Vùng: mã nhóm ASCII UPPER_SNAKE_CASE trong dấu `` ` ``.
+3. **Sơ đồ nhóm vùng** (tiêu đề `## Sơ đồ nhóm vùng`, đặt trước 1A): `flowchart LR`, mỗi nhóm một nút
+   (id là mã nhóm, nhãn là tên nhóm), mỗi cặp nhóm có trao đổi trên 1B một mũi tên gộp nhãn.
+4. **1A theo nhóm.** Mỗi nhóm một Sơ đồ 1A, tiêu đề `## 1A. Ranh giới vùng & chủ quyền thực thể — nhóm
+   `MÃ_NHÓM``, chỉ có khung của các vùng trong nhóm. Luật của mục 4.3 giữ nguyên trên từng sơ đồ; mỗi
+   thực thể vẫn nằm trong đúng một khung trên toàn bộ các sơ đồ.
+5. **1B theo nhóm.** Mỗi nhóm một Sơ đồ 1B, tiêu đề `## 1B. Trao đổi thông tin giữa các vùng — nhóm
+   `MÃ_NHÓM``: nút của các vùng trong nhóm, cộng nút của vùng nhóm khác có trao đổi với nhóm này; mũi tên
+   là mọi trao đổi chạm ít nhất một vùng của nhóm. Trao đổi giữa hai nhóm vẽ ở cả hai sơ đồ.
+
+Điểm duyệt Mục 1 trình Sơ đồ nhóm vùng trước, rồi từng cặp 1A, 1B theo nhóm. Script kiểm Bước 2 đọc mọi
+Sơ đồ 1A, 1B như một bản đồ, và kiểm cột Nhóm, tiêu đề có nhóm, vùng nằm đúng sơ đồ nhóm của nó, Sơ đồ
+nhóm vùng đủ nút và đủ mũi tên giữa các nhóm. Dưới 9 vùng thì không chia (script báo WARN). Dự án đã
+có bản đồ một sơ đồ mà lên 9 vùng thì đó là một việc bổ sung khi nâng hạng (`foundations.md` mục 8.4).
 
 ## 5. Vòng lặp 3 nhịp cho từng vùng
 

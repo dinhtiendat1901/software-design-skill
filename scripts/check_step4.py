@@ -112,10 +112,26 @@ MANUAL = {
 class Report:
     issues: dict[int, list[s1.Issue]] = field(default_factory=lambda: {k: [] for k in CRITERIA})
     missing: list[str] = field(default_factory=list)
+    # File Bước 4 chia theo thư mục (hạng Mở rộng): tên file gộp → [(dòng đầu trong văn bản gộp, file con, số dòng)]
+    parts: dict[str, list[tuple[int, str, int]]] = field(default_factory=dict)
 
     def add(self, level: str | None, crit: int, where: str, msg: str) -> None:
         if level:
-            self.issues[crit].append(s1.Issue(level, where, msg))
+            self.issues[crit].append(s1.Issue(level, self.locate(where), msg))
+
+    def locate(self, where: str) -> str:
+        """Đổi 'tên-file-gộp:dòng' về 'thư-mục/file-con:dòng' khi file đó được chia theo thư mục."""
+        name, _, line = where.partition(":")
+        segments = self.parts.get(name)
+        if not segments:
+            return where
+        if not line.isdigit():
+            return name[:-3] + "/" + (":" + line if line else "")
+        no = int(line)
+        for start, rel, count in segments:
+            if start <= no < start + count:
+                return f"{rel}:{no - start + 1}"
+        return f"{segments[-1][1]}:{no}"
 
     def fail(self, crit: int, where: str, msg: str) -> None:
         self.add("FAIL", crit, where, msg)
@@ -1149,7 +1165,7 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
         check_glossary_rule(ctx, handoff)
     if handoff:
         for name in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE, ADR_FILE):
-            if name not in handoff:
+            if name not in handoff and not (name in rep.parts and name[:-3] + "/" in handoff):
                 rep.warn(10, STATE_FILE, f"mục Bàn giao lập trình chưa liệt kê {name} trong thứ tự đọc")
         for code, decision in ctx.adr_codes.items():
             if "Thay bởi" in decision:
@@ -1183,16 +1199,19 @@ def check_glossary_rule(ctx: Ctx, handoff: str) -> None:
             rep.fail(10, str(path), f"khối {what} trong CLAUDE.md còn chỗ trống {{{{…}}}} — thay bằng đường dẫn thư mục tài liệu")
 
 
+PART_RE = r"(?:\.md|/[\w.-]+\.md)"  # 04-data.md hay, khi chia theo thư mục, 04-data/<file>.md
+
+
 def dead_pointers(ctx: Ctx, status: str) -> list[str]:
     """Con trỏ 04-flows.md: Luồng N, 04-contracts.md: C-xx, 04-data.md: schema.bảng không có thật."""
     bad = []
-    for m in re.finditer(r"04-flows\.md\s*:\s*Luồng\s+(\d+)", status):
+    for m in re.finditer(rf"04-flows{PART_RE}\s*:\s*Luồng\s+(\d+)", status):
         if ctx.flows and int(m.group(1)) not in ctx.flows:
             bad.append(f"Luồng {m.group(1)}")
-    for m in re.finditer(r"04-contracts\.md\s*:\s*`?(C-\d{2,})", status):
+    for m in re.finditer(rf"04-contracts{PART_RE}\s*:\s*`?(C-\d{{2,}})", status):
         if ctx.contract_ids and m.group(1) not in ctx.contract_ids:
             bad.append(m.group(1))
-    for m in re.finditer(r"04-data\.md\s*:\s*`?([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)", status):
+    for m in re.finditer(rf"04-data{PART_RE}\s*:\s*`?([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)", status):
         if m.group(1) in ctx.schemas and ctx.table(f"{m.group(1)}.{m.group(2)}") is None:
             bad.append(f"{m.group(1)}.{m.group(2)}")
     return bad
@@ -1284,16 +1303,45 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: s
 
 
 # ---------------------------------------------------------------- main
+SPLITTABLE = (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)
+
+
+def split_parts(directory: Path, name: str) -> list[Path]:
+    """File con của một tài liệu Bước 4 chia theo thư mục (04-data/*.md…), theo thứ tự tên; rỗng nếu không chia."""
+    folder = directory / name[:-3]
+    if (directory / name).exists() or not folder.is_dir():
+        return []
+    return sorted(folder.glob("*.md"))
+
+
+def read_doc(directory: Path, name: str, rep: Report) -> str:
+    """Đọc một tài liệu Bước 4; chia theo thư mục thì ghép các file con, ghi mốc dòng để báo đúng file con."""
+    parts = split_parts(directory, name)
+    if not parts:
+        return (directory / name).read_text(encoding="utf-8")
+    chunks, segments, start = [], [], 1
+    for path in parts:
+        text = path.read_text(encoding="utf-8")
+        if not text.endswith("\n"):
+            text += "\n"
+        count = text.count("\n")
+        segments.append((start, path.relative_to(directory).as_posix(), count))
+        chunks.append(text)
+        start += count
+    rep.parts[name] = segments
+    return "".join(chunks)
+
+
 REQUIRED = [DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE, ADR_FILE, STATE_FILE, OQ_FILE, ARCH_FILE,
             CONTEXT_FILE]
 
 
 def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     rep = Report()
-    rep.missing = [n for n in REQUIRED if not (directory / n).exists()]
+    rep.missing = [n for n in REQUIRED if not (directory / n).exists() and not split_parts(directory, n)]
     if rep.missing:
         return rep, 2
-    texts = {n: s2.blank_comments((directory / n).read_text(encoding="utf-8")) for n in REQUIRED}
+    texts = {n: s2.blank_comments(read_doc(directory, n, rep)) for n in REQUIRED}
     ctx = Ctx(directory, gate, rep)
     load_progress(ctx, texts[STATE_FILE])
     load_architecture(ctx, texts[ARCH_FILE])
