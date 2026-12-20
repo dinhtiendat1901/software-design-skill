@@ -213,8 +213,8 @@ không bắt tên cũ còn sót trong câu chữ.
    - Bước sau **chưa có** đặc tả: báo bước đó chưa có trong skill. Khi skill có bước đó thì mở
      phiên mới để bắt đầu.
    - **Bước 4 là bước cuối.** Duyệt xong là khép hồ sơ thiết kế: ghi mục "Bàn giao lập trình" vào
-     `README.md` (`step-4-detailed-design.md` mục 13), gợi ý mở phiên mới để viết code, rồi dừng.
-     Skill không viết code.
+     `README.md` và luật dùng từ điển vào `CLAUDE.md` ở gốc dự án (`step-4-detailed-design.md`
+     mục 13), gợi ý mở phiên mới để viết code, rồi dừng. Skill không viết code.
 
 ## 5. Cơ chế A — Từ điển phân tầng có kế thừa
 
@@ -228,6 +228,10 @@ không bắt tên cũ còn sót trong câu chữ.
 
 Bảng kỹ thuật Nhóm 3 (chống trùng, Outbox…) không vào Từ điển: định nghĩa và hạn dọn của chúng nằm ở
 bảng vòng đời bảng Nhóm 3 của `04-data.md` (tin #75), để Từ điển giữ thuần khái niệm nghiệp vụ.
+
+**Sau khi thiết kế khép**, từ điển (ba tầng, cùng bảng vòng đời Nhóm 3 và tên trạng thái) là từ vựng
+bắt buộc của giai đoạn triển khai: luật nằm ở `CLAUDE.md` của dự án, do Bước 4 ghi khi được duyệt
+(`step-4-detailed-design.md` mục 13; người dùng chốt ngày 2026-12-20).
 
 Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước lập ra tầng đó quy định.
 

@@ -87,6 +87,10 @@ Việc phải có trước khi viết code: tài liệu kỹ thuật kết nối
 mã lỗi) và Cổng Thông báo cho các Adapter của `C-08`, `C-09`, `C-10`; tài khoản môi trường thử của hai
 đối tác.
 
+Luật dùng từ điển khi triển khai: ghi ở `CLAUDE.md` của gốc dự án (khối `software-design:luat-tu-dien`).
+Khi trả lời, gọi khái niệm bằng đúng từ của từ điển (Tên hiển thị, lần đầu kèm Thuật ngữ chuẩn); từ chưa
+có trong từ điển thì giải thích ở cuối câu trả lời.
+
 ## Nhật ký cổng duyệt
 
 | Ngày | Bước | Sự kiện | Ghi chú |

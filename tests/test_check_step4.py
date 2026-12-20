@@ -625,5 +625,31 @@ class CheckStep4Test(unittest.TestCase):
         self.set_sub("4.4", "Đang làm")
         self.assertFails(11, "xin duyệt khi 4.4 đang 'Đang làm'")
 
+    # -- luật dùng từ điển khi triển khai (người dùng chốt ngày 2026-12-20)
+    def test_handoff_points_to_glossary_rule(self) -> None:
+        text = (self.dir / README).read_text(encoding="utf-8")
+        start = text.index("Luật dùng từ điển khi triển khai")
+        end = text.index("\n\n", start)
+        (self.dir / README).write_text(text[:start] + text[end + 2:], encoding="utf-8")
+        self.assertFails(10, "chưa có dòng 'Luật dùng từ điển khi triển khai'")
+
+    def test_claude_md_glossary_rule(self) -> None:
+        project = self.tmp / "project"
+        docs = project / "docs" / "design"
+        shutil.copytree(self.dir, docs)
+        rep, _ = chk.run(docs)
+        self.assertTrue(any("CLAUDE.md ở gốc dự án chưa có khối luật" in i.msg for i in rep.issues[10]))
+        rule = (TEMPLATES / "CLAUDE-glossary-rule.md").read_text(encoding="utf-8")
+        (project / "CLAUDE.md").write_text("# Dự án\n\nLuật riêng của đội.\n\n" + rule, encoding="utf-8")
+        rep, _ = chk.run(docs)
+        self.assertTrue(any("còn chỗ trống" in i.msg for i in rep.issues[10]))
+        (project / "CLAUDE.md").write_text("# Dự án\n\n" + rule.replace("{{docs/design}}", "docs/design"), encoding="utf-8")
+        rep, _ = chk.run(docs, gate=True)
+        self.assertEqual([i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"], [])
+
+    def test_glossary_rule_template_markers(self) -> None:
+        rule = (TEMPLATES / "CLAUDE-glossary-rule.md").read_text(encoding="utf-8")
+        self.assertLess(rule.index(chk.RULE_START), rule.index(chk.RULE_END))
+
 if __name__ == "__main__":
     unittest.main()

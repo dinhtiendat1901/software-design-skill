@@ -52,9 +52,11 @@ pseudocode (trùng công thức, Bảng Quyết định của Bước 2); test p
 | 6 | Câu hỏi treo đóng sổ | `open-questions.md` | Có |
 
 Thêm: ADR ghi tiếp vào `adr.md` với cột Bước `4.x`; tiến độ ở mục "Tiến độ Bước 4" của `README.md`;
-khi được duyệt, mục "Bàn giao lập trình" trong `README.md` (mục 13). Bốn file đầu ra và các mục do
-người dùng chốt ngày 2026-12-20. Mẫu: `assets/templates/step-4/` — `04-data.md`, `04-contracts.md`,
-`04-flows.md`, `04-errors.md`, `README-progress.md`, `README-handoff.md`.
+khi được duyệt, mục "Bàn giao lập trình" trong `README.md` và khối "Luật dùng từ điển khi triển khai"
+trong `CLAUDE.md` ở gốc dự án (mục 13). Bốn file đầu ra, các mục và luật dùng từ điển do người dùng chốt
+ngày 2026-12-20. Mẫu: `assets/templates/step-4/` — `04-data.md`,
+`04-contracts.md`, `04-flows.md`, `04-errors.md`, `README-progress.md`, `README-handoff.md`,
+`CLAUDE-glossary-rule.md`.
 
 ## 3. Trình tự chạy Bước 4
 
@@ -122,8 +124,9 @@ Chỉ ba quy ước vật lý chung và điều người dùng đã chọn mới
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
 với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần
 render sau 4.3). Phần trình bày thêm: số bảng mỗi schema, số hợp đồng mỗi biên, các luồng đã vẽ, số mã
-lỗi mỗi tầng, ADR `4.x`, câu treo đã đóng và đã `Hoãn`. Đây là cổng cuối của quy trình: sau khi duyệt,
-ghi mục "Bàn giao lập trình" (mục 13) rồi dừng.
+lỗi mỗi tầng, ADR `4.x`, câu treo đã đóng và đã `Hoãn`, và một dòng báo trước: duyệt xong sẽ ghi luật
+dùng từ điển vào `CLAUDE.md` của dự án. Đây là cổng cuối của quy trình: sau khi duyệt, ghi mục "Bàn giao
+lập trình" và luật dùng từ điển (mục 13) rồi dừng.
 
 **d. Phát hiện phải đổi kiến trúc của Bước 3** (thêm hay bỏ container, đổi kho, đổi cấp ranh giới của
 một kênh): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 3** theo `foundations.md` mục 2: chỉ làm
@@ -625,8 +628,26 @@ mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md
 - các câu treo đã `Hoãn`;
 - **việc phải có trước khi viết code**: tài liệu API đối tác còn thiếu, đường mạng, tài khoản đối tác,
   điều ADR để lại cho lúc triển khai (ghi `Không có` nếu không có);
+- dòng trỏ tới luật dùng từ điển trong `CLAUDE.md` (dưới đây);
 - lời nhắc mở **phiên mới** để viết code (Phase Reset: ngữ cảnh sạch, chỉ nạp hồ sơ đã khóa).
-Rồi dừng. Skill không viết code; phiên viết code đọc mục này là biết bắt đầu từ đâu.
+
+**Luật dùng từ điển khi triển khai** (người dùng chốt ngày 2026-12-20). Từ điển là từ vựng bắt buộc của
+giai đoạn viết code. Cùng lúc với mục bàn giao, ghi khối luật từ mẫu `CLAUDE-glossary-rule.md` vào
+`CLAUDE.md` ở **gốc dự án** (Claude Code tự nạp file này ở mọi phiên, nên phiên viết code luôn theo luật),
+thay `{{docs/design}}` bằng đường dẫn thật của thư mục tài liệu:
+- chưa có `CLAUDE.md` thì tạo file chỉ gồm khối đó;
+- đã có và đã có khối (hai dòng đánh dấu `software-design:luat-tu-dien`) thì thay đúng phần giữa hai dấu;
+- đã có mà chưa có khối thì thêm khối vào cuối file. Không sửa, không xóa nội dung khác của `CLAUDE.md`.
+Báo trong tin "Đã cập nhật": `CLAUDE.md: thêm luật dùng từ điển khi triển khai`. Tóm tắt luật:
+1. Nhắc tới thực thể, sự kiện, lệnh, vai trò, chính sách, trạng thái, khái niệm của hệ thống thì dùng đúng
+   từ của từ điển (Tầng 1, Tầng 2, Tầng 3, bảng Nhóm 3, tên trạng thái): gọi bằng Tên hiển thị, lần nhắc
+   đầu trong mỗi câu trả lời kèm Thuật ngữ chuẩn trong ngoặc ("Lịch hẹn (`APPOINTMENT`)"); không dùng tên
+   khác hay từ ở cột "Phân biệt & từ cấm dùng lẫn".
+2. Hạn chế tối đa từ mới. Bắt buộc dùng thì giải thích ở mục "Từ chưa có trong từ điển" cuối câu trả lời.
+3. Từ mới là khái niệm nghiệp vụ sẽ còn dùng lâu thì hỏi người dùng có bổ sung vào từ điển không; chỉ
+   ghi khi họ đồng ý.
+Luật không áp cho từ ngữ lập trình thông dụng (hàm, test, commit, migration).
+Rồi dừng. Skill không viết code; phiên viết code đọc mục bàn giao là biết bắt đầu từ đâu.
 
 ## 14. Rào chắn cứng
 
@@ -669,7 +690,7 @@ thì tách hay rút nhãn trước cổng duyệt.
 | 7 | Chỉ mục dẫn chiếu truy vấn thật, không thừa | Mỗi dòng chỉ mục có bảng thật và trỏ tới một luồng; không loại `Một phần` trên MySQL, MariaDB; cảnh báo chỉ mục trên bảng chỉ ghi thêm | Chỉ mục thật sự cần |
 | 8 | Tài liệu mã lỗi là file riêng, đủ vỏ, 6A, 6B | `04-errors.md` có vỏ JSON đủ khóa, 6A chỉ `VAL_*`, 6B có `Retryable` hợp lệ; mã chuẩn `TECH_IDEMPOTENCY_*` đúng mã biên và `Retryable`; `EXT_*_TIMEOUT*` không `500`; `04-contracts.md` không chứa bảng mã lỗi | Thông điệp lỗi không lộ nội bộ |
 | 9 | Mã lỗi khớp 3 chiều | Mã trong `Error Hooks` và `04-flows.md` có ở `04-errors.md`; mã ở `04-errors.md` được hợp đồng hay luồng dùng (không mồ côi); mỗi `INV-*` có mã `DOM_*` trỏ về nó, trừ dòng ghi `không mã lỗi` | Điều kiện chắn của vòng đời cũng có mã |
-| 10 | Câu hỏi treo đóng sổ | Không còn câu `Mở` khi 4.4 đã chốt hay `--gate`; nhắc câu chặng Bước 4 còn `Mở` sau khi bước con của nó chốt, câu của Bước 1–3 còn chờ quyết; `Hoãn` có lý do; sau khi duyệt có mục "Bàn giao lập trình" | — |
+| 10 | Câu hỏi treo đóng sổ, bàn giao | Không còn câu `Mở` khi 4.4 đã chốt hay `--gate`; nhắc câu chặng Bước 4 còn `Mở` sau khi bước con của nó chốt, câu của Bước 1–3 còn chờ quyết; `Hoãn` có lý do; sau khi duyệt có mục "Bàn giao lập trình" trỏ tới luật dùng từ điển, và (khi thư mục tài liệu là `docs/design`) `CLAUDE.md` ở gốc dự án có khối luật | — |
 
 Script còn báo `[Giả định]` (WARN), `(Claude đề xuất)` ở `04-*.md` và `open-questions.md` (INFO; WARN
 nếu còn sót sau khi duyệt), chỗ trống mẫu, khối `C4Component`, `classDiagram`, trạng thái Bước 3 phải

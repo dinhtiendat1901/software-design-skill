@@ -29,7 +29,9 @@ Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi 
 
 **Bước 4 là bước cuối.** Mọi bước đã duyệt thì hồ sơ thiết kế đã khép: chỉ trả lời câu hỏi, mở lại
 một bước khi người dùng yêu cầu rõ (`foundations.md` mục 2), hay nhắc mục "Bàn giao lập trình" trong
-`README.md`. Skill không viết code; việc viết code làm ở phiên mới.
+`README.md`. Skill không viết code; việc viết code làm ở phiên mới. Duyệt Bước 4 thì ghi luật dùng từ
+điển vào `CLAUDE.md` ở gốc dự án (`step-4-detailed-design.md` mục 13): từ đó mọi câu trả lời, cả lúc
+viết code, gọi khái niệm bằng đúng từ của từ điển, từ mới thì giải thích ở cuối câu trả lời.
 
 ## Luật không được vi phạm ở mọi bước
 

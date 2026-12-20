@@ -23,3 +23,7 @@ Ràng buộc ADR phải giữ khi viết code:
 Câu hỏi treo đã Hoãn: {{`OQ-xx` — lý do / Không có}}.
 
 Việc phải có trước khi viết code: {{tài liệu API đối tác còn thiếu, đường mạng, tài khoản đối tác… / Không có}}.
+
+Luật dùng từ điển khi triển khai: ghi ở `CLAUDE.md` của gốc dự án (khối `software-design:luat-tu-dien`).
+Khi trả lời, gọi khái niệm bằng đúng từ của từ điển (Tên hiển thị, lần đầu kèm Thuật ngữ chuẩn); từ chưa
+có trong từ điển thì giải thích ở cuối câu trả lời.

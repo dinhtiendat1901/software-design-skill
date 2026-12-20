@@ -1119,6 +1119,8 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
     handoff = s2.section(state_text, "Bàn giao lập trình")
     if approved and not handoff:
         rep.fail(10, STATE_FILE, "Bước 4 đã duyệt nhưng README.md chưa có mục '## Bàn giao lập trình' (mẫu README-handoff.md)")
+    if approved:
+        check_glossary_rule(ctx, handoff)
     if handoff:
         for name in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE, ADR_FILE):
             if name not in handoff:
@@ -1128,6 +1130,27 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
                 continue
             if code not in handoff:
                 rep.warn(10, STATE_FILE, f"mục Bàn giao lập trình chưa liệt kê ràng buộc của {code}")
+
+
+RULE_START, RULE_END = "software-design:luat-tu-dien:bat-dau", "software-design:luat-tu-dien:ket-thuc"
+
+
+def check_glossary_rule(ctx: Ctx, handoff: str) -> None:
+    """Sau khi duyệt: mục bàn giao trỏ tới luật dùng từ điển; CLAUDE.md ở gốc dự án có khối luật."""
+    rep = ctx.rep
+    if handoff and not re.search(r"(?i)luật dùng từ điển", handoff):
+        rep.fail(10, STATE_FILE, "mục Bàn giao lập trình chưa có dòng 'Luật dùng từ điển khi triển khai' trỏ tới CLAUDE.md")
+    here = ctx.directory.resolve()
+    if not (here.name == "design" and here.parent.name == "docs"):
+        return  # không đoán được gốc dự án: Claude tự xét CLAUDE.md
+    path = here.parent.parent / "CLAUDE.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    start, end = text.find(RULE_START), text.find(RULE_END)
+    if start < 0 or end < start:
+        rep.fail(10, str(path), "Bước 4 đã duyệt nhưng CLAUDE.md ở gốc dự án chưa có khối luật dùng từ điển "
+                 "(mẫu CLAUDE-glossary-rule.md, giữa hai dấu software-design:luat-tu-dien)")
+    elif "{{" in text[start:end]:
+        rep.fail(10, str(path), "khối luật dùng từ điển trong CLAUDE.md còn chỗ trống {{…}} — thay bằng đường dẫn thư mục tài liệu")
 
 
 def dead_pointers(ctx: Ctx, status: str) -> list[str]:

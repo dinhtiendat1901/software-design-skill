@@ -21,7 +21,8 @@ assets/templates/step-1/         khung 4 file tài liệu của Bước 1
 assets/templates/step-2/         khung 02-domains.md, file vùng, mục tiến độ trong README
 assets/templates/step-3/         khung 03-architecture.md, adr.md, mục tiến độ Bước 3
 assets/templates/step-4/         khung 04-data.md, 04-contracts.md, 04-flows.md, 04-errors.md, mục tiến độ
-                                 Bước 4, mục Bàn giao lập trình
+                                 Bước 4, mục Bàn giao lập trình, khối luật dùng từ điển cho
+                                 CLAUDE.md của dự án (CLAUDE-glossary-rule.md)
 assets/examples/banking/         bộ tài liệu đã qua cả 4 bước (4 vùng, 10 ADR), qua hết script kiểm
 scripts/check_step1.py           kiểm checklist 8 tiêu chí Bước 1 (--gate lúc xin duyệt)
 scripts/check_step2.py           kiểm checklist 10 tiêu chí Bước 2 (--map-gate, --gate)
