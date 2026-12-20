@@ -13,7 +13,8 @@ của thư mục đó). Từ điển của hồ sơ là **từ vựng bắt bu�
 - tên trạng thái: vòng đời (`stateDiagram-v2`) trong `{{docs/design}}/domains/*.md`.
 
 Các mã và tên đã có trong hồ sơ cũng tính là **đã định nghĩa**, không phải từ mới: mã và tên vùng
-(`{{docs/design}}/02-domains.md`), mã luật `INV-*`, `DT-*`, mã `ADR-*`, mã hợp đồng `C-*`, tên API, lệnh,
+(`{{docs/design}}/02-domains.md`), tên container (`03-architecture.md`), mã luật `INV-*`, `DT-*`, mã
+`ADR-*`, mã hợp đồng `C-*`, tên API, lệnh,
 cổng, sự kiện (`04-contracts.md`), số và tên luồng (`04-flows.md`), tên bảng, cột (`04-data.md`), mã lỗi
 (`04-errors.md`). Nhắc chúng thì dùng đúng như hồ sơ viết.
 
@@ -26,9 +27,11 @@ trạng thái hay khái niệm của hệ thống này:
    "Phân biệt & từ cấm dùng lẫn".
 3. Hạn chế tối đa từ ngữ mới chưa có trong từ điển. Trước khi dùng một từ mới, tra từ điển xem đã có
    khái niệm cùng nghĩa chưa.
-4. Bắt buộc phải dùng từ chưa có trong từ điển (khái niệm, trạng thái, tham số mới; tên mới cho bảng,
-   cột, hàm) thì ở **cuối câu trả lời** thêm mục "Từ chưa có trong từ điển": mỗi từ một dòng, giải thích
-   nghĩa của nó trong dự án này. Không có từ mới nào thì không viết mục này.
+4. Bắt buộc phải dùng từ chưa có trong từ điển (khái niệm, trạng thái, tham số mới) thì ở **cuối câu
+   trả lời** thêm mục "Từ chưa có trong từ điển": mỗi khái niệm một dòng, giải thích nghĩa của nó trong
+   dự án này. Bảng, cột mới thuộc một khái niệm đã liệt kê thì nêu chung trong dòng của khái niệm đó,
+   không liệt kê từng cột hiển nhiên (khóa, thời điểm, số tiền). Không có từ mới nào thì không viết mục
+   này.
 5. Trong các từ mới đó, có khái niệm nghiệp vụ sẽ còn dùng lâu thì kết mục bằng đúng một câu hỏi: có bổ
    sung các khái niệm đó vào từ điển không (nêu tầng sẽ ghi). Chỉ ghi khi người dùng đồng ý, theo đúng
    cột của bảng:
