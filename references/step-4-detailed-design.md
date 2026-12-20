@@ -643,9 +643,11 @@ Báo trong tin "Đã cập nhật": `CLAUDE.md: thêm luật dùng từ điển 
    từ của từ điển (Tầng 1, Tầng 2, Tầng 3, bảng Nhóm 3, tên trạng thái): gọi bằng Tên hiển thị, lần nhắc
    đầu trong mỗi câu trả lời kèm Thuật ngữ chuẩn trong ngoặc ("Lịch hẹn (`APPOINTMENT`)"); không dùng tên
    khác hay từ ở cột "Phân biệt & từ cấm dùng lẫn".
-2. Hạn chế tối đa từ mới. Bắt buộc dùng thì giải thích ở mục "Từ chưa có trong từ điển" cuối câu trả lời.
-3. Từ mới là khái niệm nghiệp vụ sẽ còn dùng lâu thì hỏi người dùng có bổ sung vào từ điển không; chỉ
-   ghi khi họ đồng ý.
+2. Mã và tên đã có trong hồ sơ (mã vùng, `INV-*`, `ADR-*`, `C-*`, tên API, lệnh, sự kiện, luồng, bảng,
+   cột, mã lỗi) tính là đã định nghĩa. Hạn chế tối đa từ mới. Bắt buộc dùng thì giải thích ở mục "Từ chưa
+   có trong từ điển" cuối câu trả lời; không có từ mới thì không viết mục đó.
+3. Từ mới là khái niệm nghiệp vụ sẽ còn dùng lâu thì kết mục bằng một câu hỏi có bổ sung vào từ điển
+   không; chỉ ghi khi người dùng đồng ý.
 Luật không áp cho từ ngữ lập trình thông dụng (hàm, test, commit, migration).
 Rồi dừng. Skill không viết code; phiên viết code đọc mục bàn giao là biết bắt đầu từ đâu.
 
