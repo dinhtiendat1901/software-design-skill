@@ -763,9 +763,11 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
     for m in NFR_HEADING_RE.finditer(texts.get(ARCH_FILE, "")):
         rep.warn(9, ARCH_FILE, f"mục '{m.group(0).strip()[:50]}' thuộc hạng mục Bước 3 đã bỏ (NFR, quy ước code, triển khai)")
     s2_status, line2 = steps.get("2", ("", 0))
-    if not s2_status.startswith("Đã duyệt"):
+    if not s2_status.startswith("Đã duyệt") and s3_status == "Cần rà lại":
+        rep.info(9, f"{STATE_FILE}:{line2}", f"Bước 2 đang '{s2_status}' — rà lại Bước 3 sau khi Bước 2 duyệt lại")
+    elif not s2_status.startswith("Đã duyệt"):
         rep.fail(9, f"{STATE_FILE}:{line2}", f"Bước 2 đang '{s2_status or '(không rõ)'}' — chỉ làm Bước 3 khi Bước 2 đã duyệt")
-    if ctx.gate and not (s3_status == "Chờ duyệt" or approved):
+    if ctx.gate and not (s3_status in ("Chờ duyệt", "Cần rà lại") or approved):
         rep.warn(9, f"{STATE_FILE}:{line3}", f"đang xin duyệt nhưng Bước 3 là '{s3_status}' — đặt 'Chờ duyệt' trước khi trình")
     if (ctx.gate or s3_status == "Chờ duyệt") and ctx.sub.get("3.4", "Chưa làm") != "Đã chốt":
         rep.add("FAIL" if ctx.gate else "WARN", 9, STATE_FILE,

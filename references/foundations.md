@@ -9,6 +9,7 @@
 6. Cơ chế B — erDiagram duy nhất, tiến hóa qua 3 chặng
 7. Quy ước Mermaid chung
 8. Quy mô dự án và đầu ra không áp dụng
+9. Thay đổi sau khi thiết kế khép — giữ hồ sơ đồng bộ
 
 ---
 
@@ -54,18 +55,23 @@ giải quyết xong; `Hoãn — <lý do>` khi người dùng chọn để phiên
 | Bước | Nội dung | Trạng thái | Tài liệu |
 | :--- | :--- | :--- | :--- |
 
-Giá trị hợp lệ của cột **Trạng thái**: `Chưa bắt đầu` → `Đang làm` → `Chờ duyệt` → `Đã duyệt (YYYY-MM-DD)`.
+Giá trị hợp lệ của cột **Trạng thái**: `Chưa bắt đầu` → `Đang làm` → `Chờ duyệt` → `Đã duyệt (YYYY-MM-DD)`,
+và `Cần rà lại` cho một bước đã duyệt mà một bước trước nó vừa bị mở lại (mục 9).
 
 Cách xác định bước hiện tại khi bắt đầu một phiên:
 - Có bước đang `Đang làm` hoặc `Chờ duyệt` → tiếp tục bước đó. Với `Chờ duyệt`: trình lại kết quả
   và hỏi duyệt (mục 4), không làm việc mới.
+- Không có bước nào như trên mà có bước `Cần rà lại` → rà lại bước sớm nhất trong số đó (mục 9).
 - Mọi bước đã làm đều `Đã duyệt` → bước kế tiếp là bước đầu tiên còn `Chưa bắt đầu`.
 - Người dùng muốn **mở lại** một bước đã duyệt: chỉ làm khi họ yêu cầu rõ. Đặt bước đó về
-  `Đang làm`, ghi một dòng vào nhật ký cổng duyệt, và bước đó phải qua cổng duyệt lại.
+  `Đang làm`, ghi một dòng vào nhật ký cổng duyệt, và bước đó phải qua cổng duyệt lại. **Mọi bước sau
+  nó đang `Đã duyệt` chuyển sang `Cần rà lại`**: tài liệu của chúng dựng trên phần sắp đổi, nên phải được
+  rà lại theo mục 9 trước khi coi là còn đúng.
 
 **Nhật ký cổng duyệt** (bảng cuối `README.md`) ghi một dòng cho mỗi sự kiện: `Xin duyệt`,
-`Cần sửa` (kèm điều người dùng muốn sửa), `Duyệt` (kèm tiêu chí chưa đạt nếu có), `Mở lại`, và `Sửa chữ
-Bước N` (sửa chữ một tài liệu đã duyệt mà không đổi nghĩa, khi đóng sổ câu treo ở Bước 4).
+`Cần sửa` (kèm điều người dùng muốn sửa), `Duyệt` (kèm tiêu chí chưa đạt nếu có), `Mở lại`, `Rà lại`
+(một bước `Cần rà lại` được xác nhận không phải đổi, mục 9), `Đổi hạng` (mục 8), và `Sửa chữ Bước N` (sửa
+chữ một tài liệu đã duyệt mà không đổi nghĩa).
 
 **Điểm duyệt giữa bước.** File hướng dẫn của một bước có thể đặt thêm điểm duyệt chính thức bên
 trong bước (ví dụ Bước 2 duyệt bản đồ vùng trước khi đi sâu từng vùng). Điểm duyệt đó đi đúng thủ
@@ -189,7 +195,9 @@ không bắt tên cũ còn sót trong câu chữ.
 
 1. **Tự kiểm.** Chạy script kiểm và script render của bước (nếu có), rồi tự rà các tiêu chí cần
    đánh giá nghĩa trong checklist của bước. Sửa hết lỗi tìm được. Còn `[Giả định]` thì hỏi cho xong
-   trước (một câu xác nhận gộp thường là đủ).
+   trước (một câu xác nhận gộp thường là đủ). Bước đang được **duyệt lại** sau khi mở lại (có bước sau
+   `Cần rà lại`) thì chạy thêm `scripts/check_all.py` để thấy ngay bước sau nào bị ảnh hưởng, và nêu điều
+   đó ở phần trình bày (mục 9).
 2. **Đặt trạng thái** bước là `Chờ duyệt` trong `README.md`, chạy lại script kiểm với `--gate`.
    Còn FAIL thì đặt lại `Đang làm` và sửa. Đạt thì ghi dòng nhật ký `Xin duyệt`.
 3. **Trình kết quả** trong một tin nhắn gọn:
@@ -349,4 +357,53 @@ Ví dụ: `Không áp dụng: hệ thống một vùng, không có hệ thống 
 bảng hay sơ đồ. Không dùng nó để bỏ qua một đầu ra có nội dung thật: lý do phải đúng với tài liệu (script
 còn kiểm vài điều kiện, ví dụ ma trận Giao tiếp chỉ được "không áp dụng" khi Bước 1–2 không có kênh nào).
 Mỗi file hướng dẫn bước ghi rõ mục nào được thay bằng dòng này.
+
+## 9. Thay đổi sau khi thiết kế khép — giữ hồ sơ đồng bộ
+
+Hồ sơ trong `docs/design` là **nguồn sự thật** của thiết kế suốt đời dự án, không chỉ tới lúc khép
+(người dùng chốt ngày 2026-12-20). Mục này áp dụng khi mọi bước đã duyệt mà dự án còn thay đổi, và cho mọi
+lần mở lại một bước đã duyệt.
+
+**9.1. Thay đổi tới từ đâu.** Người dùng yêu cầu đổi thiết kế hay thêm tính năng; phiên viết code gặp
+việc lệch hồ sơ (luật "giữ thiết kế đồng bộ" trong `CLAUDE.md`, `step-4-detailed-design.md` mục 13);
+người dùng hay phiên viết code phát hiện code đã lệch hồ sơ từ trước.
+
+**9.2. Phân loại: bước sớm nhất bị chạm.**
+
+| Thay đổi chạm tới | Bước sớm nhất |
+| :--- | :--- |
+| Tác nhân, hệ thống ngoài, phạm vi, tính năng người dùng thấy được | 1 |
+| Thực thể, quan hệ, quy tắc, bất biến, trạng thái, vòng đời, vùng nghiệp vụ | 2 |
+| Container, kho dữ liệu, mức cô lập, kênh giao tiếp, cơ chế chịu lỗi | 3 |
+| Bảng, cột, chỉ mục, hợp đồng, luồng giao dịch, khóa, mã lỗi | 4 |
+
+Chỉ đổi **chữ** mà không đổi nghĩa (tên hiển thị, lỗi chính tả, câu định nghĩa rõ hơn): sửa thẳng chỗ đó,
+ghi nhật ký `Sửa chữ Bước N`, chạy `scripts/check_all.py`. Không mở lại bước nào.
+
+**9.3. Thủ tục.**
+1. **Nói rõ và hỏi.** Nêu thay đổi chạm bước nào, phần tử nào, kéo theo bước sau nào. Người dùng chưa
+   yêu cầu mở lại rõ ràng thì hỏi một câu lựa chọn: `Mở lại Bước N` (khuyến nghị khi thay đổi cần làm
+   ngay) / `Hoãn` (ghi Câu hỏi treo chặng `Bước N — …`, để phiên bản sau). Giao quyền không đủ để mở lại
+   (mục 2): hỏi lại một câu đơn.
+2. **Mở lại Bước N** theo mục 2: `Đang làm`, nhật ký `Mở lại` kèm thay đổi; mọi bước sau đang `Đã duyệt`
+   chuyển `Cần rà lại`. Ghi thay đổi vào dòng `Ghi chú cho bước con sau:` (hay dòng tương đương) ở mục
+   tiến độ của Bước N để phiên sau biết đang đổi gì.
+3. **Chỉ làm lại phần bị chạm**, theo file hướng dẫn của Bước N (Bước 2: vùng bị chạm, qua Delta Queue;
+   Bước 3, 4: bước con bị chạm và các chiều sửa ngược). Rồi cổng duyệt Bước N (mục 4), kèm kết quả
+   `check_all.py` và danh sách phần tử ở bước sau có thể bị chạm.
+4. **Rà lại từng bước `Cần rà lại`**, từ sớm tới muộn:
+   - chạy script kiểm của bước đó với `--gate` (đã có trong `check_all.py`) và tự rà các phần tử trong
+     danh sách ở ý 3;
+   - không có gì phải đổi: trả trạng thái về `Đã duyệt (ngày duyệt cũ)`, ghi nhật ký `Rà lại` "không
+     đổi"; không cần hỏi duyệt;
+   - phải đổi: đặt `Đang làm`, sửa đúng phần bị chạm, rồi cổng duyệt bước đó, chỉ trình phần đã đổi.
+5. **Bước 4 được duyệt lại:** cập nhật mục "Bàn giao lập trình" (ADR mới, câu treo đã `Hoãn`) và các
+   khối luật trong `CLAUDE.md` nếu nội dung của chúng đổi.
+6. **Kết thúc:** `check_all.py` không còn FAIL; báo người dùng một tin gọn: bước nào đã đổi gì, bước nào
+   rà lại không đổi, phần code nào giờ mới được viết hay sửa.
+7. **Đo lại quy mô** (mục 8): số đo vượt ngưỡng hạng hiện tại thì đổi hạng theo mục 8 trong cùng lượt.
+
+**9.4. Code đã lệch hồ sơ.** Skill không đọc mã nguồn để so. Phiên viết code theo luật trong `CLAUDE.md`
+báo chỗ lệch; khi đó hỏi một câu lựa chọn: `Đưa thay đổi của code vào hồ sơ` (đi thủ tục 9.3) / `Sửa code
+theo hồ sơ`. Không tự chọn thay người dùng.
 

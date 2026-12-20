@@ -21,13 +21,15 @@ assets/templates/step-1/         khung 4 file tài liệu của Bước 1
 assets/templates/step-2/         khung 02-domains.md, file vùng, mục tiến độ trong README
 assets/templates/step-3/         khung 03-architecture.md, adr.md, mục tiến độ Bước 3
 assets/templates/step-4/         khung 04-data.md, 04-contracts.md, 04-flows.md, 04-errors.md, mục tiến độ
-                                 Bước 4, mục Bàn giao lập trình, khối luật dùng từ điển cho
-                                 CLAUDE.md của dự án (CLAUDE-glossary-rule.md)
+                                 Bước 4, mục Bàn giao lập trình, hai khối luật cho CLAUDE.md của
+                                 dự án (CLAUDE-glossary-rule.md, CLAUDE-design-sync-rule.md)
 assets/examples/banking/         bộ tài liệu đã qua cả 4 bước (4 vùng, 10 ADR), qua hết script kiểm
 scripts/check_step1.py           kiểm checklist 8 tiêu chí Bước 1 (--gate lúc xin duyệt)
 scripts/check_step2.py           kiểm checklist 10 tiêu chí Bước 2 (--map-gate, --gate)
 scripts/check_step3.py           kiểm checklist 8 tiêu chí Bước 3 (--gate); chạy lại kiểm Bước 2
 scripts/check_step4.py           kiểm checklist 10 tiêu chí Bước 4 (--gate); chạy lại kiểm Bước 3
+scripts/check_all.py             kiểm cả hồ sơ một lượt theo trạng thái từng bước (bước đã duyệt hay
+                                 cần rà lại chạy --gate); dùng khi mở lại một bước, rà lại, đổi hạng
 scripts/render_check.py          render tài liệu của dự án bằng Mermaid 11, dò nhãn thiếu/chồng,
                                  mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
                                  stateDiagram, erDiagram; chữ chồng trên sequenceDiagram
@@ -38,6 +40,7 @@ tests/test_check_step1.py        test script kiểm Bước 1 (ví dụ đạt +
 tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc flowchart/stateDiagram
 tests/test_check_step3.py        test script kiểm Bước 3
 tests/test_check_step4.py        test script kiểm Bước 4
+tests/test_check_all.py          test script kiểm cả hồ sơ
 tests/render_mermaid.py          dựng trang HTML render mọi khối Mermaid trong chính skill
 tools/package.py                 đóng gói dist/software-design.zip
 notes/                           ghi chú phát triển (không đóng gói)

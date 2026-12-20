@@ -1,6 +1,6 @@
 ---
 name: software-design
-description: Phân tích và thiết kế phần mềm TRƯỚC khi viết code, đi từng bước có cổng duyệt; tài liệu Markdown chứa sơ đồ Mermaid và bảng ngắn là mặt phẳng làm việc chung. Bước 1: bối cảnh hệ thống dạng hộp đen (C4Context, Từ điển, erDiagram hạt nhân). Bước 2: phân rã vùng nghiệp vụ và hành vi (bản đồ vùng, erDiagram từng vùng, lưu đồ, vòng đời trạng thái, bất biến). Bước 3: kiến trúc tổng thể HLD (C4Container, lưu trữ theo vùng, giao tiếp, ADR). Bước 4: thiết kế chi tiết LLD (erDiagram vật lý, hợp đồng, sequenceDiagram, mã lỗi). Dùng khi người dùng muốn phân tích yêu cầu, thiết kế hệ thống, kiến trúc hay mô hình dữ liệu cho phần mềm sắp xây ("phân tích thiết kế", "thiết kế hệ thống", "làm rõ yêu cầu", "system design", "domain model", "HLD", "LLD", "ADR"), khi họ đưa mô tả dự án và muốn đi từng bước trước khi code, hoặc khi docs/design đã có tài liệu của skill này và họ muốn tiếp tục, sửa hay duyệt một bước. Không dùng để viết code, giải thích code có sẵn, hay vẽ một sơ đồ lẻ ngoài quy trình thiết kế.
+description: Phân tích và thiết kế phần mềm TRƯỚC khi viết code, đi từng bước có cổng duyệt, co giãn theo quy mô dự án; tài liệu Markdown chứa sơ đồ Mermaid và bảng ngắn là mặt phẳng làm việc chung. Bước 1: bối cảnh hệ thống (C4Context, Từ điển, erDiagram hạt nhân). Bước 2: vùng nghiệp vụ (bản đồ vùng, erDiagram, lưu đồ, vòng đời, bất biến). Bước 3: kiến trúc HLD (C4Container, lưu trữ, giao tiếp, ADR). Bước 4: thiết kế chi tiết LLD (erDiagram vật lý, hợp đồng, sequenceDiagram, mã lỗi). Dùng khi người dùng muốn phân tích yêu cầu, thiết kế hệ thống, kiến trúc hay mô hình dữ liệu cho phần mềm sắp xây ("phân tích thiết kế", "thiết kế hệ thống", "làm rõ yêu cầu", "system design", "HLD", "LLD", "ADR"), khi họ đưa mô tả dự án và muốn đi từng bước trước khi code, khi docs/design đã có tài liệu của skill này và họ muốn tiếp tục, sửa hay duyệt một bước, hoặc khi thiết kế đã khép mà dự án đổi (tính năng mới, đổi bảng, API, luật) và hồ sơ cần cập nhật. Không dùng để viết code, giải thích code có sẵn, hay vẽ một sơ đồ lẻ.
 ---
 
 # Software Design — Phân tích & Thiết kế trước khi triển khai
@@ -29,9 +29,15 @@ Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi 
 
 **Bước 4 là bước cuối.** Mọi bước đã duyệt thì hồ sơ thiết kế đã khép: chỉ trả lời câu hỏi, mở lại
 một bước khi người dùng yêu cầu rõ (`foundations.md` mục 2), hay nhắc mục "Bàn giao lập trình" trong
-`README.md`. Skill không viết code; việc viết code làm ở phiên mới. Duyệt Bước 4 thì ghi luật dùng từ
-điển vào `CLAUDE.md` ở gốc dự án (`step-4-detailed-design.md` mục 13): từ đó mọi câu trả lời, cả lúc
-viết code, gọi khái niệm bằng đúng từ của từ điển, từ mới thì giải thích ở cuối câu trả lời.
+`README.md`. Skill không viết code; việc viết code làm ở phiên mới. Duyệt Bước 4 thì ghi hai khối luật
+vào `CLAUDE.md` ở gốc dự án (`step-4-detailed-design.md` mục 13): luật dùng từ điển (gọi khái niệm bằng
+đúng từ của từ điển, từ mới thì giải thích ở cuối câu trả lời) và luật giữ thiết kế đồng bộ (việc code
+lệch hồ sơ thì cập nhật thiết kế trước).
+
+**Dự án đổi sau khi thiết kế khép** (tính năng mới, đổi bảng, API, luật nghiệp vụ, hay phiên viết code
+báo chỗ lệch): theo `foundations.md` mục 9 — mở lại bước sớm nhất bị chạm, chuyển các bước sau sang
+`Cần rà lại`, rà lại lần lượt, kiểm cả hồ sơ bằng `scripts/check_all.py`. Hồ sơ là nguồn sự thật suốt
+đời dự án.
 
 ## Luật không được vi phạm ở mọi bước
 

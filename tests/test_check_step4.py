@@ -645,11 +645,31 @@ class CheckStep4Test(unittest.TestCase):
         self.assertTrue(any("còn chỗ trống" in i.msg for i in rep.issues[10]))
         (project / "CLAUDE.md").write_text("# Dự án\n\n" + rule.replace("{{docs/design}}", "docs/design"), encoding="utf-8")
         rep, _ = chk.run(docs, gate=True)
+        self.assertTrue(any("chưa có khối luật giữ thiết kế đồng bộ" in i.msg for i in rep.issues[10]))
+        sync = (TEMPLATES / "CLAUDE-design-sync-rule.md").read_text(encoding="utf-8")
+        (project / "CLAUDE.md").write_text("# Dự án\n\n" + rule.replace("{{docs/design}}", "docs/design") + "\n"
+                                           + sync.replace("{{docs/design}}", "docs/design"), encoding="utf-8")
+        rep, _ = chk.run(docs, gate=True)
         self.assertEqual([i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"], [])
 
     def test_glossary_rule_template_markers(self) -> None:
         rule = (TEMPLATES / "CLAUDE-glossary-rule.md").read_text(encoding="utf-8")
         self.assertLess(rule.index(chk.RULE_START), rule.index(chk.RULE_END))
+        sync = (TEMPLATES / "CLAUDE-design-sync-rule.md").read_text(encoding="utf-8")
+        self.assertLess(sync.index(chk.SYNC_START), sync.index(chk.SYNC_END))
+
+    def test_handoff_points_to_sync_rule(self) -> None:
+        text = (self.dir / README).read_text(encoding="utf-8")
+        start = text.index("Luật giữ thiết kế đồng bộ khi triển khai")
+        end = text.index("\n\n", start)
+        (self.dir / README).write_text(text[:start] + text[end + 2:], encoding="utf-8")
+        self.assertFails(10, "chưa có dòng 'Luật giữ thiết kế đồng bộ khi triển khai'")
+
+    def test_re_review_status_softens_predecessor_check(self) -> None:
+        self.set_row(README, "3", 3, "Đang làm")
+        self.assertFails(11, "Bước 3 đang 'Đang làm'")
+        self.set_step("Cần rà lại")
+        self.assertClean(11, "Bước 3 đang 'Đang làm'")
 
     # -- co giãn theo quy mô, giai đoạn 1
     def replace_section(self, name: str, heading: str, body: str) -> None:

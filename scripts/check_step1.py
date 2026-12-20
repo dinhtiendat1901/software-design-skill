@@ -85,7 +85,7 @@ ASSUMPTION_RE = re.compile(r"\[Giả định\]", re.IGNORECASE)
 PROPOSAL_RE = re.compile(r"\(Claude đề xuất\)", re.IGNORECASE)
 TAG_RE = re.compile(r"\s*(\[Giả định\]|\(Claude đề xuất\))\s*", re.IGNORECASE)
 DOMAIN_CONCEPT_MAX = 8
-STATUS_RE = re.compile(r"^(Chưa bắt đầu|Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\))$")
+STATUS_RE = re.compile(r"^(Chưa bắt đầu|Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\)|Cần rà lại)$")
 # Ghi chú trỏ tới do bước sau thêm vào ô Định nghĩa (luật nền mục 5): không tính vào số câu.
 POINTER_RE = re.compile(r"\s*→\s*Bước\s*\d+\s*:.*$")
 
@@ -687,9 +687,9 @@ def check_state(directory: Path, rep: Report, gate: bool = False) -> None:
         value = clean_cell(cells[col]) if col is not None and col < len(cells) else ""
         if not STATUS_RE.match(value):
             rep.warn(9, f"{STATE_FILE}:{line}", f"trạng thái '{value}' không hợp lệ "
-                     "(Chưa bắt đầu / Đang làm / Chờ duyệt / Đã duyệt (YYYY-MM-DD))")
+                     "(Chưa bắt đầu / Đang làm / Chờ duyệt / Đã duyệt (YYYY-MM-DD) / Cần rà lại)")
         step = clean_cell(cells[step_col]) if step_col is not None and step_col < len(cells) else ""
-        if gate and step == "1" and not (value == "Chờ duyệt" or value.startswith("Đã duyệt")):
+        if gate and step == "1" and not (value in ("Chờ duyệt", "Cần rà lại") or value.startswith("Đã duyệt")):
             rep.warn(9, f"{STATE_FILE}:{line}",
                      f"đang xin duyệt nhưng trạng thái Bước 1 là '{value}' — đặt 'Chờ duyệt' trước khi trình")
 

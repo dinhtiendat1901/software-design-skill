@@ -1151,6 +1151,7 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
 
 
 RULE_START, RULE_END = "software-design:luat-tu-dien:bat-dau", "software-design:luat-tu-dien:ket-thuc"
+SYNC_START, SYNC_END = "software-design:dong-bo:bat-dau", "software-design:dong-bo:ket-thuc"
 
 
 def check_glossary_rule(ctx: Ctx, handoff: str) -> None:
@@ -1158,17 +1159,20 @@ def check_glossary_rule(ctx: Ctx, handoff: str) -> None:
     rep = ctx.rep
     if handoff and not re.search(r"(?i)luật dùng từ điển", handoff):
         rep.fail(10, STATE_FILE, "mục Bàn giao lập trình chưa có dòng 'Luật dùng từ điển khi triển khai' trỏ tới CLAUDE.md")
+    if handoff and not re.search(r"(?i)luật giữ thiết kế đồng bộ", handoff):
+        rep.fail(10, STATE_FILE, "mục Bàn giao lập trình chưa có dòng 'Luật giữ thiết kế đồng bộ khi triển khai' trỏ tới CLAUDE.md")
     here = ctx.directory.resolve()
     if not (here.name == "design" and here.parent.name == "docs"):
         return  # không đoán được gốc dự án: Claude tự xét CLAUDE.md
     path = here.parent.parent / "CLAUDE.md"
     text = path.read_text(encoding="utf-8") if path.exists() else ""
-    start, end = text.find(RULE_START), text.find(RULE_END)
-    if start < 0 or end < start:
-        rep.fail(10, str(path), "Bước 4 đã duyệt nhưng CLAUDE.md ở gốc dự án chưa có khối luật dùng từ điển "
-                 "(mẫu CLAUDE-glossary-rule.md, giữa hai dấu software-design:luat-tu-dien)")
-    elif "{{" in text[start:end]:
-        rep.fail(10, str(path), "khối luật dùng từ điển trong CLAUDE.md còn chỗ trống {{…}} — thay bằng đường dẫn thư mục tài liệu")
+    for (a, b), what, tpl in (((RULE_START, RULE_END), "luật dùng từ điển", "CLAUDE-glossary-rule.md"),
+                              ((SYNC_START, SYNC_END), "luật giữ thiết kế đồng bộ", "CLAUDE-design-sync-rule.md")):
+        start, end = text.find(a), text.find(b)
+        if start < 0 or end < start:
+            rep.fail(10, str(path), f"Bước 4 đã duyệt nhưng CLAUDE.md ở gốc dự án chưa có khối {what} (mẫu {tpl})")
+        elif "{{" in text[start:end]:
+            rep.fail(10, str(path), f"khối {what} trong CLAUDE.md còn chỗ trống {{{{…}}}} — thay bằng đường dẫn thư mục tài liệu")
 
 
 def dead_pointers(ctx: Ctx, status: str) -> list[str]:
@@ -1244,9 +1248,11 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: s
     for (name, sub), lines in pending.items():
         rep.warn(11, f"{name}:{lines[0]}", f"bước con {sub} đang làm: còn {len(lines)} chỗ trống của file mẫu "
                  f"(dòng {', '.join(map(str, sorted(set(lines))[:8]))}{'…' if len(set(lines)) > 8 else ''}) — điền hay xóa trước khi chốt {sub}")
-    if not s3_status[0].startswith("Đã duyệt"):
+    if not s3_status[0].startswith("Đã duyệt") and s4[0] == "Cần rà lại":
+        rep.info(11, f"{STATE_FILE}:{s3_status[1]}", f"Bước 3 đang '{s3_status[0]}' — rà lại Bước 4 sau khi Bước 3 duyệt lại")
+    elif not s3_status[0].startswith("Đã duyệt"):
         rep.fail(11, f"{STATE_FILE}:{s3_status[1]}", f"Bước 3 đang '{s3_status[0] or '(không rõ)'}' — chỉ làm Bước 4 khi Bước 3 đã duyệt")
-    if ctx.gate and not (s4[0] == "Chờ duyệt" or approved):
+    if ctx.gate and not (s4[0] in ("Chờ duyệt", "Cần rà lại") or approved):
         rep.warn(11, f"{STATE_FILE}:{s4[1]}", f"đang xin duyệt nhưng Bước 4 là '{s4[0]}' — đặt 'Chờ duyệt' trước khi trình")
     if ctx.sub.get("4.1", "Chưa làm") != "Chưa làm" and re.search(r"Ràng buộc xuống Bước 4\s*\|", adr_text):
         rep.add(ctx.level("4.1"), 11, ADR_FILE, "tiêu đề cột cuối của adr.md còn 'Ràng buộc xuống Bước 4' — đổi thành "

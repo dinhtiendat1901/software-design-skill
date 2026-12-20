@@ -56,7 +56,7 @@ khi được duyệt, mục "Bàn giao lập trình" trong `README.md` và khố
 trong `CLAUDE.md` ở gốc dự án (mục 13). Bốn file đầu ra, các mục và luật dùng từ điển do người dùng chốt
 ngày 2026-12-20. Mẫu: `assets/templates/step-4/` — `04-data.md`,
 `04-contracts.md`, `04-flows.md`, `04-errors.md`, `README-progress.md`, `README-handoff.md`,
-`CLAUDE-glossary-rule.md`.
+`CLAUDE-glossary-rule.md`, `CLAUDE-design-sync-rule.md`.
 
 ## 3. Trình tự chạy Bước 4
 
@@ -125,8 +125,8 @@ Chỉ ba quy ước vật lý chung và điều người dùng đã chọn mới
 với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần
 render sau 4.3). Phần trình bày thêm: số bảng mỗi schema, số hợp đồng mỗi biên, các luồng đã vẽ, số mã
 lỗi mỗi tầng, ADR `4.x`, câu treo đã đóng và đã `Hoãn`, và một dòng báo trước: duyệt xong sẽ ghi luật
-dùng từ điển vào `CLAUDE.md` của dự án. Đây là cổng cuối của quy trình: sau khi duyệt, ghi mục "Bàn giao
-lập trình" và luật dùng từ điển (mục 13) rồi dừng.
+dùng từ điển và luật giữ thiết kế đồng bộ vào `CLAUDE.md` của dự án. Đây là cổng cuối của quy trình: sau khi
+duyệt, ghi mục "Bàn giao lập trình" và hai khối luật (mục 13) rồi dừng.
 
 **d. Phát hiện phải đổi kiến trúc của Bước 3** (thêm hay bỏ container, đổi kho, đổi cấp ranh giới của
 một kênh): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 3** theo `foundations.md` mục 2: chỉ làm
@@ -640,7 +640,7 @@ mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md
 - các câu treo đã `Hoãn`;
 - **việc phải có trước khi viết code**: tài liệu API đối tác còn thiếu, đường mạng, tài khoản đối tác,
   điều ADR để lại cho lúc triển khai (ghi `Không có` nếu không có);
-- dòng trỏ tới luật dùng từ điển trong `CLAUDE.md` (dưới đây);
+- dòng trỏ tới hai khối luật trong `CLAUDE.md` (dưới đây);
 - lời nhắc mở **phiên mới** để viết code (Phase Reset: ngữ cảnh sạch, chỉ nạp hồ sơ đã khóa).
 
 **Luật dùng từ điển khi triển khai** (người dùng chốt ngày 2026-12-20). Từ điển là từ vựng bắt buộc của
@@ -661,7 +661,17 @@ Báo trong tin "Đã cập nhật": `CLAUDE.md: thêm luật dùng từ điển 
 3. Từ mới là khái niệm nghiệp vụ sẽ còn dùng lâu thì kết mục bằng một câu hỏi có bổ sung vào từ điển
    không; chỉ ghi khi người dùng đồng ý.
 Luật không áp cho từ ngữ lập trình thông dụng (hàm, test, commit, migration).
-Rồi dừng. Skill không viết code; phiên viết code đọc mục bàn giao là biết bắt đầu từ đâu.
+
+**Luật giữ thiết kế đồng bộ khi triển khai** (người dùng chốt ngày 2026-12-20). Cùng lúc, ghi khối thứ
+hai từ mẫu `CLAUDE-design-sync-rule.md` vào `CLAUDE.md` theo đúng cách trên (hai dòng đánh dấu
+`software-design:dong-bo`). Tóm tắt: hồ sơ là nguồn sự thật; trước khi viết code lệch hồ sơ (bảng, cột, API,
+sự kiện, mã lỗi, luồng, luật nghiệp vụ, kiến trúc, tính năng mới) thì dừng, nói rõ chỗ lệch, hỏi người
+dùng, rồi cập nhật thiết kế bằng skill theo `foundations.md` mục 9 trước khi code; chỉ đổi chữ thì sửa
+thẳng và ghi `Sửa chữ Bước N`; phát hiện code đã lệch hồ sơ thì báo và hỏi. Script kiểm đòi cả hai khối
+sau khi duyệt.
+
+Rồi dừng. Skill không viết code; phiên viết code đọc mục bàn giao là biết bắt đầu từ đâu. Thay đổi về
+sau đi theo `foundations.md` mục 9.
 
 ## 14. Rào chắn cứng
 

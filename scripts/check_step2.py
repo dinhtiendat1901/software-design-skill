@@ -1369,10 +1369,12 @@ def check_state_file(ctx: Ctx, text: str) -> None:
         for line, cells in t.rows:
             steps[cell(cells, sc)] = (cell(cells, vc), line)
     s1_status, line1 = steps.get("1", ("", 0))
-    if not s1_status.startswith("Đã duyệt"):
-        rep.fail(11, f"{STATE_FILE}:{line1}", f"Bước 1 đang '{s1_status or '(không rõ)'}' — chỉ làm Bước 2 khi Bước 1 đã duyệt")
     s2_status, line2 = steps.get("2", ("", 0))
-    if ctx.gate and not (s2_status == "Chờ duyệt" or s2_status.startswith("Đã duyệt")):
+    if not s1_status.startswith("Đã duyệt") and s2_status == "Cần rà lại":
+        rep.info(11, f"{STATE_FILE}:{line1}", f"Bước 1 đang '{s1_status}' — rà lại Bước 2 sau khi Bước 1 duyệt lại")
+    elif not s1_status.startswith("Đã duyệt"):
+        rep.fail(11, f"{STATE_FILE}:{line1}", f"Bước 1 đang '{s1_status or '(không rõ)'}' — chỉ làm Bước 2 khi Bước 1 đã duyệt")
+    if ctx.gate and not (s2_status in ("Chờ duyệt", "Cần rà lại") or s2_status.startswith("Đã duyệt")):
         rep.warn(11, f"{STATE_FILE}:{line2}", f"đang xin duyệt nhưng Bước 2 là '{s2_status}' — đặt 'Chờ duyệt' trước khi trình")
     if ctx.map_gate and not (ctx.map_status == "Chờ duyệt" or (ctx.map_status or "").startswith("Đã duyệt")):
         rep.warn(11, STATE_FILE, f"đang xin duyệt bản đồ vùng nhưng trạng thái là '{ctx.map_status}' — đặt 'Chờ duyệt' trước khi trình")

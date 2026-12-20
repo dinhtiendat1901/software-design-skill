@@ -27,3 +27,7 @@ Việc phải có trước khi viết code: {{tài liệu API đối tác còn t
 Luật dùng từ điển khi triển khai: ghi ở `CLAUDE.md` của gốc dự án (khối `software-design:luat-tu-dien`).
 Khi trả lời, gọi khái niệm bằng đúng từ của từ điển (Tên hiển thị, lần đầu kèm Thuật ngữ chuẩn); từ chưa
 có trong từ điển thì giải thích ở cuối câu trả lời.
+
+Luật giữ thiết kế đồng bộ khi triển khai: ghi ở `CLAUDE.md` của gốc dự án (khối `software-design:dong-bo`).
+Hồ sơ này là nguồn sự thật: việc code lệch hồ sơ thì cập nhật thiết kế trước bằng skill `software-design`
+(mở lại bước sớm nhất bị chạm, rà lại các bước sau), rồi mới code.
