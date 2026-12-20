@@ -121,6 +121,16 @@ def section(text: str, title: str) -> str:
     return rest[:n.start()] if n else rest
 
 
+def blank_section(text: str, title: str) -> str:
+    """Xóa nội dung mục `## <title>` (tới mục `##` kế tiếp) nhưng giữ số dòng."""
+    m = re.search(rf"^##\s+{re.escape(title)}\s*$", text, re.MULTILINE)
+    if not m:
+        return text
+    n = re.search(r"^##\s", text[m.end():], re.MULTILINE)
+    end = m.end() + n.start() if n else len(text)
+    return text[:m.start()] + "\n" * text[m.start():end].count("\n") + text[end:]
+
+
 def blank_comments(text: str) -> str:
     """Xóa nội dung comment HTML nhưng giữ số dòng."""
     return HTML_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
@@ -1382,7 +1392,9 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     check_progress(ctx)
     check_backpatch(ctx)
     check_open_questions(ctx, texts[OQ_FILE])
-    common = {DOMAINS_FILE: texts[DOMAINS_FILE], STATE_FILE: texts[STATE_FILE], OQ_FILE: texts[OQ_FILE]}
+    # Nhật ký cổng duyệt chép lại các điểm (Claude đề xuất) đã duyệt: không đếm lại.
+    common = {DOMAINS_FILE: texts[DOMAINS_FILE], STATE_FILE: blank_section(texts[STATE_FILE], "Nhật ký cổng duyệt"),
+              OQ_FILE: texts[OQ_FILE]}
     common.update({d.rel: d.text for d in ctx.docs.values()})
     check_common(ctx, common)
     check_state_file(ctx, texts[STATE_FILE])

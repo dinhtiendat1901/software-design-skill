@@ -60,12 +60,14 @@ interface ConfirmTransferResponse {
 }
 
 // [C-03] POST /api/v1/transfers/{transfer_order_id}/cancel — chỉ khi AWAITING_OTP hay FUNDS_HELD
+// Không Idempotency-Key: hủy lần hai gặp trạng thái CANCELLED, trả DOM_ORDER_NOT_CANCELLABLE, không ghi gì thêm
 interface CancelTransferResponse {
   transfer_order_id: string;
   status: "CANCELLED";
 }
 
 // [C-06] POST /api/v1/beneficiaries — thêm mục danh bạ
+// Không Idempotency-Key: UK (customer_id, target_account_number, target_bank_code) chặn bản ghi trùng
 interface CreateBeneficiaryRequest {
   target_account_number: string;  // varchar(34)
   target_bank_code: string;       // varchar(11)
@@ -76,6 +78,7 @@ interface CreateBeneficiaryResponse {
 }
 
 // [C-07] POST /api/v1/discrepancy-cases/{case_id}/conclusion — chỉ RECONCILIATION_OFFICER
+// Không Idempotency-Key: kết luận chỉ ghi một lần, lần sau trả DOM_CONCLUSION_ALREADY_RECORDED
 interface RecordConclusionRequest {
   outcome: "CONFIRMED_COMPLETED" | "CONFIRMED_FAILED";
   resolution_note: string;        // 1–2000 ký tự

@@ -73,7 +73,7 @@ flowchart TD
     Q1 -- "Đồng ý hoặc đổi" --> A2 --> A3 --> Q3
     Q3 -- "Đồng ý" --> A4 --> GATE --> CODE
     Q3 -- "Đổi cơ chế" --> A3
-    A3 -. "Cột version, chỉ mục" .-> A1
+    A3 -. "Cột version, chỉ mục, bảng chiếm chỗ" .-> A1
 ```
 
 **a. Vào bước.** Chỉ bắt đầu khi Bước 3 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ đây
@@ -81,7 +81,8 @@ là bước cuối, có hai câu xác nhận ngắn và cổng duyệt cuối). 
 file vùng (`erDiagram` Chặng 2, vòng đời, Bảng Bất biến, Từ điển Tầng 2), `glossary.md`,
 `open-questions.md`. Rồi:
 - đặt Bước 4 `Đang làm`, điền cột Tài liệu `[Dữ liệu](04-data.md) · [Hợp đồng](04-contracts.md) ·
-  [Luồng](04-flows.md) · [Mã lỗi](04-errors.md)`, chèn mục "Tiến độ Bước 4" từ `README-progress.md`;
+  [Luồng](04-flows.md) · [Mã lỗi](04-errors.md)`, chèn mục "Tiến độ Bước 4" từ `README-progress.md`
+  (từ dòng tiêu đề trở xuống, không chép khối chú thích);
 - tạo 4 file từ mẫu. Chỗ trống `{{…}}` ở mục của bước con chưa làm cứ để nguyên, script không báo.
 
 **Ngưỡng dựng nháp.** 4.1 dựng nháp `erDiagram` Chặng 3 của mọi schema ngay khi vào bước: mọi biến số
@@ -96,29 +97,49 @@ quyết định có phương án bị loại thật thì ghi ADR `4.x`; không g
   mục, trước khi viết tài liệu mã lỗi dựa trên chúng.
 
 Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi. Bước con sau chỉ bắt đầu khi bước trước
-đã `Đã chốt`, trừ chiều ngược 4.3 → 4.1 (cột `version`, chỉ mục) được sửa mà không mở lại 4.1.
+đã `Đã chốt`, trừ chiều ngược 4.3 → 4.1 được sửa mà không mở lại 4.1: cột `version`, chỉ mục, và bảng,
+cột hay giá trị `CHECK` phục vụ một cơ chế khóa (ví dụ bảng chiếm chỗ, mục 6) kèm ADR `4.3`. **Đặt một
+bước con `Đã chốt` thì đóng luôn câu treo chặng `Bước 4` mà nó giải** (mục 13); đừng để tới 4.4.
 
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
-với `--gate`. Phần trình bày thêm: số bảng mỗi schema, số hợp đồng mỗi biên, các luồng đã vẽ, số mã
+với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần
+render sau 4.3). Phần trình bày thêm: số bảng mỗi schema, số hợp đồng mỗi biên, các luồng đã vẽ, số mã
 lỗi mỗi tầng, ADR `4.x`, câu treo đã đóng và đã `Hoãn`. Đây là cổng cuối của quy trình: sau khi duyệt,
 ghi mục "Bàn giao lập trình" (mục 13) rồi dừng.
 
 **d. Phát hiện phải đổi kiến trúc của Bước 3** (thêm hay bỏ container, đổi kho, đổi cấp ranh giới của
 một kênh): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 3** theo `foundations.md` mục 2: chỉ làm
 lại phần bị đổi theo `step-3-architecture.md`, qua lại cổng duyệt Bước 3, rồi quay về bước con đang
-dở. Bước 4 không tự sửa tài liệu Bước 3. Thêm một bảng Nhóm 3 chưa có mầm ở Bước 3 (ví dụ sổ lọc
-trùng phía nhận sự kiện) **không** phải đổi kiến trúc: ghi ADR `4.x` nêu lý do.
+dở. Bước 4 không tự sửa tài liệu Bước 3. Người dùng **chưa muốn mở lại ngay**: ghi Câu hỏi treo chặng
+`Bước 3 — …`, cột Phát sinh `Bước 4 (4.x)`, ô câu hỏi nêu phần Bước 4 bị ảnh hưởng (mã hợp đồng, luồng);
+viết tài liệu Bước 4 trung lập với điểm đó; hỏi lại ở cuối 4.4 (mục 13): mở lại Bước 3 hay `Hoãn`.
+Script kiểm Bước 3 không báo câu treo này khi Bước 3 đã duyệt; script Bước 4 nhắc nó tới cổng.
+Thêm một bảng Nhóm 3 chưa có mầm ở Bước 3 (ví dụ sổ lọc trùng phía nhận sự kiện, bảng chiếm chỗ)
+**không** phải đổi kiến trúc: ghi ADR `4.x` nêu lý do.
 
 **e. Phát hiện quy tắc Bước 2 hay tài liệu Bước 1 cần đổi** (bất biến thiếu, trạng thái thiếu trên
 vòng đời): như `step-3-architecture.md` mục 3f — ghi Câu hỏi treo chặng `Bước 2 — …` hay
-`Bước 1 — …`, viết tài liệu Bước 4 trung lập với điểm chưa chốt, hỏi ở cổng.
+`Bước 1 — …`, viết tài liệu Bước 4 trung lập với điểm chưa chốt, hỏi ở cuối 4.4 (mục 13). Thuộc tính
+nghiệp vụ thiếu trên Chặng 2 mà Chặng 3 cần (ví dụ giờ kết thúc để kiểm chồng giờ) thì không phải câu
+treo: thêm cột, gắn `[Giả định]` ở chú thích cột, hỏi trong câu xác nhận 4.1. Chỉ khi nó đổi luật nghiệp
+vụ mới ghi câu treo chặng `Bước 2`.
 
 **f. Tách phiên.** Bước 4 dài (4 file, nhiều sơ đồ). Sau khi chốt 4.1 hay 4.2, nếu phiên đã dài thì
 gợi ý mở phiên mới. Trước khi dừng giữa chừng, ghi câu đang chờ vào dòng `Đang chờ người dùng:`, dữ
 kiện cho bước con sau vào dòng `Ghi chú cho bước con sau:`. Phiên mới mở đầu như `foundations.md`
 mục 2.
 
-**Thứ tự ưu tiên khi hỏi:** 4.1: kiểu khóa chính → độ chính xác tiền → hạn dọn bảng Nhóm 3. 4.2: tài
+**g. Yêu cầu mới lộ ra giữa bước** (người dùng nêu tính năng hay ràng buộc chưa có trong hồ sơ). Phân
+loại trước khi làm:
+- chỉ chạm chi tiết Bước 4 (một cột, một hợp đồng, một nhánh lỗi): làm luôn ở bước con đang làm;
+- đổi kiến trúc: mục 3d; đổi luật Bước 2 hay phạm vi Bước 1: mục 3e;
+- chạm cả hai: ghi một câu treo ở chặng sớm nhất bị chạm.
+Với hai loại sau, hỏi một câu lựa chọn: `Mở lại Bước N ngay` / `Treo tới cuối Bước 4` / `Ngoài phạm vi
+lần này (Hoãn)`. Khuyến nghị mở lại ngay khi yêu cầu chạm nhiều hợp đồng, luồng; treo khi chỉ chạm một
+hai chỗ. Câu treo ghi rõ phần Bước 4 bị ảnh hưởng để lúc đóng sổ biết sửa gì.
+
+**Thứ tự ưu tiên khi hỏi:** 4.1: kiểu khóa chính → độ chính xác tiền → hạn dọn bảng Nhóm 3 →
+thuộc tính thiếu (nếu có). 4.2: tài
 liệu API của đối tác (nếu có). 4.3: chỉ hỏi khi một bất biến có hai cách bảo vệ ngang nhau (khóa bi
 quan hay lạc quan) và hệ quả khác nhau với người dùng.
 
@@ -128,11 +149,18 @@ quan hay lạc quan) và hệ quả khác nhau với người dùng.
 trú và mầm Nhóm 3 (Bước 3), tự dựng lược đồ vật lý theo 4 bước: giải thể `_REF` → ánh xạ kiểu và cột
 đóng dấu → cấy bảng Nhóm 3 → hạ tầng hóa bất biến. Chỉ dừng xác nhận **3 quy ước vật lý chung** (nếu
 chưa chốt), ghi vào bảng "Quy ước vật lý chung" đầu `04-data.md`:
-1. Khóa chính toàn hệ thống: `UUIDv7` sinh ở ứng dụng (khuyến nghị: giữ thứ tự thời gian, ít phân mảnh
-   chỉ mục) hay `bigint` tự tăng.
-2. Độ chính xác tiền: `numeric(19,4)` hay `bigint` theo đơn vị nhỏ nhất.
+1. Khóa chính toàn hệ thống. Khuyến nghị theo hệ quản trị: PostgreSQL, SQL Server → `UUIDv7` sinh ở
+   ứng dụng (giữ thứ tự thời gian, ít phân mảnh chỉ mục, sinh được trước khi ghi); MySQL, MariaDB →
+   `bigint` tự tăng (khóa chính InnoDB là chỉ mục cụm, khóa 16 byte làm mọi chỉ mục phụ phình to), kèm
+   mã công khai ngẫu nhiên nếu ID lộ ra ngoài. Người dùng nêu dữ kiện mới (đội quen kiểu nào, cần sinh
+   ID ngoại tuyến) thì được đổi khuyến nghị, nói rõ vì sao đổi.
+2. Độ chính xác tiền: `numeric(19,4)` hay `bigint` theo đơn vị nhỏ nhất (tiền không có số lẻ như VND
+   hợp `bigint`).
 3. Hạn dọn bảng Nhóm 3 mặc định (ví dụ chống trùng 48 giờ, Outbox đã gửi 7 ngày); bảng nào khác mặc
    định thì ghi ở bảng vòng đời.
+
+Người dùng hay luật có yêu cầu **hạn giữ dữ liệu nghiệp vụ** (ví dụ giữ chứng từ thanh toán 5 năm) thì
+ghi thêm dòng `Hạn giữ dữ liệu nghiệp vụ` vào bảng quy ước; không hỏi riêng khi chưa ai nhắc.
 
 **Năm nguyên tắc:**
 1. **Mỗi schema một `erDiagram` Chặng 3.** Tên bảng `snake_case` số nhiều (`ACCOUNT` → `accounts`,
@@ -157,10 +185,15 @@ chưa chốt), ghi vào bảng "Quy ước vật lý chung" đầu `04-data.md`:
    - ràng buộc một dòng hay chống trùng → DDL ngay ở 4.1: `NOT NULL`, `UK`, `CHECK`;
    - ràng buộc cộng gộp nhiều dòng hay đối chiếu hai bảng (ví dụ `AVAILABLE_BALANCE >= 0`) → chuyển sang
      4.3, bảo vệ bằng khóa đồng thời trong giao dịch ngắn; ghi tên luồng sẽ bảo vệ nó.
+   Mỗi bất biến có một mã `DOM_*` báo vi phạm cho người dùng (mục 7). Ngoại lệ: không lời gọi hợp lệ
+   nào vi phạm được nó (chữ ký hợp đồng không cho sửa trường đó, hay giá trị do hệ thống tự sinh) thì
+   ô Cách bảo vệ ghi thêm `— không mã lỗi: chỉ code sai mới vi phạm`; vi phạm khi đó rơi vào lỗi chung
+   của bộ lọc ngoại lệ, không cần mã riêng. Bất biến người dùng có thể chạm (hai người cùng giữ một
+   chỗ, nhập trùng) luôn có mã, kể cả khi DDL chặn.
 5. **Khóa lược đồ hai nhịp.** Chỉ mục chưa chốt ở 4.1: lập nháp, chốt ở 4.3 khi đã có truy vấn thật.
 
-**Xác nhận:** hỏi một câu xác nhận 3 quy ước (gộp với `[Giả định]` khác nếu có). Ghi ADR `4.1` cho quy
-ước có phương án bị loại thật. Đặt 4.1 `Đã chốt`.
+**Xác nhận:** hỏi một câu xác nhận 3 quy ước (gộp với `[Giả định]` khác nếu có, như thuộc tính thiếu ở
+mục 3e). Ghi ADR `4.1` cho quy ước có phương án bị loại thật. Đặt 4.1 `Đã chốt`.
 
 ## 5. Bước 4.2 — Hợp đồng giao diện ở 3 đường biên (Mục 3)
 
@@ -173,7 +206,8 @@ dòng trên bảng chỉ mục hợp đồng (mục 10).
 
 **Biên 1 — API đồng bộ và cổng gọi đối tác.**
 - Chiều vào: `Method + Path` (hay tên RPC); header bắt buộc: `Authorization`, `Idempotency-Key` cho mọi
-  lệnh ghi nhạy cảm, `X-Trace-Id` nếu có; Request/Response DTO. Giao dịch có gọi đối tác phải phân
+  lệnh ghi (thiếu thì ghi lý do miễn ngay dưới chữ ký: `// Không Idempotency-Key: <lý do>`, ví dụ lệnh
+  ghi tự nhiên lũy đẳng), `X-Trace-Id` nếu có; Request/Response DTO. Giao dịch có gọi đối tác phải phân
   biệt **kết quả đã chốt** (`200`/`201`, ví dụ `COMPLETED`) với **đã nhận nhưng đang chờ đối soát**
   (`202`, ví dụ `PROCESSING_PENDING_RECON`), để client không tạo lệnh mới gây chuyển đúp.
 - Chiều ra: mỗi `System_Ext` nằm sau một **cổng nội bộ `*Port`** dùng kiểu dữ liệu của hệ thống
@@ -181,13 +215,19 @@ dòng trên bảng chỉ mục hợp đồng (mục 10).
   **bắt buộc** trả kiểu phân nhánh có ít nhất 3 kết cục: `ACK_*` (đã xử lý, kèm mã tham chiếu đối tác),
   `NACK_*` (từ chối rõ ràng, an toàn để giải tỏa), `UNKNOWN_TIMEOUT` (đứt kết nối, hết thời gian chờ,
   lỗi cổng trung gian: chưa biết đối tác đã ghi nhận chưa → giữ nguyên tài nguyên giữ tạm, chờ tra soát
-  theo vòng đời Bước 2). Không trả `boolean`, không ném ngoại lệ chung chung.
+  theo vòng đời Bước 2). Không trả `boolean`, không ném ngoại lệ chung chung. Luật "giữ nguyên, chờ tra
+  soát" áp cho lời gọi mà đối tác **có thể đã ghi nhận tiền hay hàng**. Lời gọi không để lại gì ở đối
+  tác (tạo link thanh toán khi khách chưa được chuyển đi, tra cứu) thì `UNKNOWN_TIMEOUT` được giải tỏa
+  ngay; ghi rõ điều đó ở nhánh luồng.
 
 **Biên 2 — cổng module trong tiến trình.** Mỗi kênh `In-Process` của ma trận Bước 3 đi qua cổng công
 khai của vùng đích (`<Vùng>ModuleFacade`). Chỉ truyền **Value DTO bất biến**, không ORM entity, không
 phiên DB. Mỗi phương thức ghi kèm **gợi ý biên giao dịch**: mặc định mỗi lần gọi tự mở và tự
 `COMMIT`/`ROLLBACK` một giao dịch ngắn trong schema của vùng đích, không kéo dài giao dịch xuyên schema
-hay xuyên lời gọi mạng.
+hay xuyên lời gọi mạng. **Ngoại lệ đã duyệt:** Bước 3 chốt một kênh ghi chung một giao dịch xuyên hai
+schema cùng kho (ô ma trận hay ADR, xem `step-3-architecture.md` mục 9) thì phương thức đó ghi `chạy
+trong giao dịch của bên gọi (ADR-xx)`. Bước 3 chỉ ghi ở ô ma trận mà chưa có ADR thì ghi ADR `4.2` dạng
+`Bổ sung ADR-xx:` nêu bất biến cần nó; đó không phải đổi kiến trúc. Không tự thêm ngoại lệ mới.
 
 **Biên 3 — gói tin sự kiện / Outbox.** Tách vỏ chuẩn (`event_id`, `event_type` dạng
 `<module>.<thực thể>.<động từ quá khứ>`, `schema_version`, `occurred_at` UTC, `producer_module`,
@@ -198,9 +238,9 @@ nhận lọc trùng vì Outbox gửi **ít nhất một lần** (Worker có th�
 
 | Nhóm dữ liệu | Kiểu CSDL (4.1) | JSON (Biên 1, 3) | Cổng module (Biên 2) |
 | :--- | :--- | :--- | :--- |
-| Tiền | `numeric(19,4)` / `bigint` | chuỗi thập phân `"1500000.0000"` + `currency` (hay số nguyên đơn vị nhỏ nhất) | `Decimal` |
-| Định danh | `uuid` / `bigint` | chuỗi; `bigint` cũng truyền dạng chuỗi (JavaScript chỉ chính xác tới 2^53) | `UUID` / `int64` |
-| Thời điểm | `timestamptz` / `datetime(3)` | chuỗi ISO-8601 UTC | `Instant` |
+| Tiền | `numeric(19,4)` / `bigint` | chuỗi thập phân `"1500000.0000"` + `currency`; tiền `bigint` thì chuỗi số nguyên theo đơn vị nhỏ nhất `"1500000"` | `Decimal`; tiền `bigint` thì `int64` |
+| Định danh | `uuid` / `binary_16` / `bigint` | chuỗi; `bigint` cũng truyền dạng chuỗi (JavaScript chỉ chính xác tới 2^53) | `UUID` / `int64` |
+| Thời điểm | `timestamptz` / `datetime_3` | chuỗi ISO-8601 UTC | `Instant` |
 | Trạng thái | `varchar` + `CHECK` | chuỗi in hoa khớp tập `CHECK` | kiểu liệt kê |
 
 **Tách luật kiểm thực sang Mục 6:** hợp đồng chỉ giữ cấu trúc trường, bắt buộc hay tùy chọn và một
@@ -217,8 +257,8 @@ mục hợp đồng phủ hết kênh của ma trận Bước 3.
 phối hợp nhiều schema, nhiều container hay gọi `System_Ext`; (c) luồng Worker quét Outbox, quét hết
 hạn. Bỏ qua đọc và CRUD đơn giản. Mỗi bất biến chuyển từ 4.1 sang phải có luồng bảo vệ nó.
 
-**Năm vai trò `participant`** (thay cho `C4Component`; khoảng 4–7 cột mỗi sơ đồ; cấm tên tùy hứng
-như `Manager`, `Helper`, `Processor`):
+**Năm vai trò `participant`** (thay cho `C4Component`; khoảng 4–6 cột mỗi sơ đồ, tối đa 7 — sơ đồ rộng
+hơn bị thu nhỏ khó đọc thì tách luồng; cấm tên tùy hứng như `Manager`, `Helper`, `Processor`):
 1. `*Handler` (hay `*Controller`) — nhận request, giải mã, kiểm thực tầng 1 (`VAL_*`) **trước khi chạm
    DB**, gọi `*UseCase`, đóng gói kết quả hay vỏ lỗi.
 2. `*UseCase` (hay `*AppService`) — điều phối kịch bản của module, quyết định lúc mở, đóng giao dịch,
@@ -226,27 +266,34 @@ như `Manager`, `Helper`, `Processor`):
    nhớ gộp vào cột này (mũi tên tự gọi hay ghi chú); chỉ tách `*RuleEngine` khi có bộ máy luật lớn thật.
 3. `*Facade` — cổng công khai của vùng khác trong cùng tiến trình, đúng tên ở Biên 2.
 4. `*Repo` — truy cập **đúng một schema**, ghi tên schema trong nhãn (`LedgerRepo (ledger)`); thể hiện
-   khóa dòng, cộng tổng kiểm tra, chèn và cập nhật. Không `*Repo` nào truy vấn xuyên hai schema.
+   khóa dòng, cộng tổng kiểm tra, chèn và cập nhật. Không `*Repo` nào truy vấn xuyên hai schema. Kho phụ
+   trợ đã có ADR (bộ đệm, kho khóa tạm) cũng là `*Repo`, nhãn ghi tên kho: `SeatLockRepo (redis)`.
 5. `*Port` (bọc `System_Ext`, đúng tên ở Biên 1) và `*Poller` hay `*Sweeper` (Worker chạy theo chu kỳ).
 
 **Giao dịch ngắn, tách mạng khỏi khóa DB.** Mỗi giao dịch cục bộ đóng trong một khung `rect`, dòng
-đầu là `Note over …: TX n (<schema>) — <việc>`. **Không bao giờ** để khung `rect` của giao dịch bao
+đầu là `Note over …: TX n (<schema>) — <việc>`; mọi `*Repo` gọi trong khung thuộc schema đó. Giao dịch
+xuyên schema đã duyệt (mục 5, Biên 2) ghi đủ các schema và mã ADR: `TX 1 (sales + revenue, ADR-12)`. **Không bao giờ** để khung `rect` của giao dịch bao
 lời gọi `*Port`: đối tác chậm 5–30 giây sẽ treo kết nối và khóa dòng, cạn connection pool. Mẫu chuẩn:
 1. giao dịch ngắn chốt bản ghi chống trùng `IN_PROGRESS`, khóa dòng kiểm bất biến, ghi trạng thái giữ
    chỗ (thực thể Nhóm 2, ví dụ khoản giữ `HELD`) rồi `COMMIT` ngay;
 2. gọi `*Port` ngoài mọi giao dịch, timeout chặt;
 3. giao dịch ngắn theo kết cục: `ACK_*` → quyết toán và **chèn `outbox_events` trong cùng giao dịch**
    (nguyên tử, không cần giao dịch phân tán); `NACK_*` → giải tỏa, đóng lệnh thất bại;
-   `UNKNOWN_TIMEOUT` → **không tự giải tỏa**, chuyển lệnh sang chờ tra soát, trả `202`.
+   `UNKNOWN_TIMEOUT` → **không tự giải tỏa**, chuyển lệnh sang chờ tra soát, trả `202` (trừ lời gọi
+   không để lại gì ở đối tác, mục 5).
 
 **Kiểm soát đồng thời.** Ghi bảng "Kiểm soát đồng thời" ở đầu `04-flows.md` (mục 11):
 
 | Bài toán | Cơ chế | Trên `sequenceDiagram` | Bổ sung ngược về 4.1 |
 | :--- | :--- | :--- | :--- |
 | Nhiều luồng cùng trừ hay giữ trên một chủ thể (bất biến cộng gộp) | Khóa bi quan `SELECT … FOR UPDATE` trên dòng cha | Xếp hàng trên ID chủ thể trong giao dịch ngắn | Chỉ mục tra nhanh các dòng con đang hiệu lực |
+| Một chỗ chỉ được một người giữ (ghế, khung giờ), dòng cha nằm ở schema khác hay hệ quản trị không có chỉ mục duy nhất một phần | **Bảng chiếm chỗ** trong schema của chủ ghi, `UK` trên khóa của chỗ; giữ = chèn dòng, nhả = xóa dòng | Chèn dòng chiếm chỗ đầu giao dịch; trùng `UK` → lỗi `DOM_*` | Thêm bảng chiếm chỗ (`Nhóm 2:` nếu là thực thể giữ chỗ của Bước 2, nếu không `Nhóm 3:`), ADR `4.3` |
 | Sửa hồ sơ ít va chạm (chống mất cập nhật) | Khóa lạc quan, cột `version` | `UPDATE … SET version = version + 1 WHERE id = ? AND version = ?`; 0 dòng → lỗi xung đột | Thêm `int version "NOT NULL, DEFAULT 1"` vào bảng đó |
 | Nhiều Worker cùng quét hàng đợi hay khoản hết hạn | `FOR UPDATE SKIP LOCKED` + `LIMIT n` | Mỗi Worker bốc một lô khác nhau | Chỉ mục khớp điều kiện chờ và thứ tự quét |
-| Hai request trùng tới cùng lúc | `INSERT … ON CONFLICT` / `UK` | Chèn bản ghi chống trùng đầu giao dịch đầu | Dựa trên `UK` đã khóa ở 4.1 |
+| Hai request trùng tới cùng lúc | Chèn có `UK`: `INSERT … ON CONFLICT DO NOTHING` (PostgreSQL, SQLite), `INSERT IGNORE` hay bắt lỗi trùng khóa (MySQL, MariaDB), `MERGE` (SQL Server) | Chèn bản ghi chống trùng đầu giao dịch đầu | Dựa trên `UK` đã khóa ở 4.1 |
+
+Không khóa dòng cha ở schema của vùng khác (cấm truy vấn xuyên schema); không dựa vào khóa khoảng trống
+của InnoDB để chặn trùng (dễ kẹt chéo): dùng bảng chiếm chỗ.
 
 **Nhánh lỗi.** Dùng `alt` / `else` cho các nhánh đụng khóa chống trùng, thiếu điều kiện bất biến,
 `NACK_*`, `UNKNOWN_TIMEOUT`; ghi mã lỗi tượng trưng và gợi ý `Retryable` ngay trên nhánh.
@@ -263,7 +310,8 @@ Không đánh chỉ mục thừa trên bảng chỉ ghi thêm. Luồng nào ch�
 
 **Từ điển Tầng 3:** dưới mỗi `sequenceDiagram`, một bảng ngắn cho lệnh, sự kiện, tham số kỹ thuật chỉ
 xuất hiện trong sơ đồ đó (mục 11). Tham số kỹ thuật (timeout, số lần thử, chu kỳ quét, kích thước lô)
-chốt con số ở đây.
+chốt con số ở đây. Tham số không thuộc luồng nào (nhịp làm mới màn hình, giới hạn tần suất) ghi ở bảng
+"Tham số kỹ thuật chung" đầu `04-flows.md`.
 
 **Xác nhận:** sau khi vẽ xong, hỏi một câu xác nhận gọn: cơ chế khóa từng bài toán, cột `version` đã
 bổ sung, bảng chỉ mục. Ghi ADR `4.3` cho ngã rẽ có phương án bị loại thật. Đặt 4.3 `Đã chốt`.
@@ -282,7 +330,8 @@ bổ sung, bảng chỉ mục. Ghi ADR `4.3` cho ngã rẽ có phương án bị
   - trùng key nhưng khác `request_hash` → `422`, `TECH_IDEMPOTENCY_MISMATCH`, `NO`;
   - lệch `version` hay hết thời gian chờ khóa dòng → `TECH_CONCURRENCY_CONFLICT`;
   - đối tác `UNKNOWN_TIMEOUT` → `202` kèm `EXT_*_TIMEOUT_PENDING`, không bao giờ `500` mù (client tưởng
-    lệnh chưa chạy rồi tạo lệnh mới bằng key mới).
+    lệnh chưa chạy rồi tạo lệnh mới bằng key mới); lời gọi không để lại gì ở đối tác thì `503`
+    `EXT_*_UNAVAILABLE`, `YES_BACKOFF`.
 
 **Vỏ lỗi thống nhất** (`error_code`, `message`, `retryable`, `retry_after_ms`, `trace_id`,
 `field_errors`). Bộ lọc ngoại lệ toàn cục ghi log nội bộ kèm `trace_id` và chỉ trả ra vỏ sạch. **Cấm**
@@ -293,11 +342,15 @@ tác.
 kèm **trạng thái để lại dưới DB**: chưa mở giao dịch / rollback sạch / commit `FAILED` và lưu kết quả
 chống trùng / giữ nguyên khoản giữ chờ tra soát.
 
-**Khớp 3 chiều.** Mỗi mã lỗi của `04-errors.md` khớp 1–1 với: `INV-*` / điều kiện chắn của Bước 2; dòng
-`Error Hooks` của `04-contracts.md`; nhánh `alt`/`else` của `04-flows.md`. Mã nào chỉ xuất hiện một
-phía là thiếu.
+**Khớp 3 chiều.** Ba chiều là tài liệu mã lỗi, hợp đồng và luồng:
+- mỗi mã trên dòng `Error Hooks` hay nhánh `alt`/`else` phải có dòng ở `04-errors.md`;
+- mỗi mã ở `04-errors.md` phải được ít nhất một dòng `Error Hooks` hay một nhánh luồng dùng (luồng chỉ
+  vẽ cho đường trọng yếu nên không phải mã nào cũng có nhánh; mã `Nội bộ` của Worker có thể chỉ ở luồng);
+- mỗi `DOM_*` trỏ về `INV-*` hay điều kiện chắn của Bước 2, và mỗi `INV-*` có một `DOM_*` (trừ ngoại lệ
+  "chỉ code sai mới vi phạm", mục 4).
 
-**Đóng sổ câu hỏi treo** (mục 13), đặt 4.4 `Đã chốt`, rồi cổng duyệt (mục 3c).
+**Việc cuối của 4.4: đóng sổ câu hỏi treo** (mục 13). Xong mới đặt 4.4 `Đã chốt`, render lại (mục 3c),
+rồi cổng duyệt.
 
 ## 8. Quy chuẩn `erDiagram` Chặng 3
 
@@ -331,17 +384,33 @@ erDiagram
     }
 ```
 
-- Mỗi schema một khối, đặt dưới tiêu đề `## Schema \`<schema>\` — erDiagram Chặng 3`.
-- **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu viết `numeric_19_4`,
-  `varchar_32`, `timestamptz`, `uuid`, `bigint`, `int`, `boolean`, `text`, `jsonb`, `date`… — không
-  ngoặc, không dấu phẩy. Kiểu tiền là `numeric_*` hay `bigint`, không bao giờ `float`, `double`, `real`.
+- Mỗi schema một khối, đặt dưới tiêu đề `## Schema \`<schema>\` — erDiagram Chặng 3`. Schema nhiều
+  bảng làm sơ đồ thu nhỏ khó đọc (trang render báo tỉ lệ dưới 0,5) thì tách các bảng Nhóm 3 đứng riêng
+  sang khối thứ hai, tiêu đề `## Schema \`<schema>\` — bảng Nhóm 3`.
+- **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu không ngoặc, không dấu phẩy,
+  theo hệ quản trị:
+
+| Dữ liệu | PostgreSQL | MySQL, MariaDB | SQL Server |
+| :--- | :--- | :--- | :--- |
+| Định danh | `uuid` / `bigint` | `bigint` / `binary_16` | `uniqueidentifier` / `bigint` |
+| Tiền | `numeric_19_4` / `bigint` | `decimal_19_4` / `bigint` | `decimal_19_4` / `bigint` |
+| Thời điểm (UTC) | `timestamptz` | `datetime_3` | `datetimeoffset` |
+| Chuỗi | `varchar_N`, `text` | `varchar_N`, `text` | `nvarchar_N` |
+| JSON | `jsonb` | `json` | `nvarchar_max` |
+| Đúng sai | `boolean` | `tinyint_1` | `bit` |
+
+  Kiểu tiền không bao giờ `float`, `double`, `real`.
+- **Chú thích cột ngắn** (khoảng 40 ký tự; `CHECK IN (…)` của cột `status` thì ghi đủ tập giá trị):
+  chú thích dài làm hộp bảng rộng, cả sơ đồ thu nhỏ. Ràng buộc
+  ghép dài (khóa duy nhất nhiều cột, `CHECK` nhiều vế) ghi đủ ở bảng nhỏ "Ràng buộc ghép" ngay dưới sơ
+  đồ; chú thích cột chỉ ghi `UK ghép, xem dưới`.
 - **Khóa chính:** mỗi bảng đúng một cột `PK` (khóa ghép thì `PK` trên từng cột); chú thích của cột `PK`
   mở đầu `Nhóm 1: <THỰC THỂ>`, `Nhóm 2: <THỰC THỂ>` (tên chuẩn của Chặng 2) hay `Nhóm 3: <MẦM>`. Nhờ vậy
   mỗi thực thể Chặng 2 khớp đúng một bảng. Bảng chỉ ghi thêm ghi thêm chữ `chỉ ghi thêm`.
 - **Khóa ngoại** chỉ trong cùng schema; nhãn quan hệ là tên cột khóa ngoại kèm `(FK)`. Tham chiếu sang
   schema khác là cột thường có `Ref: <schema>.<bảng> (No FK)`.
 - `status`: `varchar_N` + `CHECK IN (…)` liệt kê đúng tập trạng thái của vòng đời Bước 2.
-- Ngay dưới mỗi sơ đồ, không cần bảng giải thích cột: chú thích đã đủ.
+- Ngay dưới mỗi sơ đồ, không cần bảng giải thích cột: chú thích đã đủ (trừ bảng Ràng buộc ghép nếu có).
 
 ## 9. Quy chuẩn bảng chỉ mục & vòng đời bảng Nhóm 3
 
@@ -378,14 +447,19 @@ erDiagram
 - Sau bảng là các khối chữ ký, ký pháp **kiểu TypeScript trung lập** cho mọi dự án (người dùng chốt
   ngày 2026-12-20): ` ```typescript ` cho Biên 1, 2; ` ```json ` cho Biên 3. Khối `typescript` mở đầu
   bằng dòng chú thích `// [C-01] …` trùng mã trên bảng; khối `json` có khóa `"_comment"` mở đầu bằng
-  `[C-04]`. Một khối có thể chứa nhiều hợp đồng, mỗi hợp đồng một dòng `// [C-xx]`. Tiền là `string` (JSON) hay `Decimal` (Biên 2),
-  không bao giờ `number`. Cổng đối tác có kiểu kết quả gồm `UNKNOWN_TIMEOUT`. Biên 2 không có kiểu
-  tên `*Entity`, `*Repository`, `Session`, `EntityManager`.
+  `[C-04]`. Một khối có thể chứa nhiều hợp đồng, mỗi hợp đồng một dòng `// [C-xx]`.
+- Tiền là `string` (JSON) hay `Decimal` / `int64` (Biên 2), không bao giờ `number`, `float`, `double`,
+  ở mọi biên. Script nhận trường tiền theo tên (`amount`, `price`, `fee`, `fare`, `balance`, `total`,
+  `cost`, đuôi `_amount`, `_price`…).
+- Mỗi phương thức của `*Port` ghi việc hay thanh toán trả kiểu kết quả có `UNKNOWN_TIMEOUT`; không trả
+  `boolean`. Biên 2 không có kiểu tên `*Entity`, `*Repository`, `Session`, `EntityManager`.
+- Hợp đồng Loại `Lệnh ghi` có header `Idempotency-Key`, hay dòng `// Không Idempotency-Key: <lý do>`.
 
 ## 11. Quy chuẩn `sequenceDiagram` và Từ điển Tầng 3
 
 `04-flows.md` mở đầu bằng bảng "Kiểm soát đồng thời" (mục 6), cột thêm **Luồng** và **Bảng & cột**
-(ví dụ `` `ledger.accounts` FOR UPDATE ``, `` `profile.beneficiaries.version` ``). Rồi mỗi luồng một mục
+(ví dụ `` `ledger.accounts` FOR UPDATE ``, `` `profile.beneficiaries.version` ``), rồi bảng "Tham số kỹ
+thuật chung" (cột như Từ điển Tầng 3; ghi `Không có` khi không có). Rồi mỗi luồng một mục
 `## Luồng N — <tên>`, gồm một dòng mục đích (luồng nhóm (a), (b) hay (c) nào, bảo vệ `INV-*` nào), sơ đồ,
 và bảng Từ điển Tầng 3.
 
@@ -413,10 +487,13 @@ sequenceDiagram
 
 - `participant X as <Tên><Hậu tố>`; hậu tố là một trong `Handler`, `Controller`, `UseCase`,
   `AppService`, `Facade`, `Repo`, `Port`, `Poller`, `Sweeper`, `RuleEngine`. Nhãn của `*Repo` có tên
-  schema trong ngoặc. Từ 2 tới 7 cột.
-- Mỗi giao dịch một khung `rect`, dòng đầu `Note over …: TX n (<schema>) — <việc>`. Khung `rect` không
-  chứa lời gọi tới `*Port`.
+  schema (hay tên kho phụ trợ có ADR) trong ngoặc. Từ 2 tới 7 cột, nên 4–6.
+- Mỗi giao dịch một khung `rect`, dòng đầu `Note over …: TX n (<schema>) — <việc>`; mọi `*Repo` trong
+  khung thuộc schema ghi trên nhãn. Giao dịch xuyên schema đã duyệt: `TX n (a + b, ADR-xx) — <việc>`.
+  Khung `rect` không chứa lời gọi tới `*Port`.
 - Nhãn mũi tên ngắn: tên hàm và tham số chính, hay mã kết quả. Mã lỗi viết đúng tên ở `04-errors.md`.
+  Nhãn dài (nhiều mã lỗi, ghi chú giao dịch) thì xuống dòng bằng `<br/>`: nhãn dài giữa hai cột liền
+  nhau kéo giãn cả sơ đồ.
   Không dùng dấu `;` trong nhãn hay ghi chú (Mermaid coi là xuống dòng). Giao dịch một câu lệnh có thể
   ghi gọn trên nhãn mũi tên: `U->>PR: TX 3 (payment) — markPublished(event_id)`.
 - **Từ điển Tầng 3** ngay dưới sơ đồ (người dùng chốt ngày 2026-12-20):
@@ -425,8 +502,9 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- |
 | `INTERBANK_TIMEOUT` | Tham số kỹ thuật | Chờ phản hồi Mạng Liên ngân hàng tối đa 10 giây | `HOLD_TTL` (Tầng 2, `LEDGER`) |
 
-  Loại: `Lệnh`, `Sự kiện`, `Tham số kỹ thuật`. Không định nghĩa lại khái niệm đã có ở Tầng 1–2; con số
-  nghiệp vụ đã có ở tầng trên thì trỏ về, không chép.
+  Loại: `Lệnh`, `Sự kiện`, `Tham số kỹ thuật`. Không định nghĩa lại khái niệm đã có ở Tầng 1–2 (cột
+  Thuật ngữ không trùng thuật ngữ chuẩn của `glossary.md` hay Từ điển Tầng 2); con số nghiệp vụ đã có ở
+  tầng trên thì trỏ về, không chép.
 
 ## 12. Quy chuẩn tài liệu mã lỗi
 
@@ -449,16 +527,29 @@ sequenceDiagram
   không nằm ở 6B. Mỗi mã một dòng duy nhất trong cả tài liệu.
 - Cột **Tầng & vết nguồn** của `DOM_*` ghi mã `INV-*` hay điều kiện chắn (`[Guard] <vòng đời>: …`).
 - Cột **Retryable** là `NO`, `YES_SAME_KEY` hay `YES_BACKOFF`.
+- Mã chuẩn của mục 7 giữ đúng mã biên và `Retryable`: `TECH_IDEMPOTENCY_IN_PROGRESS` `409`
+  `YES_SAME_KEY`; `TECH_IDEMPOTENCY_MISMATCH` `422` `NO`. Mã `EXT_*_TIMEOUT*` không bao giờ `500`.
 
 ## 13. Câu hỏi treo, đóng sổ và bàn giao lập trình
 
 **Trạng thái câu hỏi treo** thêm giá trị thứ ba `Hoãn — <lý do>` (người dùng chốt ngày 2026-12-20,
 tương ứng "Deferred Backlog"): việc người dùng chọn để phiên bản sau, nằm ngoài hồ sơ thiết kế này.
-- Câu chặng `Bước 4` được đóng ngay ở bước con giải nó: `Đã giải quyết — <file>: <phần tử>` (ví dụ
-  `04-flows.md: Luồng 2`, `04-data.md: ledger.balance_holds`).
-- **Đóng sổ ở 4.4:** không còn câu `Mở` nào, ở mọi chặng. Câu còn `Mở` của Bước 1–3 (người dùng từng để
-  treo) được hỏi ở cổng bằng câu lựa chọn: mở lại bước đó (`foundations.md` mục 2) hay `Hoãn`. Không
-  tự đặt `Hoãn` thay người dùng.
+- Câu chặng `Bước 4` được đóng ngay khi bước con giải nó được đặt `Đã chốt`: `Đã giải quyết — <file>:
+  <phần tử>` (ví dụ `04-flows.md: Luồng 2`, `04-data.md: ledger.balance_holds`).
+- Câu đã đóng ở bước trước mà ghi "phần còn lại: `OQ-xx`" thì đã đủ; không phải sửa lại.
+- **Đóng sổ là việc cuối của 4.4**, trước khi đặt 4.4 `Đã chốt`: không còn câu `Mở` nào, ở mọi chặng.
+  Mỗi câu còn `Mở` (của Bước 1–3, hay câu treo phát sinh trong Bước 4 theo mục 3d, 3e, 3g) là một câu
+  hỏi lựa chọn, tối đa 4 câu một lượt (ngoại lệ của giới hạn 2–3 câu ở `foundations.md` mục 3.2: mỗi
+  câu chỉ cần chọn); nhiều hơn thì chia lượt, câu cùng bước đi cùng lượt. Phương án, khuyến nghị đặt
+  đầu kèm lý do một vế:
+  - `Mở lại Bước N` (`foundations.md` mục 2): khi điểm đó đổi nghĩa đã duyệt và ảnh hưởng hồ sơ ngay;
+  - `Sửa chữ, không mở lại`: chỉ cho câu treo về **chữ** (nhãn `Rel` thiếu chi tiết, ô Hồ sơ Vùng lệch
+    chữ với tài liệu sau) mà không đổi nghĩa đã duyệt. Sửa đúng chỗ đó, ghi dòng nhật ký `Sửa chữ Bước
+    N: <chỗ sửa>` (cột Bước ghi `4`), chạy lại script kiểm của bước đó; câu treo thành `Đã giải quyết —
+    sửa chữ <file>: <phần tử>`;
+  - `Hoãn`: tính năng để phiên bản sau, hồ sơ hiện tại vẫn đúng khi thiếu nó.
+- Không tự đặt `Hoãn` thay người dùng. Người dùng giao quyền thì ghi `Hoãn — (Claude đề xuất) <lý do>`
+  ở ô Trạng thái; nhãn được liệt kê ở cổng và bỏ khi duyệt như mọi điểm `(Claude đề xuất)`.
 
 **Bàn giao lập trình** (người dùng chốt ngày 2026-12-20). Ngay sau khi người dùng duyệt Bước 4, thêm
 mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md`:
@@ -492,26 +583,29 @@ python "<skill>/scripts/render_check.py" docs/design --only "04-*" --serve 0
 ```
 
 Script kiểm chặt dần theo mục tiến độ như Bước 3: phần của bước con chưa làm không bị báo (kể cả chỗ
-trống mẫu), đang làm thì WARN, đã chốt (hay `--gate`) thì FAIL. Script chạy lại script kiểm Bước 3 (và
-qua đó Bước 2): tài liệu trước phải vẫn đạt; WARN còn lại hiện thành INFO. Cách đọc kết quả và dùng
-script render: như `step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`).
+trống mẫu), đang làm thì WARN, đã chốt (hay `--gate`) thì FAIL. Vài điểm là lời khuyên nên luôn chỉ
+WARN: tên bảng `snake_case`, số cột `sequenceDiagram`, chỉ mục trên bảng chỉ ghi thêm. Script chạy lại
+script kiểm Bước 3 (và qua đó Bước 2): tài liệu trước phải vẫn đạt; WARN còn lại của Bước 2, 3 hiện
+thành INFO. Cú pháp Mermaid do script render kiểm. Cách đọc kết quả và dùng script render: như
+`step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`); sơ đồ `small` (quá rộng)
+thì tách hay rút nhãn trước cổng duyệt.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |
-| 1 | Mỗi schema một `erDiagram` Chặng 3 đúng cú pháp; không `*_REF`, không khóa ngoại xuyên schema | Đủ schema của bảng Cư trú; cú pháp; không hộp `_REF`; kiểu không ngoặc; mỗi bảng có `PK`; mỗi thực thể Chặng 2 khớp một bảng; mỗi `_REF` của Chặng 2 thành cột `Ref: … (No FK)`; tiền không kiểu số thực | Kiểu và độ dài cột hợp dữ liệu thật |
-| 2 | Mọi mầm Nhóm 3 thành bảng `Nhóm 3:` có hạn dọn | Mỗi mầm ở ma trận Bước 3 có bảng đúng schema; mỗi bảng Nhóm 3 có dòng vòng đời, hạn dọn không trống | Hạn dọn hợp nhu cầu tra soát |
+| 1 | Mỗi schema một `erDiagram` Chặng 3; không `*_REF`, không khóa ngoại xuyên schema | Đủ schema của bảng Cư trú; dòng thuộc tính đúng dạng, khối bảng đóng `}`; không hộp `_REF`; kiểu không ngoặc; mỗi bảng có `PK`; mỗi thực thể Chặng 2 khớp một bảng; mỗi `_REF` của Chặng 2 thành cột `Ref: … (No FK)`; tiền không kiểu số thực; `status` là `varchar` + `CHECK` khớp vòng đời | Kiểu và độ dài cột hợp dữ liệu thật |
+| 2 | Mọi mầm Nhóm 3 thành bảng `Nhóm 3:` có hạn dọn | Mỗi mầm ở ma trận Bước 3 có bảng đúng schema; mỗi bảng Nhóm 3 có dòng vòng đời, hạn dọn không trống; bảng Nhóm 3 không có mầm thì có ADR nhắc tên nó | Hạn dọn hợp nhu cầu tra soát |
 | 3 | Mọi `INV-*` được bảo vệ bằng DDL hay khóa + giao dịch | Mỗi `INV-*` của Bước 2 có dòng ở bảng Bảo vệ bất biến; dòng chuyển 4.3 có luồng trên `04-flows.md` nhắc mã đó | Cơ chế thật sự chặn được vi phạm |
-| 4 | Hợp đồng 3 biên đúng Zero-Float, UTC, Value DTO, `UNKNOWN_TIMEOUT` | Bảng chỉ mục hợp đồng; tiền không `number`; mỗi `*Port` có `UNKNOWN_TIMEOUT`; Biên 2 không lộ entity; sự kiện có vỏ chuẩn và `deduplication_key`; phủ kênh `In-Process`, hệ thống ngoài | Hợp đồng đủ cho luồng thật |
-| 5 | `sequenceDiagram` đúng 5 hậu tố, khung `rect` cho giao dịch ngắn, tách gọi mạng | Hậu tố `participant`, số cột, `rect` không chứa lời gọi `*Port`, `*Repo` ghi schema, có Từ điển Tầng 3 | Chọn đúng luồng trọng yếu |
+| 4 | Hợp đồng 3 biên đúng Zero-Float, UTC, Value DTO, `UNKNOWN_TIMEOUT` | Bảng chỉ mục hợp đồng; trường tiền không `number`, `float`, `double`; mỗi `*Port` có `UNKNOWN_TIMEOUT`, không phương thức nào trả `boolean`; lệnh ghi có `Idempotency-Key` hay lý do miễn; Biên 2 không lộ entity; sự kiện có vỏ chuẩn, `event_type` đúng dạng, có `deduplication_key`; phủ kênh `In-Process`, hệ thống ngoài | Hợp đồng đủ cho luồng thật |
+| 5 | `sequenceDiagram` đúng 5 hậu tố, khung `rect` cho giao dịch ngắn, tách gọi mạng | Hậu tố `participant`, số cột (WARN), `rect` không chứa lời gọi `*Port`; `*Repo` ghi schema hay kho có ADR; `*Repo` trong giao dịch thuộc schema ghi trên nhãn `TX`; giao dịch xuyên schema có ADR; có Từ điển Tầng 3, không định nghĩa lại thuật ngữ Tầng 1–2 | Chọn đúng luồng trọng yếu |
 | 6 | Bảng dùng khóa lạc quan có cột `version` | Dòng "Kiểm soát đồng thời" dùng `version` → bảng đó có cột `version` | — |
 | 7 | Chỉ mục dẫn chiếu truy vấn thật, không thừa | Mỗi dòng chỉ mục có bảng thật và trỏ tới một luồng; không loại `Một phần` trên MySQL, MariaDB; cảnh báo chỉ mục trên bảng chỉ ghi thêm | Chỉ mục thật sự cần |
-| 8 | Tài liệu mã lỗi là file riêng, đủ vỏ, 6A, 6B | `04-errors.md` có vỏ JSON đủ khóa, 6A chỉ `VAL_*`, 6B có `Retryable` hợp lệ; `04-contracts.md` không chứa bảng mã lỗi | Thông điệp lỗi không lộ nội bộ |
-| 9 | Mã lỗi khớp 3 chiều | Mã trong `Error Hooks` và `04-flows.md` có ở `04-errors.md`; mỗi `INV-*` có mã `DOM_*` trỏ về nó; mã mồ côi (WARN) | Điều kiện chắn của vòng đời cũng có mã |
-| 10 | Câu hỏi treo đóng sổ | `--gate`: không còn câu `Mở`; `Hoãn` có lý do; sau khi duyệt có mục "Bàn giao lập trình" | — |
+| 8 | Tài liệu mã lỗi là file riêng, đủ vỏ, 6A, 6B | `04-errors.md` có vỏ JSON đủ khóa, 6A chỉ `VAL_*`, 6B có `Retryable` hợp lệ; mã chuẩn `TECH_IDEMPOTENCY_*` đúng mã biên và `Retryable`; `EXT_*_TIMEOUT*` không `500`; `04-contracts.md` không chứa bảng mã lỗi | Thông điệp lỗi không lộ nội bộ |
+| 9 | Mã lỗi khớp 3 chiều | Mã trong `Error Hooks` và `04-flows.md` có ở `04-errors.md`; mã ở `04-errors.md` được hợp đồng hay luồng dùng (không mồ côi); mỗi `INV-*` có mã `DOM_*` trỏ về nó, trừ dòng ghi `không mã lỗi` | Điều kiện chắn của vòng đời cũng có mã |
+| 10 | Câu hỏi treo đóng sổ | Không còn câu `Mở` khi 4.4 đã chốt hay `--gate`; nhắc câu chặng Bước 4 còn `Mở` sau khi bước con của nó chốt, câu của Bước 1–3 còn chờ quyết; `Hoãn` có lý do; sau khi duyệt có mục "Bàn giao lập trình" | — |
 
-Script còn báo `[Giả định]` (WARN), `(Claude đề xuất)` (INFO; WARN nếu còn sót sau khi duyệt), chỗ
-trống mẫu, khối `C4Component`, `classDiagram`, trạng thái Bước 3 phải đã duyệt, 4.4 phải `Đã chốt` khi
-xin duyệt.
+Script còn báo `[Giả định]` (WARN), `(Claude đề xuất)` ở `04-*.md` và `open-questions.md` (INFO; WARN
+nếu còn sót sau khi duyệt), chỗ trống mẫu, khối `C4Component`, `classDiagram`, trạng thái Bước 3 phải
+đã duyệt, 4.4 phải `Đã chốt` khi xin duyệt.
 
 ## 16. Năm sợi dây xuyên 4 bước
 

@@ -4,14 +4,16 @@
 
 ## Quy ước vật lý chung (4.1)
 
-<!-- Dựng theo khuyến nghị ngay khi vào bước; quy ước chưa chốt gắn [Giả định] rồi hỏi một câu xác nhận. -->
+<!-- Dựng theo khuyến nghị ngay khi vào bước; quy ước chưa chốt gắn [Giả định] rồi hỏi một câu xác nhận.
+Khóa chính khuyến nghị: PostgreSQL, SQL Server → UUIDv7; MySQL, MariaDB → bigint tự tăng.
+Có yêu cầu giữ dữ liệu nghiệp vụ (chứng từ, nhật ký) thì thêm dòng "Hạn giữ dữ liệu nghiệp vụ". -->
 
 | Quy ước | Giá trị đã chốt | ADR |
 | :--- | :--- | :--- |
 | Hệ quản trị | {{theo ADR của Bước 3}} | {{ADR-xx}} |
 | Khóa chính | {{UUIDv7 sinh ở ứng dụng / bigint tự tăng}} | {{ADR-xx / —}} |
 | Tiền | {{numeric(19,4) / bigint theo đơn vị nhỏ nhất}} | {{ADR-xx / —}} |
-| Thời điểm | {{timestamptz, lưu UTC}} | — |
+| Thời điểm | {{timestamptz (PostgreSQL) / datetime_3 (MySQL), lưu UTC}} | — |
 | Hạn dọn bảng Nhóm 3 mặc định | {{chống trùng 48 giờ; Outbox đã gửi 7 ngày}} | {{ADR-xx / —}} |
 
 ## Schema `{{schema}}` — erDiagram Chặng 3
@@ -21,6 +23,7 @@ erDiagram
     %% Mỗi schema của bảng Cư trú một khối như thế này. Thay parent_items, child_items… bằng tên thật.
     %% Bảng snake_case số nhiều; chú thích cột PK mở đầu "Nhóm 1: ENTITY", "Nhóm 2: ENTITY" hay "Nhóm 3: MẦM".
     %% Hộp _REF của Chặng 2 thành cột thường "Ref: schema.bảng (No FK)". Kiểu không ngoặc: numeric_19_4, varchar_32.
+    %% Kiểu theo hệ quản trị (MySQL: bigint, decimal_19_4, datetime_3, json). Chú thích cột ngắn, khoảng 40 ký tự.
     parent_items ||--o{ child_items : "parent_id (FK)"
 
     parent_items {
@@ -52,7 +55,9 @@ erDiagram
 ## Bảo vệ bất biến (4.1 → 4.3)
 
 <!-- Mỗi INV-* của Bước 2 một dòng. Ràng buộc một dòng / chống trùng: DDL ở 4.1.
-Ràng buộc cộng gộp nhiều dòng hay đối chiếu hai bảng: chuyển sang 4.3, ghi luồng bảo vệ. -->
+Ràng buộc cộng gộp nhiều dòng hay đối chiếu hai bảng: chuyển sang 4.3, ghi luồng bảo vệ.
+Mỗi INV-* có một mã DOM_* ở 04-errors.md; không lời gọi hợp lệ nào vi phạm được thì ghi thêm
+"— không mã lỗi: chỉ code sai mới vi phạm". -->
 
 | Mã luật | Cách bảo vệ | Ở đâu |
 | :--- | :--- | :--- |

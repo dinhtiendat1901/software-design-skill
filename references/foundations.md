@@ -91,7 +91,8 @@ Ngay khi đủ dữ kiện tối thiểu của bước (mỗi file bước ghi r
 Chỗ nào phải đoán để dựng nháp thì gắn nhãn `[Giả định]` ngay trong tài liệu.
 
 ### 3.2. Hỏi theo cụm nhỏ
-- Mỗi lượt **tối đa 2–3 câu hỏi**. Không bao giờ đổ 8–10 câu một lượt.
+- Mỗi lượt **tối đa 2–3 câu hỏi**. Không bao giờ đổ 8–10 câu một lượt. Ngoại lệ duy nhất: lượt đóng sổ
+  câu hỏi treo cuối Bước 4, tối đa 4 câu (`step-4-detailed-design.md` mục 13).
 - Chọn những điểm mờ ảnh hưởng lớn nhất tới đầu ra của bước hiện tại (mỗi file bước ghi thứ tự ưu tiên).
 - Mỗi câu hỏi kèm 2–4 phương án gợi ý phổ biến.
   - **Câu hỏi thu thập sự thật:** hỏi về điều **đã tồn tại**: quy trình đang chạy, hệ thống đang
@@ -158,7 +159,8 @@ tự ưu tiên:
    thích (`enum status "HELD, SETTLED, [Giả định] DISPUTED"`); script bỏ nhãn khi so giá trị.
 3. Ở Bước 3 (không có Từ điển): ô Quyết định của ADR, rồi ô ma trận Giao tiếp, rồi nhãn `Rel`.
 4. Ở Bước 4: ô Quyết định của ADR; nếu không, ô bảng Quy ước vật lý chung, chú thích cột trên
-   `erDiagram` Chặng 3, ô bảng của `04-*.md`, dòng Từ điển Tầng 3.
+   `erDiagram` Chặng 3, ô bảng của `04-*.md`, dòng Từ điển Tầng 3. Câu treo người dùng giao quyền
+   `Hoãn`: ô Trạng thái của Câu hỏi treo, dạng `Hoãn — (Claude đề xuất) <lý do>`.
 
 Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
 Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.
@@ -306,7 +308,9 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   (mặc định) hoặc `PascalCase`. Người dùng chốt ngày 2026-12-18, vì các bước sau ánh xạ tên này
   sang code. Tên tiếng Việt đặt ở cột Tên hiển thị. Riêng bảng và cột vật lý ở Chặng 3 (Bước 4)
   viết `snake_case`.
-- Không dùng thẻ HTML (`<br>`) trong nhãn. Nhãn dài thì rút gọn câu.
+- Không dùng thẻ HTML (`<br>`) trong nhãn. Nhãn dài thì rút gọn câu. Ngoại lệ duy nhất:
+  `sequenceDiagram` của Bước 4 được xuống dòng nhãn bằng `<br/>` (nhãn liệt kê nhiều mã lỗi, ghi chú
+  giao dịch), vì nhãn dài giữa hai cột liền nhau kéo giãn cả sơ đồ.
 - **Nhãn mũi tên ngắn** (`flowchart`, `stateDiagram-v2`, `erDiagram`): khoảng 2–8 từ. Mermaid
   không cho đặt vị trí nhãn bằng tay ở các loại sơ đồ này, nên nhãn dài là nguyên nhân chính của
   chồng chữ. Chi tiết để ở bảng ngay dưới sơ đồ.
@@ -320,4 +324,5 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   đều làm cả sơ đồ không render.
 - Kiểm mọi sơ đồ bằng script render của skill (`scripts/render_check.py`): nó dò nhãn thiếu, nhãn
   chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `C4Container`, `flowchart`,
-  `stateDiagram-v2`, `erDiagram`, và chữ chồng nhau trên `sequenceDiagram`.
+  `stateDiagram-v2`, `erDiagram`, và chữ chồng nhau trên `sequenceDiagram`; nó cũng báo sơ đồ quá rộng
+  (`small`: đọc ở khung 1000 px chữ còn dưới nửa cỡ).

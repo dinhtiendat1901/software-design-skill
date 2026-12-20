@@ -227,14 +227,14 @@ class CheckStep4Test(unittest.TestCase):
 
     def test_repo_without_schema(self) -> None:
         self.edit(FLOWS, "participant RR as ReconRepo (recon)\n    participant SP", "participant RR as ReconRepo\n    participant SP")
-        self.assertWarns(5, "nên ghi schema trong ngoặc")
+        self.assertFails(5, "phải ghi schema trong ngoặc")
 
     def test_flow_without_tier3_table(self) -> None:
         text = (self.dir / FLOWS).read_text(encoding="utf-8")
         start = text.index("Từ điển cục bộ (Tầng 3):\n\n| Thuật ngữ | Loại | Định nghĩa / giá trị | Trỏ về tầng trên |\n| :--- | :--- | :--- | :--- |\n| `recordConclusion`")
         end = text.index("## Luồng 6")
         (self.dir / FLOWS).write_text(text[:start] + text[end:], encoding="utf-8")
-        self.assertWarns(5, "Luồng 5: thiếu bảng Từ điển Tầng 3")
+        self.assertFails(5, "Luồng 5: thiếu bảng Từ điển Tầng 3")
 
     def test_semicolon_in_sequence_label(self) -> None:
         self.edit(FLOWS, "next_retry_at lùi dần, quá RELAY_MAX_RETRY", "next_retry_at lùi dần; quá RELAY_MAX_RETRY")
@@ -299,6 +299,8 @@ class CheckStep4Test(unittest.TestCase):
 
     def test_orphan_code(self) -> None:
         self.edit(ERRORS, "| `TECH_CONCURRENCY_CONFLICT` |", "| `DOM_UNUSED_RULE` | Tầng 2 — thử | `422` | `NO` | Không đổi |\n| `TECH_CONCURRENCY_CONFLICT` |")
+        self.assertFails(9, "DOM_UNUSED_RULE (6B) không xuất hiện")
+        self.set_sub("4.4", "Đang làm")
         self.assertWarns(9, "DOM_UNUSED_RULE (6B) không xuất hiện")
 
     # -- criterion 10: đóng sổ
@@ -367,6 +369,159 @@ class CheckStep4Test(unittest.TestCase):
         fails = [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"]
         self.assertEqual(fails, [])
 
+
+    # -- sau lần chạy thử 1 của Bước 4
+    def add_oq(self, row: str) -> None:
+        path = self.dir / OQ
+        lines = path.read_text(encoding="utf-8").splitlines()
+        last = max(i for i, line in enumerate(lines) if line.startswith("| `OQ-"))
+        lines.insert(last + 1, row)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_architecture_question_raised_in_step4(self) -> None:
+        self.set_step("Đang làm")
+        self.set_sub("4.4", "Đang làm")
+        self.add_oq("| `OQ-99` | Ứng dụng nhân viên chạy ngoại tuyến. | Bước 4 (4.3) — người dùng nêu khi xem Luồng 2 "
+                    "| Bước 3 — Kiến trúc tổng thể | Mở |")
+        rep3, code3 = s3.run(self.dir)
+        self.assertEqual(code3, 0, [i.msg for items in rep3.issues.values() for i in items if i.level == "FAIL"])
+        self.assertTrue(any("OQ-99" in i.msg and i.level == "INFO" for i in rep3.issues[5]))
+        self.assertWarns(10, "OQ-99: câu chặng Bước 3 còn 'Mở'")
+        self.assertClean(11, "tài liệu Bước 3 không còn đạt")
+        self.set_sub("4.4", "Đã chốt")
+        self.assertFails(10, "OQ-99: còn 'Mở'")
+
+    def test_step4_question_left_open_after_its_substep(self) -> None:
+        self.set_step("Đang làm")
+        self.set_sub("4.4", "Đang làm")
+        self.add_oq("| `OQ-98` | Hạn dọn sổ lọc trùng phía nhận. | Bước 4 (4.1) | Bước 4 — 4.1 | Mở |")
+        self.assertWarns(10, "OQ-98: chặng 4.1 đã chốt mà câu còn 'Mở'")
+
+    def test_closed_question_pointing_to_later_question(self) -> None:
+        self.add_oq("| `OQ-97` | Kênh báo cáo quyết toán. | Bước 2 | Bước 3, Bước 4 | Đã giải quyết — Bước 3 chọn kênh; phần còn lại: `OQ-04` |")
+        self.assertClean(10, "OQ-97")
+
+    def test_postponed_by_delegation(self) -> None:
+        self.set_row(OQ, "`OQ-05`", 5, "Hoãn (Claude đề xuất) — để phiên bản sau")
+        self.assertClean(10, "OQ-05: 'Hoãn' phải kèm lý do")
+        self.assertWarns(11, "Bước 4 đã duyệt nhưng còn nhãn (Claude đề xuất)")
+        self.set_step("Chờ duyệt")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertTrue(any(i.level == "INFO" and i.where.startswith(OQ) for i in rep.issues[11]))
+
+    def test_cross_schema_transaction_needs_adr(self) -> None:
+        self.edit(FLOWS, "Note over U,PR: TX 1 (payment) — chống trùng, kiểm OTP", "Note over U,PR: TX 1 (payment + ledger) — chống trùng, kiểm OTP")
+        self.assertFails(5, "giao dịch xuyên schema (ledger + payment) phải ghi mã ADR")
+        self.edit(FLOWS, "TX 1 (payment + ledger)", "TX 1 (payment + ledger, ADR-99)")
+        self.assertFails(5, "ADR-99 trên nhãn giao dịch không có trong adr.md")
+        self.edit(FLOWS, "TX 1 (payment + ledger, ADR-99)", "TX 1 (payment + ledger, ADR-01)")
+        self.assertClean(5, "TX")
+
+    def test_repo_outside_transaction_schema(self) -> None:
+        self.edit(FLOWS, "Note over U,PR: TX 1 (payment) — chống trùng, kiểm OTP", "Note over U,PR: TX 1 (ledger) — chống trùng, kiểm OTP")
+        self.assertFails(5, "thuộc schema 'payment' nhưng giao dịch ghi (ledger)")
+
+    def test_single_statement_transaction_label(self) -> None:
+        self.edit(FLOWS, "U->>PR: TX 4 (payment) —<br/>insertExternalCallLog(INTERBANK, outcome)",
+                  "U->>PR: TX 4 (ledger) —<br/>insertExternalCallLog(INTERBANK, outcome)")
+        self.assertFails(5, "thuộc schema 'payment' nhưng giao dịch ghi (ledger)")
+
+    def test_auxiliary_store_repo(self) -> None:
+        self.edit(FLOWS, "participant PR as PaymentRepo (payment)\n    participant NP", "participant PR as PaymentRepo (redis)\n    participant NP")
+        self.assertFails(5, "'redis' của 'PaymentRepo' không phải schema")
+        path = self.dir / "adr.md"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = [l[:-1] + " Kho khóa tạm Redis. |" if l.startswith("| `ADR-02` |") else l for l in lines]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.assertClean(5, "'redis'")
+
+    def test_money_float_and_fare(self) -> None:
+        self.edit(CONTRACTS, "  amount: string;                 // chuỗi thập phân", "  ticketFare: float;                 // chuỗi thập phân")
+        self.assertFails(4, "trường tiền 'ticketFare' là float")
+
+    def test_port_method_returns_boolean(self) -> None:
+        self.edit(CONTRACTS, "}): InterbankDispatchOutcome;", "}): boolean;")
+        self.assertFails(4, "dispatchTransfer() của cổng đối tác trả boolean")
+
+    def test_write_command_without_idempotency_key(self) -> None:
+        self.edit(CONTRACTS, "// Không Idempotency-Key: hủy lần hai gặp trạng thái CANCELLED, trả DOM_ORDER_NOT_CANCELLABLE, không ghi gì thêm\n", "")
+        self.assertFails(4, "C-03: lệnh ghi thiếu header Idempotency-Key")
+
+    def test_partner_timeout_as_500(self) -> None:
+        self.edit(ERRORS, "Tầng 3 — `InterbankTransferPort` trả `UNKNOWN_TIMEOUT` (Luồng 2) | `202` |",
+                  "Tầng 3 — `InterbankTransferPort` trả `UNKNOWN_TIMEOUT` (Luồng 2) | `500` |")
+        self.assertFails(8, "EXT_INTERBANK_TIMEOUT_PENDING: đối tác hết thời gian chờ không bao giờ trả 500")
+
+    def test_standard_tech_code_retryable(self) -> None:
+        self.edit(ERRORS, "| `409` | `YES_SAME_KEY` | Lệnh gốc chạy tiếp", "| `409` | `NO` | Lệnh gốc chạy tiếp")
+        self.assertFails(8, "TECH_IDEMPOTENCY_IN_PROGRESS: mã chuẩn của mục 7")
+
+    def test_status_enum_and_missing_check(self) -> None:
+        self.edit(DATA, 'varchar_16 status "NOT NULL, CHECK IN (IN_PROGRESS, COMPLETED, FAILED)"', 'enum status "NOT NULL"')
+        self.assertFails(1, "status: dùng varchar + 'CHECK IN (…)', không kiểu ENUM")
+
+    def test_status_check_differs_from_lifecycle(self) -> None:
+        self.edit(DATA, "CHECK IN (AWAITING_OTP, FUNDS_HELD, SENT, COMPLETED, FAILED, CANCELLED)", "CHECK IN (AWAITING_OTP, FUNDS_HELD, SENT, COMPLETED)")
+        self.assertFails(1, "khác vòng đời Bước 2")
+
+    def test_event_type_shape(self) -> None:
+        self.edit(CONTRACTS, '"event_type": "ledger.entry.posted"', '"event_type": "LedgerEntryPosted"')
+        self.assertFails(4, "event_type nên có dạng")
+
+    def test_invariant_without_error_code_by_design(self) -> None:
+        self.edit(ERRORS, "Tầng 2 — `INV-LEDGER-03` (`C-11`)", "Tầng 2 — lỗi lập trình (`C-11`)")
+        self.assertFails(9, "INV-LEDGER-03 chưa có mã DOM_*")
+        self.edit(DATA, "| `INV-LEDGER-03` | Bảng chỉ ghi thêm: không `updated_at`;", "| `INV-LEDGER-03` | Bảng chỉ ghi thêm — không mã lỗi: chỉ code sai mới vi phạm; không `updated_at`;")
+        self.assertClean(9, "INV-LEDGER-03")
+
+    def test_new_group3_table_needs_adr(self) -> None:
+        self.edit(DATA, '        uuid event_id PK "Nhóm 3: OUTBOX_EVENT"', '        uuid event_id PK "Nhóm 3: OUTBOX_EVENT"', 1)
+        text = (self.dir / DATA).read_text(encoding="utf-8")
+        start = text.index("    outbox_events {")
+        extra = '    rate_limit_buckets {\n        uuid bucket_id PK "Nhóm 3: RATE_LIMIT_BUCKET"\n        int tokens "NOT NULL"\n    }\n'
+        (self.dir / DATA).write_text(text[:start] + extra + text[start:], encoding="utf-8")
+        self.assertFails(2, "không có mầm ở ma trận Bước 3 — ghi ADR 4.x")
+
+    def test_tier3_redefines_upper_term(self) -> None:
+        self.edit(FLOWS, "| `recordConclusion`", "| `HOLD_TTL` | Tham số kỹ thuật | 30 phút | — |\n| `recordConclusion`")
+        self.assertFails(5, "'HOLD_TTL' đã có ở Từ điển Tầng 1–2")
+
+    def test_table_missing_closing_brace(self) -> None:
+        text = (self.dir / DATA).read_text(encoding="utf-8")
+        first = text.index("```mermaid\nerDiagram")
+        end = text.index("\n```", first + 10)
+        body = text[first:end]
+        cut = body.rstrip().rfind("}")
+        (self.dir / DATA).write_text(text[:first] + body[:cut] + text[end:], encoding="utf-8")
+        self.assertFails(1, "khối bảng thiếu dấu '}' đóng")
+
+    def test_group3_split_into_second_block(self) -> None:
+        text = (self.dir / DATA).read_text(encoding="utf-8")
+        start = text.index("    outbox_events {")
+        end = text.index("    }\n", start) + len("    }\n")
+        block = text[start:end]
+        text = text[:start] + text[end:]
+        fence = text.index("\n```\n", start) + len("\n```\n")
+        schema = text[:start].rsplit("## Schema `", 1)[1].split("`", 1)[0]
+        extra = f"\n## Schema `{schema}` — bảng Nhóm 3\n\n```mermaid\nerDiagram\n{block}```\n"
+        (self.dir / DATA).write_text(text[:fence] + extra + text[fence:], encoding="utf-8")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertEqual([i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"], [])
+
+    def test_mysql_message_names_dbms_only(self) -> None:
+        path = self.dir / DATA
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = [l.replace(l.split("|")[2], " MySQL 8 (ADR-02), một máy chủ ") if l.startswith("| Hệ quản trị |") else l for l in lines]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        got = self.msgs(7, "FAIL")
+        self.assertTrue(got and all(m.startswith("MySQL không có chỉ mục một phần") for m in got if "chỉ mục một phần" in m), got)
+
+    def test_step2_ignores_proposals_in_gate_log(self) -> None:
+        path = self.dir / README
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.rstrip() + "\n| 2026-12-21 | 4 | Xin duyệt | (Claude đề xuất) thử |\n", encoding="utf-8")
+        rep2, _ = s2.run(self.dir)
+        self.assertFalse([i for i in rep2.issues[11] if i.level == "INFO" and i.where.startswith(README)])
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,10 @@ gọn trên nhãn mũi tên); không gọi `*Port` trong khung.
 | Hai request trùng tới cùng lúc (`OQ-02`) | `INSERT … ON CONFLICT` trên `UK` | Luồng 1, Luồng 2 | `payment.idempotency_records` UK |
 | Hai nhân viên cùng ghi kết luận (`INV-RECON-03`) | Cập nhật có điều kiện trạng thái | Luồng 5 | `recon.discrepancy_cases` |
 
+## Tham số kỹ thuật chung
+
+Không có: mọi tham số kỹ thuật của hệ thống này gắn với một luồng, ghi ở Từ điển Tầng 3 của luồng đó.
+
 ## Luồng 1 — Tạo lệnh chuyển tiền và gửi OTP
 
 Mục đích: (a), (b); bảo vệ `INV-PAYMENT-01`, `INV-PROFILE-01`, `DT-PAYMENT-01`; hợp đồng `C-01`, `C-11`,
@@ -36,14 +40,14 @@ sequenceDiagram
     H->>U: createTransfer(key, dto)
     U->>LF: getAccountSummary(sourceAccountId)
     U->>PF: getTransferProfile(customerId, beneficiaryId)
-    alt Tài khoản không thuộc khách, khách SUSPENDED, danh bạ lạ, đích trùng nguồn
-        U-->>H: 422 DOM_SOURCE_ACCOUNT_NOT_OWNED / DOM_CUSTOMER_SUSPENDED / DOM_BENEFICIARY_NOT_OWNED / DOM_SAME_SOURCE_AND_TARGET
+    alt Sai chủ tài khoản, khách SUSPENDED, danh bạ lạ, đích trùng nguồn
+        U-->>H: 422 DOM_SOURCE_ACCOUNT_NOT_OWNED<br/>DOM_CUSTOMER_SUSPENDED<br/>DOM_BENEFICIARY_NOT_OWNED<br/>DOM_SAME_SOURCE_AND_TARGET
     end
     rect rgb(235, 245, 255)
         Note over U,PR: TX 1 (payment) — chống trùng, hạn mức ngày, tạo lệnh
         U->>PR: insertIdempotencyRecord(key, hash, IN_PROGRESS)
         alt Trùng key
-            U-->>H: Kết quả đã lưu / 409 TECH_IDEMPOTENCY_IN_PROGRESS / 422 TECH_IDEMPOTENCY_MISMATCH
+            U-->>H: Kết quả đã lưu<br/>409 TECH_IDEMPOTENCY_IN_PROGRESS<br/>422 TECH_IDEMPOTENCY_MISMATCH
         end
         U->>PR: lockCustomerDay(customerId)
         U->>PR: sumDailySpent(customerId, today)
@@ -94,44 +98,44 @@ sequenceDiagram
         U->>PR: insertIdempotencyRecord(key, hash, IN_PROGRESS)
         U->>PR: selectOrder(orderId)
         alt Không ở AWAITING_OTP, hay OTP sai, hết hạn
-            U-->>H: 409 DOM_ORDER_NOT_AWAITING_OTP / 422 DOM_OTP_INVALID_OR_EXPIRED
+            U-->>H: 409 DOM_ORDER_NOT_AWAITING_OTP<br/>422 DOM_OTP_INVALID_OR_EXPIRED
         end
     end
     U->>LF: placeBalanceHold(accountId, orderId, amount)
     rect rgb(235, 255, 240)
-        Note over LF,LR: TX 2 (ledger) — khóa bi quan, INV-LEDGER-01, INV-LEDGER-05
+        Note over LF,LR: TX 2 (ledger) — khóa bi quan<br/>INV-LEDGER-01, INV-LEDGER-05
         LF->>LR: selectAccountForUpdate(accountId)
-        LF->>LR: sumActiveHolds(accountId) [HELD, EXPIRED_PENDING_RECON]
+        LF->>LR: sumActiveHolds(accountId)<br/>[HELD, EXPIRED_PENDING_RECON]
         alt Tài khoản khác ACTIVE hay thiếu số dư khả dụng
-            LF-->>U: DOM_ACCOUNT_NOT_ACTIVE / DOM_INSUFFICIENT_FUNDS
+            LF-->>U: DOM_ACCOUNT_NOT_ACTIVE<br/>DOM_INSUFFICIENT_FUNDS
         else Đủ
             LF->>LR: insertBalanceHold(HELD, expires_at)
         end
     end
     alt Phong tỏa bị từ chối
         U->>PR: TX 3 (payment) — lệnh FAILED, idempotency FAILED
-        U-->>H: 422 DOM_INSUFFICIENT_FUNDS / DOM_ACCOUNT_NOT_ACTIVE (NO)
+        U-->>H: 422 DOM_INSUFFICIENT_FUNDS<br/>DOM_ACCOUNT_NOT_ACTIVE (NO)
     end
     rect rgb(235, 245, 255)
         Note over U,PR: TX 3 (payment) — INV-PAYMENT-02, INV-PAYMENT-03
-        U->>PR: updateOrder(AWAITING_OTP → FUNDS_HELD → SENT, holdId, version)
+        U->>PR: updateOrder(AWAITING_OTP → FUNDS_HELD<br/>→ SENT, holdId, version)
         U->>PR: insertOutboxEvent(payment.transfer_order.sent)
         alt 0 dòng: khách vừa hủy hay version lệch
             U->>LF: releaseBalanceHold(holdId)
-            U-->>H: 409 DOM_ORDER_NOT_FUNDS_HELD / TECH_CONCURRENCY_CONFLICT
+            U-->>H: 409 DOM_ORDER_NOT_FUNDS_HELD<br/>TECH_CONCURRENCY_CONFLICT
         end
     end
     Note over U,IP: Ngoài giao dịch — không giữ khóa khi gọi mạng
     U->>IP: dispatchTransfer(order)
-    U->>PR: TX 4 (payment) — insertExternalCallLog(INTERBANK, outcome)
+    U->>PR: TX 4 (payment) —<br/>insertExternalCallLog(INTERBANK, outcome)
     alt ACK_SETTLED
         U->>LF: settleBalanceHold(holdId, orderId)
         rect rgb(235, 255, 240)
-            Note over LF,LR: TX 5 (ledger) — INV-LEDGER-04, Outbox cùng giao dịch
+            Note over LF,LR: TX 5 (ledger) — INV-LEDGER-04<br/>Outbox cùng giao dịch
             LF->>LR: updateHold(SETTLED), trừ posted_balance
-            LF->>LR: insertLedgerEntry(DEBIT, holdId), insertOutboxEvent(ledger.entry.posted)
+            LF->>LR: insertLedgerEntry(DEBIT, holdId)<br/>insertOutboxEvent(ledger.entry.posted)
         end
-        U->>PR: TX 6 (payment) — lệnh COMPLETED, idempotency COMPLETED
+        U->>PR: TX 6 (payment) — lệnh COMPLETED,<br/>idempotency COMPLETED
         U-->>H: 200 COMPLETED
     else NACK_REJECTED
         U->>LF: releaseBalanceHold(holdId)
@@ -140,7 +144,7 @@ sequenceDiagram
     else UNKNOWN_TIMEOUT
         Note over U,LR: Giữ nguyên khoản giữ HELD (INV-LEDGER-02), chờ Worker và đối soát
         U->>PR: TX 6 (payment) — idempotency COMPLETED (202)
-        U-->>H: 202 EXT_INTERBANK_TIMEOUT_PENDING (YES_SAME_KEY)
+        U-->>H: 202 EXT_INTERBANK_TIMEOUT_PENDING<br/>(YES_SAME_KEY)
     end
 ```
 
@@ -242,11 +246,11 @@ sequenceDiagram
     participant RR as ReconRepo (recon)
     participant PF as PaymentModuleFacade
     participant LF as LedgerModuleFacade
-    H->>H: Kiểm VAL_INVALID_CONCLUSION, vai trò RECONCILIATION_OFFICER
+    H->>H: Kiểm VAL_INVALID_CONCLUSION,<br/>vai trò RECONCILIATION_OFFICER
     H->>U: recordConclusion(caseId, outcome, note)
     rect rgb(255, 245, 235)
         Note over U,RR: TX 1 (recon) — INV-RECON-03
-        U->>RR: updateCase(outcome, note, resolved_by) WHERE status IN (OPEN, ESCALATED)
+        U->>RR: updateCase(outcome, note, resolved_by)<br/>WHERE status IN (OPEN, ESCALATED)
         alt 0 dòng
             U-->>H: 409 DOM_CONCLUSION_ALREADY_RECORDED (NO)
         end

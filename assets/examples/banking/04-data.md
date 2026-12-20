@@ -38,6 +38,24 @@ erDiagram
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
     }
+    external_call_logs {
+        uuid call_id PK "Nhóm 3: EXTERNAL_CALL_LOG, chỉ ghi thêm"
+        uuid transfer_order_id FK "NOT NULL"
+        varchar_16 partner "NOT NULL, CHECK IN (INTERBANK, NOTIFY)"
+        varchar_32 operation "NOT NULL"
+        varchar_16 outcome "NOT NULL, CHECK IN (ACK, NACK, TIMEOUT)"
+        varchar_64 partner_ref "NULL"
+        int elapsed_ms "NOT NULL"
+        timestamptz called_at "NOT NULL"
+    }
+```
+
+## Schema `payment` — bảng Nhóm 3
+
+Bảng Nhóm 3 không có quan hệ, tách khỏi sơ đồ trên cho dễ đọc.
+
+```mermaid
+erDiagram
     idempotency_records {
         uuid record_id PK "Nhóm 3: IDEMPOTENCY_RECORD"
         uuid customer_id "NOT NULL"
@@ -48,16 +66,6 @@ erDiagram
         jsonb response_body "NULL, kết quả trả lại khi gửi trùng"
         timestamptz expires_at "NOT NULL"
         timestamptz created_at "NOT NULL"
-    }
-    external_call_logs {
-        uuid call_id PK "Nhóm 3: EXTERNAL_CALL_LOG, chỉ ghi thêm"
-        uuid transfer_order_id FK "NOT NULL"
-        varchar_16 partner "NOT NULL, CHECK IN (INTERBANK, NOTIFY)"
-        varchar_32 operation "NOT NULL"
-        varchar_16 outcome "NOT NULL, CHECK IN (ACK, NACK, TIMEOUT)"
-        varchar_64 partner_ref "NULL"
-        int elapsed_ms "NOT NULL"
-        timestamptz called_at "NOT NULL"
     }
     outbox_events {
         uuid event_id PK "Nhóm 3: OUTBOX_EVENT"
@@ -183,6 +191,14 @@ erDiagram
         varchar_16 partner_status "NOT NULL, CHECK IN (SETTLED, REJECTED)"
         timestamptz loaded_at "NOT NULL"
     }
+```
+
+## Schema `recon` — bảng Nhóm 3
+
+Bảng Nhóm 3 không có quan hệ, tách khỏi sơ đồ trên cho dễ đọc.
+
+```mermaid
+erDiagram
     received_events {
         uuid event_id PK "Nhóm 3: RECEIVED_EVENT, trùng event_id của bên phát"
         varchar_64 event_type "NOT NULL"

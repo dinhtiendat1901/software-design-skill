@@ -266,7 +266,9 @@ công cụ trình duyệt nếu có. Không gõ cứng cổng: phiên khác có 
 cổng bận thì script báo lỗi rồi thoát. Đọc `window.__renderResults` sau khi
 `document.body.dataset.done === "1"`. Mỗi mục có `ok` (render được, không lỗi cú pháp), `clean` (ok và
 không thiếu nhãn, không chồng — **lọc theo trường này**), `missing`, `overlaps`, `hidden` (render lúc
-tab ẩn). Chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang, script dựng lại trang từ tài liệu hiện
+tab ẩn), và `small` (sơ đồ rộng tới mức đọc ở khung 1000 px chữ còn dưới nửa cỡ; `scale` cho tỉ lệ).
+`clean` không nói gì về đọc được: sơ đồ `small` thì tách nhỏ, rút chú thích hay bớt cột trước cổng
+duyệt, hoặc nêu ở cổng nếu không tách được. Chụp ảnh nếu cần xem tận mắt. Mỗi lần tải lại trang, script dựng lại trang từ tài liệu hiện
 tại: sửa xong chỉ cần tải lại.
 
 Mermaid xếp sơ đồ C4 theo bề ngang màn hình. Trang render tự cố định bề ngang đó, và vẽ mỗi sơ đồ C4

@@ -11,7 +11,9 @@ Mã thoát: 0 = không có FAIL, 1 = còn FAIL, 2 = thiếu file bắt buộc.
 Độ chặt theo mục "Tiến độ Bước 4" trong README.md: phần của một bước con chưa làm thì không báo,
 đang làm thì WARN, đã chốt (hoặc --gate) thì FAIL. Chỗ trống {{…}} của file mẫu theo cùng luật, tính
 theo file và mục chứa nó (04-data.md: 4.1, riêng mục Chỉ mục: 4.3; 04-contracts.md: 4.2;
-04-flows.md: 4.3; 04-errors.md: 4.4). Script chạy lại script kiểm Bước 3 (và qua đó Bước 2).
+04-flows.md: 4.3; 04-errors.md: 4.4). Vài điểm là lời khuyên nên luôn chỉ WARN (tên bảng snake_case,
+số cột sequenceDiagram, chỉ mục trên bảng chỉ ghi thêm). Script chạy lại script kiểm Bước 3 (và qua đó
+Bước 2). Cú pháp Mermaid do render_check.py kiểm, script này chỉ kiểm cấu trúc.
 """
 from __future__ import annotations
 
@@ -45,7 +47,12 @@ TABLE_ATTR_RE = re.compile(
 GROUP_RE = re.compile(r"^\s*Nhóm\s*([123])\s*:\s*([A-Z][A-Z0-9_]*)?")
 REF_RE = re.compile(r"Ref:\s*([a-z0-9_]+)\.([a-z0-9_]+)")
 FLOAT_TYPES = {"float", "double", "real", "float4", "float8", "double_precision"}
-MONEY_RE = re.compile(r"(?i)(amount|balance|price|fee|limit|total|cost)")
+MONEY_TOKENS = {"amount", "amounts", "balance", "balances", "price", "prices", "fee", "fees", "fare", "fares",
+                "cost", "costs", "money", "deposit", "deposits", "refund", "refunds", "payout", "subtotal"}
+TS_NUMBER_FIELD_RE = re.compile(r"(?:^\s*|[{;,(]\s*)(?P<f>[A-Za-z_]\w*)\??\s*:\s*(?P<t>number|float|double)\b")
+TS_METHOD_RE = re.compile(r"^\s*(?P<m>[a-z]\w*)\s*\([^)]*\)\s*:\s*(?:Promise\s*<\s*)?(?P<t>[A-Za-z_]\w*)", re.MULTILINE)
+TX_LABEL_RE = re.compile(r"\bTX\s*\d*\s*\((?P<inner>[^)]*)\)")
+ADR_CODE_RE = re.compile(r"\bADR-\d{2,}\b")
 ERROR_CODE_RE = re.compile(r"\b(?:VAL|DOM|TECH|EXT)_[A-Z0-9]+(?:_[A-Z0-9]+)*\b")
 INV_CODE_RE = re.compile(r"\bINV-[A-Z][A-Z0-9_]*-\d{2,}\b")
 FLOW_HEADING_RE = re.compile(r"^Luồng\s+(\d+)\b")
@@ -61,12 +68,20 @@ ENVELOPE_KEYS = ("event_id", "event_type", "schema_version", "occurred_at", "pro
                  "partition_key", "deduplication_key", "payload")
 ERROR_ENVELOPE_KEYS = ("error_code", "message", "retryable", "retry_after_ms", "trace_id", "field_errors")
 RETRYABLE = ("NO", "YES_SAME_KEY", "YES_BACKOFF")
+STANDARD_TECH = (("TECH_IDEMPOTENCY_IN_PROGRESS", "409", "YES_SAME_KEY"), ("TECH_IDEMPOTENCY_MISMATCH", "422", "NO"))
 SEQ_PARTICIPANT_RE = re.compile(r"^\s*(?:participant|actor)\s+(?P<id>\S+)(?:\s+as\s+(?P<label>.+?))?\s*$")
 SEQ_MSG_RE = re.compile(r"^\s*(?P<a>[^\s:>+-]+)\s*-{1,2}(?:>>|>|x|\))\s*[+-]?\s*(?P<b>[^\s:]+)\s*:\s*(?P<text>.*)$")
 SEQ_OPEN_RE = re.compile(r"^\s*(rect|alt|opt|loop|par|critical|break|box)\b")
 SEQ_NOTE_RE = re.compile(r"^\s*Note\s+(?:over|left of|right of)\s+[^:]+:\s*(?P<text>.*)$")
 NOTE_LINE_RE = re.compile(r"^\s*Ghi chú cho bước con sau:", re.MULTILINE)
 DATA_SECTION_SUB = (("chỉ mục", "4.3"),)
+NO_ERROR_CODE_RE = re.compile(r"(?i)không mã lỗi")
+
+
+def is_money(name: str) -> bool:
+    """Tên trường là tiền? Tách theo _ và camelCase rồi so từng mảnh."""
+    parts = re.split(r"_|(?<=[a-z0-9])(?=[A-Z])", name)
+    return any(p.lower() in MONEY_TOKENS for p in parts if p)
 
 CRITERIA = {
     1: "Mỗi schema một erDiagram Chặng 3; không _REF, không khóa ngoại xuyên schema",
@@ -181,6 +196,13 @@ class Ctx:
     flows: dict[int, Flow] = field(default_factory=dict)
     error_codes: dict[str, str] = field(default_factory=dict)  # mã → bảng (6A/6B)
     dbms: str = ""
+    adr_text: dict[str, str] = field(default_factory=dict)  # mã → cả dòng ADR
+    inv_exempt: set[str] = field(default_factory=set)  # INV ghi "không mã lỗi"
+    terms: set[str] = field(default_factory=set)  # thuật ngữ chuẩn Tầng 1–2
+
+    def mentioned_in_adr(self, word: str) -> bool:
+        pat = re.compile(rf"(?i)(?<![\w.]){re.escape(word)}(?![\w])")
+        return any(pat.search(t) for t in self.adr_text.values())
 
     def level(self, sub: str) -> str | None:
         if self.gate:
@@ -350,6 +372,26 @@ def load_adr(ctx: Ctx, text: str) -> None:
         code = s2.cell(cells, 0)
         if s3.ADR_ID_RE.match(code):
             ctx.adr_codes[code] = s2.cell(cells, qc)
+            ctx.adr_text[code] = " ".join(cells)
+
+
+def load_terms(ctx: Ctx) -> None:
+    """Thuật ngữ chuẩn của Từ điển Tầng 1 (glossary.md) và Tầng 2 (domains/*.md)."""
+    paths = [ctx.directory / s1.GLOSSARY_FILE]
+    folder = ctx.directory / s2.DOMAINS_DIR
+    paths += sorted(folder.glob("*.md")) if folder.is_dir() else []
+    for path in paths:
+        if not path.exists():
+            continue
+        text = s2.blank_comments(path.read_text(encoding="utf-8"))
+        for t in s2.tables(text):
+            col = s2.col(t, "Thuật ngữ chuẩn")
+            if col is None:
+                continue
+            for _, cells in t.rows:
+                term = s1.strip_tags(s2.cell(cells, col)).strip("` ")
+                if term:
+                    ctx.terms.add(term)
 
 
 # ---------------------------------------------------------------- criterion 1–3: 04-data.md
@@ -389,6 +431,8 @@ def parse_physical(block: s1.Block, where: str, ctx: Ctx, level: str | None) -> 
             tables_.setdefault(m.group("name"), PTable(m.group("name"), no))
             continue
         rep.add(level, 1, at, f"dòng không hợp lệ trong erDiagram Chặng 3: {s[:70]}")
+    if current is not None:
+        rep.add(level, 1, f"{where}:{current.line}", f"{current.name}: khối bảng thiếu dấu '}}' đóng — Mermaid gãy")
     return tables_, rels
 
 
@@ -412,8 +456,9 @@ def check_data(ctx: Ctx, text: str) -> None:
         offset = line  # dòng của tiêu đề; dòng trong khối tính lại theo file
         block = s1.Block(blocks[0].kind, [(no + offset, l) for no, l in blocks[0].lines])
         tabs, rels = parse_physical(block, DATA_FILE, ctx, lv)
-        ctx.schemas[schema] = tabs
-        found[schema] = line
+        # Schema đông bảng được tách bảng Nhóm 3 sang khối thứ hai (mục "Schema `x` — bảng Nhóm 3").
+        ctx.schemas.setdefault(schema, {}).update(tabs)
+        found.setdefault(schema, line)
         check_schema(ctx, schema, tabs, rels)
     for schema, tabs in ctx.schemas.items():
         check_mapping(ctx, schema, tabs)
@@ -445,7 +490,7 @@ def check_schema(ctx: Ctx, schema: str, tabs: dict[str, PTable], rels: list) -> 
             if "(" in c.type or "," in c.type:
                 rep.fail(1, at(c.line), f"{schema}.{t.name}.{c.name}: kiểu '{c.type}' có ngoặc hay dấu phẩy — Mermaid gãy; viết như numeric_19_4")
             if ctype in FLOAT_TYPES:
-                if MONEY_RE.search(c.name):
+                if is_money(c.name):
                     rep.fail(1, at(c.line), f"{schema}.{t.name}.{c.name}: tiền không dùng kiểu số thực ({c.type}) — dùng numeric hay bigint")
                 else:
                     rep.warn(1, at(c.line), f"{schema}.{t.name}.{c.name}: kiểu số thực ({c.type}) — chỉ dùng cho số đo, không cho tiền")
@@ -456,8 +501,10 @@ def check_schema(ctx: Ctx, schema: str, tabs: dict[str, PTable], rels: list) -> 
                 rep.warn(1, at(c.line), f"{schema}.{t.name}.{c.name}: tham chiếu trong cùng schema nên là FK, không phải 'Ref:'")
             if ref and "No FK" not in c.comment:
                 rep.warn(1, at(c.line), f"{schema}.{t.name}.{c.name}: ghi rõ '(No FK)' sau tham chiếu xuyên schema")
-            if c.name == "status" and "CHECK" not in c.comment.upper():
-                rep.warn(1, at(c.line), f"{schema}.{t.name}.status: nên có 'CHECK IN (…)' khớp vòng đời của Bước 2")
+            if c.name == "status" and ctype.startswith("enum"):
+                rep.add(lv, 1, at(c.line), f"{schema}.{t.name}.status: dùng varchar + 'CHECK IN (…)', không kiểu ENUM (đổi vòng đời phải sửa kiểu)")
+            elif c.name == "status" and "CHECK" not in c.comment.upper():
+                rep.add(lv, 1, at(c.line), f"{schema}.{t.name}.status: thiếu 'CHECK IN (…)' khớp vòng đời của Bước 2")
         if t.append_only:
             for bad in ("updated_at", "version"):
                 if t.has(bad):
@@ -485,7 +532,7 @@ def check_mapping(ctx: Ctx, schema: str, tabs: dict[str, PTable]) -> None:
                 m = re.search(r"\(([^)]*)\)", s1.strip_tags(status.comment))
                 got = {v.strip() for v in m.group(1).split(",")} if m else set()
                 if got and got != set(values):
-                    rep.warn(1, at(status.line), f"{schema}.{table.name}.status: CHECK ({', '.join(sorted(got))}) khác vòng đời Bước 2 ({', '.join(values)})")
+                    rep.add(lv, 1, at(status.line), f"{schema}.{table.name}.status: CHECK ({', '.join(sorted(got))}) khác vòng đời Bước 2 ({', '.join(values)})")
         for target in ctx.refs.get(code, []):
             owner = ctx.owner.get(target)
             owner_schema = ctx.domain_schema.get(owner or "")
@@ -529,6 +576,14 @@ def check_seeds(ctx: Ctx, text: str) -> None:
     for sch, tb in group3:
         if f"{sch}.{tb.name}" not in listed:
             rep.add(lv, 2, f"{DATA_FILE}:{tb.line}", f"bảng Nhóm 3 {sch}.{tb.name} chưa có dòng định nghĩa và hạn dọn")
+    seeded = {(name, schema) for name, schema in ctx.seeds}
+    for sch, tb in group3:
+        seed = tb.group()[1] or ""
+        if (seed, sch) in seeded:
+            continue
+        if not any(ctx.mentioned_in_adr(w) for w in (tb.name, f"{sch}.{tb.name}", seed) if w):
+            rep.add(lv, 2, f"{DATA_FILE}:{tb.line}", f"bảng Nhóm 3 {sch}.{tb.name} không có mầm ở ma trận Bước 3 — ghi ADR 4.x nêu lý do "
+                    f"(nhắc tên bảng hay {seed or 'tên mầm'} trong dòng ADR)")
 
 
 def check_invariants(ctx: Ctx, text: str, flows_text: str) -> None:
@@ -551,6 +606,8 @@ def check_invariants(ctx: Ctx, text: str, flows_text: str) -> None:
         seen.add(code)
         if not s2.cell(cells, hc):
             rep.add(ctx.level("4.1"), 3, at, f"{code}: ô 'Cách bảo vệ' trống")
+        if NO_ERROR_CODE_RE.search(s2.cell(cells, hc)):
+            ctx.inv_exempt.add(code)
         where = s2.cell(cells, wc)
         for n in FLOW_REF_RE.findall(where):
             flow = ctx.flows.get(int(n))
@@ -575,7 +632,8 @@ def check_indexes(ctx: Ctx, text: str) -> None:
         rep.add(lv, 7, DATA_FILE, "thiếu bảng 'Chỉ mục vật lý' (cột Bảng, Chỉ mục & cột / điều kiện, Loại, Truy vấn nguồn)")
         return
     bc, kc, sc = s2.col(t, "Bảng"), s2.col(t, "Loại"), s2.col(t, "Truy vấn nguồn")
-    no_partial = re.search(r"(?i)mysql|mariadb", ctx.dbms) is not None
+    m_dbms = re.search(r"(?i)mysql|mariadb", ctx.dbms)
+    no_partial = m_dbms is not None
     for line, cells in t.rows:
         name, kind, src = s2.cell(cells, bc), s2.cell(cells, kc), s2.cell(cells, sc)
         if "{{" in name + kind + src:
@@ -587,7 +645,7 @@ def check_indexes(ctx: Ctx, text: str) -> None:
         elif table.append_only:
             rep.warn(7, at, f"chỉ mục trên bảng chỉ ghi thêm {name} — chỉ giữ khi một luồng thật sự cần")
         if no_partial and "một phần" in kind.lower():
-            rep.fail(7, at, f"{ctx.dbms} không có chỉ mục một phần — dùng chỉ mục tổ hợp đặt cột trạng thái lên đầu")
+            rep.fail(7, at, f"{m_dbms.group(0)} không có chỉ mục một phần — dùng chỉ mục tổ hợp đặt cột trạng thái lên đầu")
         refs = FLOW_REF_RE.findall(src)
         if not refs and "dọn" not in src.lower():
             rep.add(lv, 7, at, f"chỉ mục trên {name}: cột Truy vấn nguồn phải trỏ tới 'Luồng N' của 04-flows.md (hay việc dọn rác bảng Nhóm 3)")
@@ -618,11 +676,32 @@ def contract_segments(text: str) -> dict[str, str]:
     return segs
 
 
+def ts_type_defs(text: str) -> dict[str, str]:
+    """Tên kiểu → định nghĩa (`type X = …` hay `interface X {…}`) trong các khối typescript."""
+    defs: dict[str, str] = {}
+    for lang, _, lines in code_blocks(text):
+        if lang not in ("typescript", "ts"):
+            continue
+        current = None
+        for _, line in lines:
+            m = re.match(r"^\s*(?:export\s+)?(?:type|interface)\s+([A-Za-z_]\w*)", line)
+            if m:
+                current = m.group(1)
+                defs[current] = line + "\n"
+                continue
+            if current and (not line.strip() or line.strip().startswith("//")):
+                current = None
+                continue
+            if current:
+                defs[current] += line + "\n"
+    return defs
+
+
 def walk_numbers(node, path="") -> list[str]:
     out = []
     if isinstance(node, dict):
         for k, v in node.items():
-            if isinstance(v, (int, float)) and not isinstance(v, bool) and MONEY_RE.search(k):
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and is_money(k):
                 out.append(f"{path}{k}")
             out += walk_numbers(v, f"{path}{k}.")
     elif isinstance(node, list):
@@ -641,6 +720,7 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
     ic, bc, nc, kc, chc, hc = (s2.col(t, "Mã"), s2.col(t, "Biên"), s2.col(t, "Hợp đồng"), s2.col(t, "Loại"),
                                s2.col(t, "Kênh"), s2.col(t, "Error Hooks"))
     segs = contract_segments(text)
+    type_defs = ts_type_defs(text)
     rows = []
     for line, cells in t.rows:
         cid = s2.cell(cells, ic)
@@ -665,6 +745,15 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
             continue
         if bound == "1B" and seg and "UNKNOWN_TIMEOUT" not in seg:
             rep.fail(4, at, f"{cid}: cổng đối tác phải trả kiểu kết quả có nhánh UNKNOWN_TIMEOUT")
+        if bound == "1B" and seg:
+            for m in TS_METHOD_RE.finditer(seg):
+                rtype = m.group("t")
+                if rtype == "boolean":
+                    rep.fail(4, at, f"{cid}: {m.group('m')}() của cổng đối tác trả boolean — trả kiểu kết quả ACK_* / NACK_* / UNKNOWN_TIMEOUT")
+                elif rtype in type_defs and "UNKNOWN_TIMEOUT" not in type_defs[rtype]:
+                    rep.warn(4, at, f"{cid}: {m.group('m')}() trả {rtype} không có nhánh UNKNOWN_TIMEOUT — chỉ được khi lời gọi không ghi gì ở đối tác")
+        if kind == "Lệnh ghi" and seg and "Idempotency-Key" not in seg:
+            rep.add(lv, 4, at, f"{cid}: lệnh ghi thiếu header Idempotency-Key — thêm vào chữ ký, hay ghi '// Không Idempotency-Key: <lý do>'")
         if bound == "2" and seg:
             leak = LEAKY_TYPES_RE.search(seg)
             if leak:
@@ -679,14 +768,16 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
             if missing:
                 rep.fail(4, at, f"{cid}: vỏ sự kiện thiếu {', '.join(missing)}")
             if not re.fullmatch(r"[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*", str(data.get("event_type", ""))):
-                rep.warn(4, at, f"{cid}: event_type nên có dạng <module>.<thực thể>.<động từ quá khứ>")
-    # tiền không là number
+                rep.add(lv, 4, at, f"{cid}: event_type nên có dạng <module>.<thực thể>.<động từ quá khứ>")
+    # tiền không là number / float / double, ở mọi biên
     for lang, start, lines in code_blocks(text):
         if lang in ("typescript", "ts"):
             for no, line in lines:
-                m = re.match(r"^\s*(?P<f>\w+)\??\s*:\s*number\b", line)
-                if m and MONEY_RE.search(m.group("f")):
-                    rep.fail(4, f"{CONTRACTS_FILE}:{no}", f"trường tiền '{m.group('f')}' là number — dùng chuỗi thập phân (JSON) hay Decimal")
+                if line.strip().startswith("//"):
+                    continue
+                for m in TS_NUMBER_FIELD_RE.finditer(line):
+                    if is_money(m.group("f")):
+                        rep.fail(4, f"{CONTRACTS_FILE}:{no}", f"trường tiền '{m.group('f')}' là {m.group('t')} — dùng chuỗi thập phân (JSON), Decimal hay int64 (Biên 2)")
     for start, data in json_blocks(text):
         for p in walk_numbers(data):
             rep.fail(4, f"{CONTRACTS_FILE}:{start}", f"trường tiền '{p}' là số JSON — dùng chuỗi thập phân")
@@ -724,14 +815,24 @@ def check_flows(ctx: Ctx, text: str) -> None:
             continue
         check_sequence(ctx, flow, blocks[0], flow.line)
         if s2.find(s2.tables(flow.text), "Thuật ngữ", "Loại") is None:
-            rep.add("WARN" if lv else None, 5, at0, f"Luồng {flow.number}: thiếu bảng Từ điển Tầng 3 (Thuật ngữ, Loại, Định nghĩa / giá trị, Trỏ về tầng trên) dưới sơ đồ")
+            rep.add(lv, 5, at0, f"Luồng {flow.number}: thiếu bảng Từ điển Tầng 3 (Thuật ngữ, Loại, Định nghĩa / giá trị, Trỏ về tầng trên) dưới sơ đồ")
+    # Tầng 3 (dưới luồng và bảng Tham số kỹ thuật chung) không định nghĩa lại thuật ngữ Tầng 1–2
+    for t in s2.tables(text):
+        tc = s2.col(t, "Thuật ngữ")
+        if tc is None or s2.col(t, "Loại") is None:
+            continue
+        for line, cells in t.rows:
+            term = s1.strip_tags(s2.cell(cells, tc)).strip("` ")
+            if term in ctx.terms:
+                rep.add(lv, 5, f"{FLOWS_FILE}:{line}", f"'{term}' đã có ở Từ điển Tầng 1–2 — Tầng 3 không định nghĩa lại; trỏ về nó ở cột 'Trỏ về tầng trên'")
 
 
 def check_sequence(ctx: Ctx, flow: Flow, block: s1.Block, offset: int) -> None:
     rep, lv = ctx.rep, ctx.level("4.3")
     at = lambda no: f"{FLOWS_FILE}:{no + offset}"  # noqa: E731
-    stack: list[tuple[str, int, bool]] = []  # (loại khối, dòng, đã có Note TX)
+    stack: list[list] = []  # [loại khối, dòng, đã có Note TX, schema của TX hay None]
     ports: set[str] = set()
+    repo_schema: dict[str, str] = {}  # participant id → schema
     for no, line in block.lines[s1.first_content_index(block) + 1:]:
         s = line.strip()
         if not s or s.startswith("%%") or s == "autonumber":
@@ -748,35 +849,72 @@ def check_sequence(ctx: Ctx, flow: Flow, block: s1.Block, offset: int) -> None:
             if name.endswith("Repo"):
                 sch = re.search(r"\(([^)]+)\)", label)
                 if not sch:
-                    rep.warn(5, at(no), f"Luồng {flow.number}: nhãn '{label}' nên ghi schema trong ngoặc, ví dụ '{name} (ledger)'")
-                elif ctx.schemas and sch.group(1).strip() not in ctx.schemas:
-                    rep.warn(5, at(no), f"Luồng {flow.number}: schema '{sch.group(1)}' của '{name}' không có trên 04-data.md")
+                    rep.add(lv, 5, at(no), f"Luồng {flow.number}: nhãn '{label}' phải ghi schema trong ngoặc, ví dụ '{name} (<schema>)'")
+                else:
+                    store = sch.group(1).strip()
+                    repo_schema[m.group("id")] = store
+                    if ctx.schemas and store not in ctx.schemas and not ctx.mentioned_in_adr(store):
+                        rep.add(lv, 5, at(no), f"Luồng {flow.number}: '{store}' của '{name}' không phải schema trên 04-data.md, "
+                                "cũng không phải kho phụ trợ có ADR")
             if name.endswith("Port"):
                 ports.add(m.group("id"))
             continue
         if SEQ_OPEN_RE.match(s):
-            stack.append((s.split()[0], no, False))
+            stack.append([s.split()[0], no, False, None])
             continue
         if s == "end":
             if stack:
-                kind, start, has_tx = stack.pop()
+                kind, start, has_tx, _ = stack.pop()
                 if kind == "rect" and not has_tx:
                     rep.warn(5, at(start), f"Luồng {flow.number}: khung rect nên mở đầu bằng 'Note over …: TX n (<schema>) — …'")
             continue
         m = SEQ_NOTE_RE.match(s)
         if m:
             if stack and stack[-1][0] == "rect" and re.search(r"\bTX\b", m.group("text")):
-                stack[-1] = (stack[-1][0], stack[-1][1], True)
+                stack[-1][2] = True
+                stack[-1][3] = tx_schemas(ctx, flow, m.group("text"), at(no), lv)
             continue
         if ";" in s and (SEQ_MSG_RE.match(s) or SEQ_NOTE_RE.match(s)):
             rep.fail(5, at(no), f"Luồng {flow.number}: dấu ';' trong nhãn — Mermaid coi là xuống dòng, sơ đồ lỗi cú pháp; dùng dấu phẩy")
         m = SEQ_MSG_RE.match(s)
-        if m and any(k == "rect" for k, _, _ in stack):
+        if m and any(e[0] == "rect" for e in stack):
             if m.group("a") in ports or m.group("b") in ports:
                 rep.fail(5, at(no), f"Luồng {flow.number}: lời gọi tới cổng đối tác nằm trong khung giao dịch (rect) — đóng giao dịch trước khi gọi mạng")
+        if m:
+            rect = next((e for e in reversed(stack) if e[0] == "rect"), None)
+            allowed = rect[3] if rect else None
+            if TX_LABEL_RE.search(m.group("text")):  # giao dịch một câu lệnh ghi trên nhãn mũi tên
+                allowed = tx_schemas(ctx, flow, m.group("text"), at(no), lv)
+            target = repo_schema.get(m.group("b"))
+            if allowed and target in ctx.schemas and target not in allowed:
+                rep.add(lv, 5, at(no), f"Luồng {flow.number}: {flow.participants.get(m.group('b'), m.group('b'))} thuộc schema '{target}' "
+                        f"nhưng giao dịch ghi ({' + '.join(sorted(allowed))}) — sửa nhãn TX hay tách giao dịch")
     count = len([p for p in flow.participants.values() if "{{" not in p])
     if count > 7:
         rep.warn(5, f"{FLOWS_FILE}:{flow.line}", f"Luồng {flow.number}: {count} participant — giữ 4–7 cột cho dễ đọc")
+
+
+def tx_schemas(ctx: Ctx, flow: Flow, text: str, where: str, lv: str | None) -> set[str] | None:
+    """Schema ghi trên nhãn 'TX n (a + b, ADR-xx)'; nhiều schema thì phải có ADR có thật."""
+    m = TX_LABEL_RE.search(text)
+    if not m or "{{" in m.group("inner"):
+        return None
+    inner = m.group("inner")
+    head = ADR_CODE_RE.sub("", inner).replace(",", " ")
+    schemas = {x.strip().lower() for x in head.split("+") if x.strip()}
+    schemas = {x.split()[0] for x in schemas}
+    if len(schemas) > 1:
+        codes = ADR_CODE_RE.findall(inner)
+        if not codes:
+            rep_ = ctx.rep
+            rep_.add(lv, 5, where, f"Luồng {flow.number}: giao dịch xuyên schema ({' + '.join(sorted(schemas))}) phải ghi mã ADR đã chốt nó, "
+                     "dạng 'TX n (a + b, ADR-xx)'")
+        for code in codes:
+            if ctx.adr_codes and code not in ctx.adr_codes:
+                ctx.rep.add(lv, 5, where, f"Luồng {flow.number}: {code} trên nhãn giao dịch không có trong adr.md")
+    if ctx.schemas and not schemas & set(ctx.schemas):
+        return None
+    return schemas
 
 
 def check_concurrency(ctx: Ctx, text: str) -> None:
@@ -837,6 +975,7 @@ def check_errors(ctx: Ctx, text: str) -> None:
         rep.add(lv, 8, ERRORS_FILE, "thiếu Bảng 6B — mã lỗi nghiệp vụ & kỹ thuật (Mã lỗi, Tầng & vết nguồn, Mã biên, Retryable, Trạng thái để lại dưới DB)")
         return
     cc, tc, rc, sc = s2.col(t6b, "Mã lỗi"), s2.col(t6b, "Tầng"), s2.col(t6b, "Retryable"), s2.col(t6b, "Trạng thái")
+    bc = s2.col(t6b, "Mã biên")
     traced: set[str] = set()
     for line, cells in t6b.rows:
         code = s2.cell(cells, cc)
@@ -855,11 +994,17 @@ def check_errors(ctx: Ctx, text: str) -> None:
             rep.fail(8, at, f"{code}: Retryable '{retry}' phải là {', '.join(RETRYABLE)}")
         if not s2.cell(cells, sc):
             rep.add(lv, 8, at, f"{code}: ô 'Trạng thái để lại dưới DB' trống")
+        boundary = s2.cell(cells, bc)
+        if code.startswith("EXT_") and "TIMEOUT" in code and re.search(r"\b500\b", boundary):
+            rep.fail(8, at, f"{code}: đối tác hết thời gian chờ không bao giờ trả 500 — 202 kèm trạng thái chờ tra soát (hay 503 khi lời gọi không để lại gì ở đối tác)")
+        for std, want_code, want_retry in STANDARD_TECH:
+            if code == std and (want_code not in boundary or retry != want_retry):
+                rep.fail(8, at, f"{code}: mã chuẩn của mục 7 — mã biên {want_code}, Retryable {want_retry}")
         source = cells[tc] if tc is not None and tc < len(cells) else ""
         if code.startswith("DOM_"):
             traced.update(INV_CODE_RE.findall(source))
     for inv, src in ctx.invariants.items():
-        if inv not in traced:
+        if inv not in traced and inv not in ctx.inv_exempt:
             rep.add(lv, 9, src, f"{inv} chưa có mã DOM_* nào ở Bảng 6B trỏ về nó (cột Tầng & vết nguồn)")
 
 
@@ -880,7 +1025,7 @@ def check_sync(ctx: Ctx, hooks: dict[str, list[str]], flows_text: str) -> None:
                 rep.add(lv, 9, f"{FLOWS_FILE}:{no}", f"{code} trên luồng nhưng 04-errors.md chưa định nghĩa mã này")
     for code, where in ctx.error_codes.items():
         if code not in used:
-            rep.add("WARN" if lv else None, 9, ERRORS_FILE, f"{code} ({where}) không xuất hiện ở Error Hooks hay luồng nào — mã mồ côi")
+            rep.add(lv, 9, ERRORS_FILE, f"{code} ({where}) không xuất hiện ở Error Hooks hay luồng nào — mã mồ côi: dùng nó hay xóa")
 
 
 # ---------------------------------------------------------------- criterion 10: câu hỏi treo, bàn giao
@@ -889,14 +1034,24 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
     t = s2.find(s2.tables(oq_text), "Mã")
     if t is not None:
         stc, chc = s2.col(t, "Trạng thái"), s2.col(t, "Chặng")
+        closed_44 = ctx.sub.get("4.4") == "Đã chốt"
         for line, cells in t.rows:
             qid, status, stage = s1.clean_cell(cells[0]), s2.cell(cells, stc), s2.cell(cells, chc)
             at = f"{OQ_FILE}:{line}"
-            if status.startswith("Hoãn") and not re.search(r"Hoãn\s*[—-]\s*\S", status):
+            if status.startswith("Hoãn") and not re.search(r"Hoãn\s*(?:\(Claude đề xuất\)\s*)?[—-]\s*\S", status):
                 rep.fail(10, at, f"{qid}: 'Hoãn' phải kèm lý do, dạng 'Hoãn — <lý do>'")
-            if status == "Mở" and ctx.gate:
-                rep.fail(10, at, f"{qid}: còn 'Mở' — cổng cuối Bước 4 đòi giải quyết, hay người dùng chọn mở lại bước đó hoặc Hoãn")
-            if status.startswith("Đã giải quyết") and re.search(r"Bước\s*4\b", stage) and not re.search(r"0?4-[a-z]+\.md|adr\.md", status):
+            if status == "Mở" and (ctx.gate or closed_44):
+                rep.fail(10, at, f"{qid}: còn 'Mở' — đóng sổ là việc cuối của 4.4: giải quyết, hay người dùng chọn mở lại bước đó, "
+                         "sửa chữ, hoặc Hoãn")
+            elif status == "Mở" and re.search(r"Bước\s*4\b", stage):
+                done = [sub for sub in re.findall(r"\b4\.[1-4]\b", stage) if ctx.sub.get(sub) == "Đã chốt"]
+                if done:
+                    rep.warn(10, at, f"{qid}: chặng {done[0]} đã chốt mà câu còn 'Mở' — đóng nó khi chốt bước con giải nó")
+            elif status == "Mở" and re.search(r"Bước\s*[123]\b", stage) and ctx.sub.get("4.1", "Chưa làm") != "Chưa làm":
+                rep.warn(10, at, f"{qid}: câu chặng {re.search(r'Bước\s*[123]', stage).group(0)} còn 'Mở' — hỏi người dùng ở cuối 4.4: "
+                         "mở lại bước đó, sửa chữ, hay Hoãn")
+            if (status.startswith("Đã giải quyết") and re.search(r"Bước\s*4\b", stage)
+                    and not re.search(r"0?4-[a-z]+\.md|adr\.md|OQ-\d+", status)):
                 rep.warn(10, at, f"{qid}: câu chặng Bước 4 đã đóng nên trỏ tới chỗ giải quyết (04-*.md hay adr.md)")
     approved = ctx.steps.get("4", ("", 0))[0].startswith("Đã duyệt")
     handoff = s2.section(state_text, "Bàn giao lập trình")
@@ -914,7 +1069,7 @@ def check_closure(ctx: Ctx, oq_text: str, state_text: str) -> None:
 
 
 # ---------------------------------------------------------------- criterion 11: khác
-def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
+def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "") -> None:
     rep = ctx.rep
     s4 = ctx.steps.get("4", ("", 0))
     s3_status = ctx.steps.get("3", ("", 0))
@@ -948,6 +1103,12 @@ def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
         for lang, start, lines in code_blocks(text):
             if lang in ("yaml", "yml") and any(re.match(r"^\s*openapi\s*:", l) for _, l in lines):
                 rep.warn(11, f"{name}:{start}", "OpenAPI YAML dài không thuộc Bước 4 — dùng bảng chỉ mục hợp đồng và khối chữ ký")
+    for no, line in enumerate(oq_text.splitlines(), 1):
+        if s1.PROPOSAL_RE.search(line):
+            if approved:
+                rep.warn(11, f"{OQ_FILE}:{no}", "Bước 4 đã duyệt nhưng còn nhãn (Claude đề xuất) — bỏ nhãn, ghi vào Ghi chú của dòng Duyệt")
+            else:
+                rep.info(11, f"{OQ_FILE}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
     for (name, sub), lines in pending.items():
         rep.warn(11, f"{name}:{lines[0]}", f"bước con {sub} đang làm: còn {len(lines)} chỗ trống của file mẫu "
                  f"(dòng {', '.join(map(str, sorted(set(lines))[:8]))}{'…' if len(set(lines)) > 8 else ''}) — điền hay xóa trước khi chốt {sub}")
@@ -965,6 +1126,10 @@ def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
         rep.fail(11, ARCH_FILE, f"tài liệu Bước 3 không còn đạt script kiểm Bước 3 ({rep3.count('FAIL')} FAIL) — chạy check_step3.py để xem")
     elif rep3.count("WARN"):
         rep.info(11, ARCH_FILE, f"tài liệu Bước 3 còn {rep3.count('WARN')} WARN — chạy check_step3.py để xem")
+    if code != 2:
+        for issue in (i for items in rep3.issues.values() for i in items):
+            if issue.level == "INFO" and "Bước 2" in issue.msg and "WARN" in issue.msg:
+                rep.info(11, issue.where, issue.msg)
 
 
 # ---------------------------------------------------------------- main
@@ -984,6 +1149,7 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     load_domains(ctx)
     load_context(ctx, texts[CONTEXT_FILE])
     load_adr(ctx, texts[ADR_FILE])
+    load_terms(ctx)
     conv = s2.find(s2.tables(texts[DATA_FILE]), "Quy ước", "Giá trị")
     if conv is not None:
         for _, cells in conv.rows:
@@ -1000,7 +1166,7 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     check_errors(ctx, texts[ERRORS_FILE])
     check_sync(ctx, hooks, texts[FLOWS_FILE])
     check_closure(ctx, texts[OQ_FILE], texts[STATE_FILE])
-    check_common(ctx, {n: texts[n] for n in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)})
+    check_common(ctx, {n: texts[n] for n in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)}, texts[OQ_FILE])
     return rep, 1 if rep.count("FAIL") else 0
 
 

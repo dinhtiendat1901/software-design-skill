@@ -9,8 +9,10 @@ Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--ou
 
 Tạo một trang HTML tải Mermaid 11 từ CDN, render từng khối và ghi kết quả vào
 window.__renderResults, mỗi khối một mục:
-  {source, kind, ok, clean, hidden, error, missing: [...], overlaps: [...]}
+  {source, kind, ok, clean, hidden, error, missing: [...], overlaps: [...], width, scale, small}
   - ok:       render được (không lỗi cú pháp);  clean: ok và không thiếu, không chồng — dùng clean để lọc;
+  - width, scale, small: bề ngang tự nhiên của sơ đồ (px), tỉ lệ khi đọc ở khung 1000 px, và cờ quá rộng
+              (scale < 0.5: chữ còn dưới nửa cỡ, người dùng khó đọc). small không làm clean = false;
   - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
   - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
               (C4Context, flowchart, stateDiagram-v2, erDiagram).
@@ -140,6 +142,8 @@ PAGE = r"""<!DOCTYPE html>
 // (1280 và 3840, hay một bề ngang ?w=…) và phải sạch ở cả hai; sơ đồ khác vẽ một lần.
 const FIXED_WIDTH = Number(new URLSearchParams(location.search).get("w")) || 0;
 const C4_WIDTHS = FIXED_WIDTH ? [FIXED_WIDTH] : [1280, 3840];
+// Khung đọc tài liệu thông thường (khung xem Markdown, trang web): sơ đồ rộng hơn bị thu nhỏ cho vừa.
+const READ_WIDTH = 1000;
 let SCREEN_WIDTH = C4_WIDTHS[0];
 const realScreen = { width: screen.width, availWidth: screen.availWidth };
 for (const key of ["width", "availWidth"]) {
@@ -148,7 +152,8 @@ for (const key of ["width", "availWidth"]) {
 import mermaid from "__URL__";
 const blocks = __DATA__;
 mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
-const squash = s => String(s).replace(/\s+/g, "");
+// Nhãn xuống dòng bằng <br/> hiện thành nhiều dòng chữ: bỏ thẻ trước khi so.
+const squash = s => String(s).replace(/<br\s*\/?>/gi, "").replace(/\s+/g, "");
 const area = r => Math.max(0, r.width) * Math.max(0, r.height);
 const inter = (a, b) => {
   const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -242,9 +247,25 @@ function audit(b, svg) {
 // vẫn có thể chồng nhau khi chữ dài.
 function auditSequence(svg) {
   const short = s => { s = s.replace(/\s+/g, " ").trim(); return s.length > 40 ? s.slice(0, 40) + "…" : s; };
-  const pick = (sel, kind) => [...svg.querySelectorAll(sel)]
-    .map(t => ({ kind, text: t.textContent.trim(), rect: t.getBoundingClientRect() }))
-    .filter(l => l.text && l.rect.width > 0 && l.rect.height > 0);
+  // Nhãn nhiều dòng (<br/> hay Mermaid tự ngắt) là nhiều thẻ text liền nhau: gộp thành một khối trước khi so.
+  const pick = (sel, kind) => {
+    const lines = [...svg.querySelectorAll(sel)]
+      .map(t => ({ kind, text: t.textContent.trim(), rect: t.getBoundingClientRect() }))
+      .filter(l => l.text && l.rect.width > 0 && l.rect.height > 0);
+    const merged = [];
+    for (const l of lines) {
+      const p = merged[merged.length - 1];
+      const r = l.rect;
+      if (p && Math.min(p.rect.right, r.right) > Math.max(p.rect.left, r.left) &&
+          r.top >= p.rect.top && r.top - p.rect.bottom < r.height * 0.6) {
+        p.text += " " + l.text;
+        p.rect = { left: Math.min(p.rect.left, r.left), right: Math.max(p.rect.right, r.right),
+                   top: p.rect.top, bottom: Math.max(p.rect.bottom, r.bottom) };
+        p.rect.width = p.rect.right - p.rect.left; p.rect.height = p.rect.bottom - p.rect.top;
+      } else merged.push({ ...l, rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } });
+    }
+    return merged;
+  };
   const items = [...pick("text.messageText", "nhãn"), ...pick("text.noteText", "ghi chú"),
                  ...pick("text.loopText, text.labelText", "nhãn khung")];
   const overlaps = [];
@@ -354,7 +375,17 @@ for (let i = 0; i < blocks.length; i++) {
       sec.insertBefore(ul, holder);
     }
     sec.className = problems.length ? "warn" : "ok";
-    results.push({ source: b.source, kind: b.kind, ok: true, clean: !problems.length, hidden, missing, overlaps });
+    const svgEl = holder.querySelector("svg");
+    const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+    const width = Math.round(vb && vb.width ? vb.width : svgEl.getBBox().width);
+    const scale = Math.round(Math.min(1, READ_WIDTH / Math.max(1, width)) * 100) / 100;
+    const small = scale < 0.5;
+    const note = document.createElement("div");
+    note.textContent = `Rộng ${width} px — đọc ở khung ${READ_WIDTH} px thì thu còn ${scale}` +
+      (small ? " (quá nhỏ: tách sơ đồ, rút chú thích hay bớt cột)" : "");
+    if (small) note.style.color = "#b60";
+    sec.insertBefore(note, holder);
+    results.push({ source: b.source, kind: b.kind, ok: true, clean: !problems.length, hidden, missing, overlaps, width, scale, small });
   } catch (e) {
     sec.className = "err";
     const pre = document.createElement("pre");
@@ -368,8 +399,10 @@ window.__renderResults = results;
 window.__renderMeta = { screenWidth: screen.availWidth, realScreen, hidden };
 const err = results.filter(r => !r.ok).length;
 const warn = results.filter(r => r.ok && (r.missing.length || r.overlaps.length)).length;
+const small = results.filter(r => r.small).length;
 document.getElementById("summary").textContent =
   `${results.length} sơ đồ: ${results.length - err - warn} OK, ${warn} có nhãn chồng/thiếu, ${err} lỗi cú pháp.` +
+  (small ? ` ${small} sơ đồ quá rộng (thu nhỏ dưới 0,5 ở khung ${READ_WIDTH} px).` : "") +
   (hidden ? " CẢNH BÁO: render lúc tab đang ẩn, kết quả có thể sai — mở trang ở tab đang hiện rồi đọc lại." : "");
 document.body.dataset.done = "1";
 </script>

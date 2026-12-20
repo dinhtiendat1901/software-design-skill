@@ -77,7 +77,7 @@ flowchart TD
 một điểm chọn bắt buộc ở 3.1 và cổng duyệt cuối bước). Đọc `01-context.md`, `02-domains.md`, các file
 vùng (`erDiagram`, Bảng Bất biến), `adr.md` nếu đã có, `open-questions.md`. Rồi:
 - đặt Bước 3 `Đang làm`, điền cột Tài liệu `[Kiến trúc](03-architecture.md) · [ADR](adr.md)`, chèn
-  mục "Tiến độ Bước 3" từ `README-progress.md`;
+  mục "Tiến độ Bước 3" từ `README-progress.md` (từ dòng tiêu đề trở xuống, không chép khối chú thích);
 - tạo `03-architecture.md` và `adr.md` từ mẫu. Chỗ trống `{{…}}` ở mục của bước con chưa làm cứ để
   nguyên, script không báo. Bắt đầu bước con nào thì điền hay xóa chỗ trống của mục đó (Phương án
   đang cân nhắc và sơ đồ: 3.1; Cư trú: 3.2; Ma trận: 3.3).
@@ -383,6 +383,9 @@ C4Container
 - **Cột Cấp ranh giới** bắt đầu bằng `In-Process`, `Inter-Container` hoặc `External`, rồi cơ chế.
   `In-Process` chỉ dùng được khi hai vùng chung một container trong bảng Cư trú.
 - **Cột Mầm Nhóm 3** liệt kê tên `UPPER_SNAKE_CASE` kèm schema, hoặc `Không`.
+- **Kênh `In-Process` ghi chung một giao dịch** xuyên hai schema (chỉ được khi hai schema nằm cùng một
+  kho, và một bất biến tức thời cần cả hai): ghi rõ trong ô Kênh và ghi ADR `3.3` nêu bất biến nào cần
+  nó. Bước 4 vẽ giao dịch đó theo ADR này; mặc định mỗi lời gọi cổng module là một giao dịch riêng.
 - Mọi kênh 1B, mọi hệ thống ngoài, mọi Câu hỏi treo chặng Bước 3 về giao tiếp đều phải có dòng. Câu
   treo được trả lời bởi một dòng có sẵn thì ghi mã câu vào cột Kênh của dòng đó, sau phần tóm tắt
   (`` `PAYMENT → Mạng Liên ngân hàng` — gửi lệnh chuyển (`OQ-02`) ``), khỏi lặp dòng.

@@ -31,7 +31,8 @@ scripts/render_check.py          render tài liệu của dự án bằng Mermai
                                  mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
                                  stateDiagram, erDiagram; chữ chồng trên sequenceDiagram
                                  (--serve PORT để mở qua HTTP; 0 = tự chọn cổng trống;
-                                 sơ đồ C4 vẽ ở bề ngang 1280 và 3840 px)
+                                 sơ đồ C4 vẽ ở bề ngang 1280 và 3840 px); báo sơ đồ quá rộng
+                                 (small: đọc ở khung 1000 px chữ còn dưới nửa cỡ)
 tests/test_check_step1.py        test script kiểm Bước 1 (ví dụ đạt + từng ca sai)
 tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc flowchart/stateDiagram
 tests/test_check_step3.py        test script kiểm Bước 3

@@ -9,7 +9,16 @@ gọi hệ thống ngoài; (c) luồng Worker. Mỗi giao dịch ngắn một kh
 
 | Bài toán | Cơ chế | Luồng | Bảng & cột |
 | :--- | :--- | :--- | :--- |
-| {{Nhiều luồng cùng trừ trên một chủ thể (INV-…)}} | {{Khóa bi quan FOR UPDATE / Khóa lạc quan version / SKIP LOCKED / UK}} | {{Luồng N}} | {{`schema.bảng` FOR UPDATE / `schema.bảng.version`}} |
+| {{Nhiều luồng cùng trừ trên một chủ thể (INV-…)}} | {{Khóa bi quan FOR UPDATE / Khóa lạc quan version / SKIP LOCKED / UK / Bảng chiếm chỗ}} | {{Luồng N}} | {{`schema.bảng` FOR UPDATE / `schema.bảng.version`}} |
+
+## Tham số kỹ thuật chung
+
+<!-- Tham số không thuộc luồng nào (nhịp làm mới màn hình, giới hạn tần suất). Không có thì thay bảng
+bằng một dòng "Không có." -->
+
+| Thuật ngữ | Loại | Định nghĩa / giá trị | Trỏ về tầng trên |
+| :--- | :--- | :--- | :--- |
+| `{{SCREEN_REFRESH_INTERVAL}}` | Tham số kỹ thuật | {{Màn … tự làm mới mỗi … giây}} | {{ADR-xx / —}} |
 
 ## Luồng 1 — {{Tên luồng}}
 
@@ -19,6 +28,7 @@ Mục đích: {{(a) / (b) / (c)}}; bảo vệ {{INV-…}}; hợp đồng {{C-01,
 sequenceDiagram
     autonumber
     %% Thay OrderHandler, OrderUseCase… bằng tên thật; hậu tố: Handler, UseCase, Facade, Repo, Port, Poller.
+    %% Nên 4–6 cột. Mọi Repo trong một khung rect thuộc schema ghi ở dòng TX.
     participant H as OrderHandler
     participant U as OrderUseCase
     participant R as OrderRepo (schema_a)

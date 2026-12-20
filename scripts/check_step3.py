@@ -144,6 +144,7 @@ class Ctx:
     ext_labels: set[str] = field(default_factory=set)  # nhãn System_Ext (Bước 1 và C4Container)
     matrix_channels: list[tuple[str, str, str]] = field(default_factory=list)  # (nguồn, đích, cấp)
     matrix_kenh: str = ""
+    approved: bool = False  # Bước 3 đã duyệt (README)
 
     def level(self, sub: str) -> str | None:
         """Mức báo cho phần của bước con `sub` còn thiếu hay sai."""
@@ -182,6 +183,10 @@ def load_progress(ctx: Ctx, text: str) -> None:
     for sub in SUBSTEPS:
         if sub not in ctx.sub:
             rep.fail(1, STATE_FILE, f"bảng tiến độ Bước 3 thiếu dòng {sub}")
+    st = s2.find(s2.tables(text), "Bước", "Trạng thái")
+    if st is not None:
+        bc, vc = s2.col(st, "Bước"), s2.col(st, "Trạng thái")
+        ctx.approved = any(s2.cell(c, bc) == "3" and s2.cell(c, vc).startswith("Đã duyệt") for _, c in st.rows)
     if not WAITING_LINE_RE.search(s2.section(text, "Tiến độ Bước 3")):
         rep.warn(9, STATE_FILE, "thiếu dòng 'Đang chờ người dùng: …' dưới bảng tiến độ Bước 3")
     if not NOTE_LINE_RE.search(s2.section(text, "Tiến độ Bước 3")):
@@ -579,13 +584,19 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
                     f"(cột Kênh dạng `MÃ_VÙNG → {label}`)")
     ot = s2.find(s2.tables(oq_text), "Mã")
     if ot is not None:
-        stc, chc = s2.col(ot, "Trạng thái"), s2.col(ot, "Chặng")
+        stc, chc, oc = s2.col(ot, "Trạng thái"), s2.col(ot, "Chặng"), s2.col(ot, "Phát sinh")
         for line, cells in ot.rows:
             qid, stage = s1.clean_cell(cells[0]), s2.cell(cells, chc)
             status = s2.cell(cells, stc)
             if not re.search(r"Bước\s*3\b", stage):
                 continue
-            if status == "Mở" and qid not in kenh_text:
+            later = ctx.approved and re.search(r"Bước\s*4\b", s2.cell(cells, oc))
+            if status == "Mở" and qid not in kenh_text and later:
+                # Câu kiến trúc phát sinh sau khi Bước 3 đã duyệt: Bước 4 không sửa tài liệu Bước 3,
+                # người dùng quyết ở cuối Bước 4 (mở lại Bước 3 hay Hoãn).
+                rep.info(5, f"{OQ_FILE}:{line}", f"{qid}: câu kiến trúc phát sinh ở Bước 4, chờ người dùng quyết "
+                         "mở lại Bước 3 hay Hoãn")
+            elif status == "Mở" and qid not in kenh_text:
                 rep.add(level, 5, f"{OQ_FILE}:{line}", f"{qid} (chặng Bước 3) chưa có dòng trong ma trận Giao tiếp")
             elif status.startswith("Đã giải quyết") and not closed_ref_ok(ctx, qid, status):
                 rep.add(strict, 5, f"{OQ_FILE}:{line}", f"{qid} đã đóng nhưng không trỏ tới chỗ giải quyết có thật — "
