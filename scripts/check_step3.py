@@ -659,7 +659,8 @@ def check_step2_still_ok(ctx: Ctx, seeds: set[str], oq_text: str) -> None:
     step4_text = ""
     for line, cells in ot.rows:
         qid, stage, status = s1.clean_cell(cells[0]), s2.cell(cells, chc), s2.cell(cells, stc)
-        if re.search(r"Bước\s*4\b", stage) and status == "Mở":
+        if re.search(r"Bước\s*4\b", stage):
+            # Bước 4 đã chạy thì câu bàn giao có thể đã đóng: tính cả câu đã giải quyết hay hoãn.
             step4 = True
             step4_text += " " + " ".join(cells)
         if ctx.gate and status == "Mở" and re.search(r"Bước\s*3\b", stage):
@@ -675,7 +676,7 @@ def check_step2_still_ok(ctx: Ctx, seeds: set[str], oq_text: str) -> None:
     elif ctx.gate:
         for seed in sorted(seeds):
             if not re.search(rf"\b{re.escape(seed)}\b", step4_text):
-                rep.fail(8, OQ_FILE, f"mầm Nhóm 3 {seed} chưa có trong câu hỏi treo chặng Bước 4 nào còn 'Mở' — "
+                rep.fail(8, OQ_FILE, f"mầm Nhóm 3 {seed} chưa có trong câu hỏi treo chặng Bước 4 nào — "
                          "thêm vào dòng bàn giao để Bước 4 vật lý hóa")
 
 

@@ -1308,8 +1308,8 @@ def check_open_questions(ctx: Ctx, text: str) -> None:
         if status_col is None:
             continue
         status = values[status_col]
-        if status != "Mở" and not status.startswith("Đã giải quyết"):
-            rep.fail(10, at, f"{qid}: Trạng thái '{status}' không hợp lệ (Mở / Đã giải quyết — <ở đâu>)")
+        if status != "Mở" and not status.startswith(("Đã giải quyết", "Hoãn")):
+            rep.fail(10, at, f"{qid}: Trạng thái '{status}' không hợp lệ (Mở / Đã giải quyết — <ở đâu> / Hoãn — <lý do>)")
         elif status.startswith("Đã giải quyết") and "—" not in status and " - " not in status:
             rep.warn(10, at, f"{qid}: ghi nơi giải quyết, dạng 'Đã giải quyết — <file: phần tử>'")
         stage = values[stage_col] if stage_col is not None else ""

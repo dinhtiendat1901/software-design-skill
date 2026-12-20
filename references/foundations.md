@@ -38,7 +38,15 @@ docs/design/
                           Từ điển Tầng 2, Bất biến, Bảng Quyết định)
   03-architecture.md   ← Bước 3: sơ đồ C4Container, bảng Cư trú theo vùng, ma trận Giao tiếp
   adr.md               ← Bảng quyết định kiến trúc (ADR), dùng chung từ Bước 3 trở đi
+  04-data.md           ← Bước 4: erDiagram Chặng 3 mỗi schema, chỉ mục, vòng đời bảng Nhóm 3
+  04-contracts.md      ← Bước 4: hợp đồng giao diện ở 3 đường biên
+  04-flows.md          ← Bước 4: sequenceDiagram kỹ thuật, kiểm soát đồng thời, Từ điển Tầng 3
+  04-errors.md         ← Bước 4: kiểm thực đầu vào, mã lỗi, ánh xạ ngoại lệ (tài liệu riêng)
 ```
+
+**Câu hỏi treo** (`open-questions.md`) có 3 trạng thái: `Mở`; `Đã giải quyết — <ở đâu>` khi một bước
+giải quyết xong; `Hoãn — <lý do>` khi người dùng chọn để phiên bản sau, ngoài hồ sơ thiết kế này
+(người dùng chốt ngày 2026-12-20). Không xóa dòng nào. Cổng cuối Bước 4 đòi không còn câu `Mở`.
 
 **File trạng thái** `README.md` có dòng đánh dấu `<!-- software-design:state -->` ở đầu và bảng:
 
@@ -149,6 +157,8 @@ tự ưu tiên:
    `erDiagram`, ô Câu hỏi treo. Giá trị `enum` chưa chốt: đặt nhãn ngay trước giá trị đó trong chú
    thích (`enum status "HELD, SETTLED, [Giả định] DISPUTED"`); script bỏ nhãn khi so giá trị.
 3. Ở Bước 3 (không có Từ điển): ô Quyết định của ADR, rồi ô ma trận Giao tiếp, rồi nhãn `Rel`.
+4. Ở Bước 4: ô Quyết định của ADR; nếu không, ô bảng Quy ước vật lý chung, chú thích cột trên
+   `erDiagram` Chặng 3, ô bảng của `04-*.md`, dòng Từ điển Tầng 3.
 
 Trong một nhãn, đặt nhãn đánh dấu **ngay trước phần chưa chốt**. Cả nhãn chưa chốt thì đặt ở đầu.
 Ví dụ: `"Tạo, đổi, hủy lịch hẹn; (Claude đề xuất) xác nhận đã nộp cọc"`.
@@ -197,6 +207,9 @@ không bắt tên cũ còn sót trong câu chữ.
      ngay trong phiên này thì được.
    - Bước sau **chưa có** đặc tả: báo bước đó chưa có trong skill. Khi skill có bước đó thì mở
      phiên mới để bắt đầu.
+   - **Bước 4 là bước cuối.** Duyệt xong là khép hồ sơ thiết kế: ghi mục "Bàn giao lập trình" vào
+     `README.md` (`step-4-detailed-design.md` mục 13), gợi ý mở phiên mới để viết code, rồi dừng.
+     Skill không viết code.
 
 ## 5. Cơ chế A — Từ điển phân tầng có kế thừa
 
@@ -206,7 +219,10 @@ không bắt tên cũ còn sót trong câu chữ.
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Từ điển Cốt lõi | Bước 1 | `glossary.md`, mục Tầng 1 | Khái niệm gốc toàn cục: tác nhân, hệ thống ngoài, thực thể hạt nhân, quy tắc/đại lượng toàn cục |
 | 2 | Từ điển Vùng nghiệp vụ | Bước 2 | `domains/<MÃ VÙNG>.md`, mục Từ điển Vùng | Thực thể Nhóm 1 và Nhóm 2 của vùng, công thức dẫn xuất (vd. `AVAILABLE_BALANCE`), chính sách của vùng (vd. `HOLD_TTL`), vết tái cấu trúc từ Bước 1 |
-| 3 | Từ điển Cục bộ | Bước 4 | ngay dưới từng sơ đồ kỹ thuật (vd. `sequenceDiagram`) | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
+| 3 | Từ điển Cục bộ | Bước 4 | ngay dưới từng `sequenceDiagram` của `04-flows.md` | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
+
+Bảng kỹ thuật Nhóm 3 (chống trùng, Outbox…) không vào Từ điển: định nghĩa và hạn dọn của chúng nằm ở
+bảng vòng đời bảng Nhóm 3 của `04-data.md` (tin #75), để Từ điển giữ thuần khái niệm nghiệp vụ.
 
 Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước lập ra tầng đó quy định.
 
@@ -222,7 +238,9 @@ Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước
 
 **Luật bất biến `Entity ⊂ Từ điển`:**
 - Mọi thực thể trên **mọi** `erDiagram` phải có một dòng định nghĩa ở tầng tương ứng, và tên phải
-  khớp từng ký tự với cột *Thuật ngữ chuẩn*.
+  khớp từng ký tự với cột *Thuật ngữ chuẩn*. Ở Chặng 3, bảng vật lý viết `snake_case`: chú thích khóa
+  chính của bảng ghi tên chuẩn của thực thể Chặng 2 (`Nhóm 1: ACCOUNT`); bảng Nhóm 3 có dòng ở bảng
+  vòng đời thay cho dòng Từ điển.
 - Từ điển còn chứa các khái niệm không thành thực thể: vai trò, chính sách, hạn mức, công thức,
   lệnh, sự kiện.
 
@@ -263,10 +281,10 @@ controller, service, repository, middleware, worker. Ở đây là nghĩa kỹ t
 | :--- | :--- | :--- |
 | 1 | Bước 1 | Thực thể hạt nhân: chỉ Nhóm 1 cơ bản, mức khái niệm |
 | 2 | Bước 2, sau khi phân rã vùng nghiệp vụ | Tái cấu trúc Chặng 1, thêm Nhóm 2, mỗi vùng một `erDiagram` |
-| 3 | Bước 4, khi thiết kế chi tiết luồng kỹ thuật | Thêm Nhóm 3, đủ cột và khóa. Bước 3 giữ nguyên Chặng 2, chỉ đặt "mầm" Nhóm 3 trong ma trận Giao tiếp |
+| 3 | Bước 4, mỗi schema một `erDiagram` | Vật lý: xóa hộp `_REF` thành cột ID không khóa ngoại, cấy bảng Nhóm 3 từ mầm của Bước 3, kiểu cột theo hệ quản trị, `PK`/`FK`/`UK`/`CHECK`, chỉ mục. Bước 3 giữ nguyên Chặng 2, chỉ đặt "mầm" Nhóm 3 trong ma trận Giao tiếp |
 
-Quy chuẩn chi tiết của Chặng 2 nằm trong `references/step-2-domains.md`; của Chặng 3 do đặc tả
-Bước 4 quy định.
+Quy chuẩn chi tiết của Chặng 2 nằm trong `references/step-2-domains.md`; của Chặng 3 trong
+`references/step-4-detailed-design.md` mục 8.
 
 **Quyền tái cấu trúc:** sơ đồ của chặng trước là bản nháp, không phải khuôn cứng. Chặng sau được
 quyền xóa, tách, gộp, đổi tên hay hạ cấp thực thể của chặng trước. Ví dụ: `BALANCE` ở Chặng 1 có
@@ -286,12 +304,15 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 - **Tên chuẩn** (tên thực thể `erDiagram`, cột Thuật ngữ chuẩn của Từ điển) viết bằng **tiếng
   Anh, chỉ ký tự ASCII**, không dấu cách, thống nhất một kiểu cho cả dự án: `UPPER_SNAKE_CASE`
   (mặc định) hoặc `PascalCase`. Người dùng chốt ngày 2026-12-18, vì các bước sau ánh xạ tên này
-  sang code. Tên tiếng Việt đặt ở cột Tên hiển thị.
+  sang code. Tên tiếng Việt đặt ở cột Tên hiển thị. Riêng bảng và cột vật lý ở Chặng 3 (Bước 4)
+  viết `snake_case`.
 - Không dùng thẻ HTML (`<br>`) trong nhãn. Nhãn dài thì rút gọn câu.
 - **Nhãn mũi tên ngắn** (`flowchart`, `stateDiagram-v2`, `erDiagram`): khoảng 2–8 từ. Mermaid
   không cho đặt vị trí nhãn bằng tay ở các loại sơ đồ này, nên nhãn dài là nguyên nhân chính của
   chồng chữ. Chi tiết để ở bảng ngay dưới sơ đồ.
 - Id nút và id `subgraph` viết ASCII, không dấu cách; mỗi dòng một khai báo hoặc một mũi tên.
+- **Bẫy dấu chấm phẩy trong `sequenceDiagram`:** Mermaid coi `;` là xuống dòng, nên nhãn mũi tên hay
+  ghi chú có `;` làm cả sơ đồ lỗi cú pháp. Dùng dấu phẩy.
 - **Bẫy nhận nhầm loại sơ đồ:** trong sơ đồ không phải C4, không viết các chữ `C4Container`,
   `C4Component`, `C4Dynamic`, `C4Deployment` ở bất cứ đâu (kể cả trong nhãn). Mermaid thấy chữ đó
   là coi cả khối là sơ đồ C4 và báo lỗi cú pháp ở dòng 1. Viết "sơ đồ khối thực thi" thay vào.
@@ -299,4 +320,4 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
   đều làm cả sơ đồ không render.
 - Kiểm mọi sơ đồ bằng script render của skill (`scripts/render_check.py`): nó dò nhãn thiếu, nhãn
   chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `C4Container`, `flowchart`,
-  `stateDiagram-v2` và `erDiagram`.
+  `stateDiagram-v2`, `erDiagram`, và chữ chồng nhau trên `sequenceDiagram`.

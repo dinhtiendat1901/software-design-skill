@@ -209,7 +209,8 @@ erDiagram
 
 Ghi vào `open-questions.md` (cột: Mã, Vấn đề, Phát sinh từ đâu, Chặng giải quyết dự kiến, Trạng
 thái) mọi chủ đề sau khi nó xuất hiện. Dòng mới có Trạng thái `Mở`; bước sau giải quyết thì đổi
-thành `Đã giải quyết — <ở đâu>`. Các chủ đề cần ghi:
+thành `Đã giải quyết — <ở đâu>`; người dùng chọn để phiên bản sau thì `Hoãn — <lý do>` (`foundations.md`
+mục 2). Các chủ đề cần ghi:
 - kiến trúc nội bộ: chia frontend/backend, microservice hay monolith, worker, hàng đợi;
 - chọn công nghệ: ngôn ngữ, framework, CSDL, message queue, hạ tầng;
 - hành vi chi tiết: xử lý đồng thời, retry/timeout với đối tác, chống trùng lệnh, hoàn tiền một phần, máy trạng thái;

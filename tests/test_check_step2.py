@@ -416,7 +416,8 @@ class CheckStep2Test(unittest.TestCase):
         self.assertFails(10, "còn 'Mở'", gate=True)
 
     def test_invalid_question_status(self) -> None:
-        self.edit("open-questions.md", "| Bước 4 — Thiết kế chi tiết | Mở |", "| Bước 4 — Thiết kế chi tiết | Đang bàn |")
+        self.edit("open-questions.md", "| Bước 4 — Thiết kế chi tiết | Đã giải quyết — 04-flows.md: Luồng 3 |",
+                  "| Bước 4 — Thiết kế chi tiết | Đang bàn |")
         self.assertFails(10, "không hợp lệ")
 
     def test_technology_word_in_domain(self) -> None:

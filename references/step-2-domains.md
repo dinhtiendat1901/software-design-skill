@@ -561,7 +561,8 @@ vòng thứ 4 (thực thể hay luồng mới): dừng và hỏi người dùng 
 
 Bảng có 5 cột: Mã, Vấn đề / Câu hỏi, Phát sinh từ đâu, Chặng giải quyết dự kiến, **Trạng thái**
 (người dùng chốt ngày 2026-12-18). Trạng thái là `Mở`, hoặc `Đã giải quyết — <ở đâu>`
-(ví dụ `Đã giải quyết — domains/LEDGER.md: BALANCE_HOLD, INV-LEDGER-02`).
+(ví dụ `Đã giải quyết — domains/LEDGER.md: BALANCE_HOLD, INV-LEDGER-02`), hoặc `Hoãn — <lý do>` khi
+người dùng chọn để phiên bản sau (`foundations.md` mục 2).
 - Câu dự kiến giải quyết ở Bước 2 phải được đóng trước cổng duyệt cuối bước, hoặc dời sang bước
   khác (sửa cột Chặng, nói lý do khi trình duyệt).
 - Mọi câu hỏi kỹ thuật lọc qua van (mục 10) ghi `Bước 3 — Kiến trúc tổng thể` hoặc

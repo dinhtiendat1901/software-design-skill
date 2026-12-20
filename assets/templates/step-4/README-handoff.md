@@ -1,0 +1,23 @@
+## Bàn giao lập trình
+
+<!-- Thêm mục này vào README.md ngay sau khi người dùng duyệt Bước 4 (trước "Nhật ký cổng duyệt"). -->
+
+Hồ sơ thiết kế đã khép ngày {{YYYY-MM-DD}}. Viết code ở **phiên mới** (ngữ cảnh sạch), chỉ nạp các
+file dưới đây; skill thiết kế không viết code.
+
+| Thứ tự | File | Dùng để |
+| :--- | :--- | :--- |
+| 1 | `04-data.md` | Migration: bảng, khóa, `CHECK`, chỉ mục, hạn dọn bảng Nhóm 3 |
+| 2 | `04-contracts.md` | API, DTO, cổng module, cổng đối tác, sự kiện |
+| 3 | `04-flows.md` | Ranh giới giao dịch, khóa đồng thời, nhánh lỗi, tham số kỹ thuật |
+| 4 | `04-errors.md` | Kiểm thực đầu vào, mã lỗi, vỏ lỗi, `Retryable` |
+| 5 | `adr.md` | Ràng buộc kiến trúc phải giữ, phương án đã loại |
+| 6 | `03-architecture.md`, `domains/*.md`, `glossary.md` | Nghĩa nghiệp vụ, vòng đời, bất biến khi cần |
+
+Ràng buộc ADR phải giữ khi viết code:
+
+| ADR | Ràng buộc xuống code |
+| :--- | :--- |
+| `{{ADR-01}}` | {{…}} |
+
+Câu hỏi treo đã Hoãn: {{`OQ-xx` — lý do / Không có}}.

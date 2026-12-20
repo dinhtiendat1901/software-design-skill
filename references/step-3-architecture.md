@@ -116,7 +116,7 @@ Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi.
 
 Xong thì đặt 3.4 `Đã chốt`, rồi mới đặt Bước 3 `Chờ duyệt`: thủ tục `foundations.md` mục 4, chạy
 script kiểm với `--gate`. Phần trình bày thêm: danh sách ADR (mỗi ADR một dòng), câu hỏi treo đã đóng,
-việc bàn giao cho Bước 4. Bước 4 chưa có đặc tả thì báo như `foundations.md` mục 4.6.
+việc bàn giao cho Bước 4. Duyệt xong thì gợi ý mở phiên mới cho Bước 4 (`foundations.md` mục 4.6).
 
 **d. Phát hiện phải tách một vùng của Bước 2** (ví dụ hai nhóm thực thể trong một vùng có đặc tính
 tải hay nhất quán đối lập): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 2** theo
@@ -392,7 +392,7 @@ C4Container
 
 `adr.md`, một bảng duy nhất, ghi **ngay tại điểm chốt**, không đợi cuối bước:
 
-| Mã ADR | Bước | Điểm rẽ | Quyết định đã chốt | Phương án đã loại | Lý do & đánh đổi chấp nhận | Ràng buộc xuống Bước 4 |
+| Mã ADR | Bước | Điểm rẽ | Quyết định đã chốt | Phương án đã loại | Lý do & đánh đổi chấp nhận | Ràng buộc xuống Bước 4 & code |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 
 - Mã `ADR-01`, `ADR-02`… tăng dần, không dùng lại. Cột Bước ghi bước con (`3.1`, `3.2`, `3.3`; Bước 4

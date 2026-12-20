@@ -45,6 +45,9 @@ import check_step2 as chk2  # noqa: E402
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
 ER_REL_LABEL_RE = re.compile(r':\s*"([^"]*)"\s*$')
 C4_KINDS = ("C4Context", "C4Container")
+SEQ_PARTICIPANT_RE = re.compile(r"^\s*(?:participant|actor)\s+(\S+)(?:\s+as\s+(.+?))?\s*$")
+SEQ_MSG_RE = re.compile(r"^\s*[^\s:>+-]+\s*-{1,2}(?:>>|>|x|\))\s*[+-]?\s*[^\s:]+\s*:\s*(.+?)\s*$")
+SEQ_NOTE_RE = re.compile(r"^\s*Note\s+(?:over|left of|right of)\s+[^:]+:\s*(.+?)\s*$")
 CONTAINER = {"Container", "ContainerDb", "ContainerQueue", "Container_Ext", "ContainerDb_Ext",
              "ContainerQueue_Ext", "Container_Boundary"}
 
@@ -83,6 +86,15 @@ def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
         sd = chk2.parse_state(block)
         shapes += list(sd.states)
         rels += [label for _, _, label, _ in sd.transitions if label]
+    elif kind == "sequenceDiagram":
+        for line in lines:
+            m = SEQ_PARTICIPANT_RE.match(line)
+            if m:
+                shapes.append((m.group(2) or m.group(1)).strip())
+                continue
+            m = SEQ_NOTE_RE.match(line) or SEQ_MSG_RE.match(line)
+            if m:
+                rels.append(m.group(1))
     return sorted(set(shapes)), rels
 
 
@@ -149,6 +161,7 @@ function audit(b, svg) {
   const all = squash(svg.textContent);
   const missing = [...b.shapes, ...b.rels].filter(l => l && !all.includes(squash(l)));
   const overlaps = [];
+  if (b.kind === "sequenceDiagram") return { missing, overlaps: auditSequence(svg) };
   if (!b.kind.startsWith("C4")) return { missing, overlaps: auditGeneric(svg) };
   const relSet = new Set(b.rels.map(squash));
   const relTexts = texts.filter(t => relSet.has(squash(t.textContent)));
@@ -224,6 +237,22 @@ function audit(b, svg) {
     for (const name of crossed) overlaps.push(`một mũi tên đi xuyên qua hộp "${name}"`);
   }
   return { missing, overlaps };
+}
+// sequenceDiagram: Mermaid tự giãn cột theo nhãn, nhưng ghi chú, nhãn khung alt/loop và nhãn mũi tên
+// vẫn có thể chồng nhau khi chữ dài.
+function auditSequence(svg) {
+  const short = s => { s = s.replace(/\s+/g, " ").trim(); return s.length > 40 ? s.slice(0, 40) + "…" : s; };
+  const pick = (sel, kind) => [...svg.querySelectorAll(sel)]
+    .map(t => ({ kind, text: t.textContent.trim(), rect: t.getBoundingClientRect() }))
+    .filter(l => l.text && l.rect.width > 0 && l.rect.height > 0);
+  const items = [...pick("text.messageText", "nhãn"), ...pick("text.noteText", "ghi chú"),
+                 ...pick("text.loopText, text.labelText", "nhãn khung")];
+  const overlaps = [];
+  for (let i = 0; i < items.length; i++)
+    for (let j = i + 1; j < items.length; j++)
+      if (inter(items[i].rect, items[j].rect) > 4)
+        overlaps.push(`${items[i].kind} "${short(items[i].text)}" chồng ${items[j].kind} "${short(items[j].text)}"`);
+  return [...new Set(overlaps)];
 }
 // flowchart, stateDiagram, erDiagram: Mermaid tự đặt nhãn, nên dò chồng sau khi vẽ.
 function auditGeneric(svg) {

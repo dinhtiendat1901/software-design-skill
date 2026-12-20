@@ -367,7 +367,19 @@ class CheckStep3Test(unittest.TestCase):
         self.edit(ARCH, "| `OQ-03` — phát hiện khoản giữ hết `HOLD_TTL` |", "| Phát hiện khoản giữ hết hạn |")
         self.assertFails(8, "chặng 'Bước 4 — Thiết kế chi tiết (Chặng 3 Entity)'", gate=True)
 
+    def reopen_oq05(self) -> None:
+        text = (self.dir / "open-questions.md").read_text(encoding="utf-8")
+        lines = []
+        for line in text.splitlines():
+            if line.startswith("| `OQ-05` |"):
+                cells = line.split("|")
+                cells[-2] = " Mở "
+                line = "|".join(cells)
+            lines.append(line)
+        (self.dir / "open-questions.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     def test_gate_lists_open_question_of_approved_step(self) -> None:
+        self.reopen_oq05()
         rep, _ = chk.run(self.dir, gate=True)
         self.assertTrue(any("OQ-05" in i.msg and i.level == "INFO" for i in rep.issues[8]))
 
@@ -442,6 +454,7 @@ class CheckStep3Test(unittest.TestCase):
         self.assertFails(3, "mô tả phải liệt kê 'Schema: …'")
 
     def test_gate_lists_every_stage_of_multi_stage_question(self) -> None:
+        self.reopen_oq05()
         self.edit("open-questions.md", "| Bước 1 — cập nhật sơ đồ bối cảnh (mở lại khi người dùng đồng ý) |",
                   "| Bước 1 — sơ đồ bối cảnh; Bước 2 — Hồ sơ Vùng `PROFILE` |")
         rep, _ = chk.run(self.dir, gate=True)

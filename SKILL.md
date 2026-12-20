@@ -1,6 +1,6 @@
 ---
 name: software-design
-description: Phân tích và thiết kế phần mềm TRƯỚC khi viết code, đi từng bước có cổng duyệt; tài liệu Markdown chứa sơ đồ Mermaid và bảng ngắn là mặt phẳng làm việc chung. Bước 1: bối cảnh hệ thống dạng hộp đen (C4Context, Từ điển, erDiagram hạt nhân). Bước 2: phân rã vùng nghiệp vụ và hành vi (bản đồ vùng, erDiagram từng vùng, lưu đồ, vòng đời trạng thái, bất biến). Bước 3: kiến trúc tổng thể HLD (C4Container, lưu trữ theo vùng, giao tiếp và chịu lỗi, ADR). Dùng khi người dùng muốn phân tích yêu cầu, thiết kế hệ thống, kiến trúc hay mô hình dữ liệu cho phần mềm sắp xây ("phân tích thiết kế", "thiết kế hệ thống", "làm rõ yêu cầu", "system design", "domain model", "HLD", "ADR"), khi họ đưa mô tả dự án và muốn đi từng bước trước khi code, hoặc khi docs/design đã có tài liệu của skill này và họ muốn tiếp tục, sửa hay duyệt một bước. Không dùng để viết code, giải thích code có sẵn, hay vẽ một sơ đồ lẻ ngoài quy trình thiết kế.
+description: Phân tích và thiết kế phần mềm TRƯỚC khi viết code, đi từng bước có cổng duyệt; tài liệu Markdown chứa sơ đồ Mermaid và bảng ngắn là mặt phẳng làm việc chung. Bước 1: bối cảnh hệ thống dạng hộp đen (C4Context, Từ điển, erDiagram hạt nhân). Bước 2: phân rã vùng nghiệp vụ và hành vi (bản đồ vùng, erDiagram từng vùng, lưu đồ, vòng đời trạng thái, bất biến). Bước 3: kiến trúc tổng thể HLD (C4Container, lưu trữ theo vùng, giao tiếp, ADR). Bước 4: thiết kế chi tiết LLD (erDiagram vật lý, hợp đồng, sequenceDiagram, mã lỗi). Dùng khi người dùng muốn phân tích yêu cầu, thiết kế hệ thống, kiến trúc hay mô hình dữ liệu cho phần mềm sắp xây ("phân tích thiết kế", "thiết kế hệ thống", "làm rõ yêu cầu", "system design", "domain model", "HLD", "LLD", "ADR"), khi họ đưa mô tả dự án và muốn đi từng bước trước khi code, hoặc khi docs/design đã có tài liệu của skill này và họ muốn tiếp tục, sửa hay duyệt một bước. Không dùng để viết code, giải thích code có sẵn, hay vẽ một sơ đồ lẻ ngoài quy trình thiết kế.
 ---
 
 # Software Design — Phân tích & Thiết kế trước khi triển khai
@@ -17,7 +17,7 @@ Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi 
 | 1 | Bối cảnh hệ thống & Thực thể hạt nhân | `references/step-1-context.md` | Có |
 | 2 | Phân tích & phân rã vùng nghiệp vụ + hành vi | `references/step-2-domains.md` | Có |
 | 3 | Kiến trúc tổng thể (HLD) | `references/step-3-architecture.md` | Có |
-| 4 | Thiết kế chi tiết (LLD) | — | Chưa có |
+| 4 | Thiết kế chi tiết (LLD) | `references/step-4-detailed-design.md` | Có |
 
 ## Luôn làm trước tiên
 
@@ -27,9 +27,9 @@ Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi 
    "Thư mục tài liệu & file trạng thái" trong `foundations.md`). Chưa có file đó → dự án mới, bắt đầu Bước 1.
 3. Đọc file hướng dẫn của bước đó trong bảng trên, rồi làm theo.
 
-Nếu bước cần làm tiếp **chưa có đặc tả** (ô "File hướng dẫn" là —): báo người dùng bước trước đã
-duyệt xong, bước này chưa có trong skill, rồi dừng. Không tự nghĩ ra quy trình, đầu ra hay
-checklist cho bước chưa có đặc tả.
+**Bước 4 là bước cuối.** Mọi bước đã duyệt thì hồ sơ thiết kế đã khép: chỉ trả lời câu hỏi, mở lại
+một bước khi người dùng yêu cầu rõ (`foundations.md` mục 2), hay nhắc mục "Bàn giao lập trình" trong
+`README.md`. Skill không viết code; việc viết code làm ở phiên mới.
 
 ## Luật không được vi phạm ở mọi bước
 

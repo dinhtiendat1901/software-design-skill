@@ -631,8 +631,8 @@ def check_open_questions(text: str, rep: Report) -> None:
         status_idx = column(table, "Trạng thái")
         if status_idx is not None and status_idx < len(cells):
             status = cells[status_idx]
-            if status and status != "Mở" and not status.startswith("Đã giải quyết"):
-                rep.fail(8, where, f"{qid}: Trạng thái '{status}' không hợp lệ (Mở / Đã giải quyết — <ở đâu>)")
+            if status and status != "Mở" and not status.startswith(("Đã giải quyết", "Hoãn")):
+                rep.fail(8, where, f"{qid}: Trạng thái '{status}' không hợp lệ (Mở / Đã giải quyết — <ở đâu> / Hoãn — <lý do>)")
 
 
 # ---------------------------------------------------------------- other checks
