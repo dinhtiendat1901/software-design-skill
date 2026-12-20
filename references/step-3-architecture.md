@@ -110,10 +110,12 @@ Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi.
 
 **Theo hạng** (`foundations.md` mục 8). **Gọn**:
 - 3.1 không bày bảng đánh đổi: đề xuất thẳng cấu hình gọn (một tiến trình, một CSDL — SQLite hay hệ quản
-  trị người dùng đã có) trong một câu xác nhận `Đồng ý` / `Cần tiến trình nền riêng` / khác. ADR 3.1 vẫn
-  ghi, ô Phương án đã loại một vế (ví dụ "tách API và Worker: chưa có việc nền").
-- 3.2 được chọn mức cô lập 1; một vùng thì không có luật biên `_REF`.
-- 3.3 không có kênh nào thì ma trận ghi `Không áp dụng` (mục 9) và ô ADR của 3.3 ghi `Không có ngã rẽ`.
+  trị người dùng đã có, cách xác thực nếu có) trong một câu xác nhận `Đồng ý` / `Cần tiến trình nền riêng` /
+  khác. ADR 3.1 vẫn ghi, ô Phương án đã loại một vế (ví dụ "tách API và Worker: chưa có việc nền").
+- 3.2 được chọn mức cô lập 1; một vùng thì không có luật biên `_REF`. Kho dữ liệu đã nằm trong cấu hình
+  người dùng đồng ý ở 3.1 thì 3.2 **không hỏi lại**: ghi ADR 3.2 và đặt `Đã chốt`.
+- 3.3 không có kênh nào thì ma trận ghi `Không áp dụng` (mục 9), ô ADR của 3.3 ghi `Không có ngã rẽ`, và
+  **không hỏi câu xác nhận** của 3.3.
 - **Không có cổng duyệt riêng cho Bước 3**: xong 3.4 thì đặt Bước 3 `Chờ duyệt`, ghi nhật ký `Xin duyệt`
   với cột Bước `3 (chung cổng với 4)`, rồi vào Bước 4 ngay; Bước 3 và 4 được duyệt cùng lúc ở cổng cuối
   Bước 4.
@@ -209,7 +211,10 @@ nhận cùng câu chọn phương án.
    trình nền"). Người dùng đổi tên container thì sửa mọi chỗ theo `foundations.md` mục 3.7, kể cả chữ
    trong các dòng ADR (đổi tên không phải đổi quyết định); tên phong cách kiến trúc giữ nguyên.
 4. **Ghi ADR (Bước 3.1):** phong cách, danh sách container, ngăn xếp công nghệ, các phương án bị loại,
-   và lý do (gồm câu trả lời 4 trục neo).
+   và lý do (gồm câu trả lời 4 trục neo). Hệ thống có đăng nhập thì ADR này ghi thêm **cách xác thực của
+   từng kênh vào** ở mức một vế (ví dụ "mật khẩu một người dùng, phiên cookie"; "SSO của công ty"). Xác
+   thực, phân quyền không phải vùng nghiệp vụ (Bước 2 không lập vùng cho nó); chi tiết token, định dạng
+   header để Bước 4 (hợp đồng và mã lỗi `TECH_UNAUTHENTICATED`, `TECH_FORBIDDEN`).
 5. Đặt 3.1 `Đã chốt` trong mục tiến độ.
 
 ## 5. Bước 3.2 — Lưu trữ và cô lập dữ liệu (Mục 3)

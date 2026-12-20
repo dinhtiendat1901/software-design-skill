@@ -222,8 +222,17 @@ class CheckStep3Test(unittest.TestCase):
 
     def test_step3_question_open_at_gate(self) -> None:
         self.edit("open-questions.md", "| Bước 3 — Kiến trúc tổng thể | Đã giải quyết — adr.md: ADR-05 |", "| Bước 3 — Kiến trúc tổng thể | Mở |")
-        self.assertClean(8, "còn 'Mở'")
+        self.assertWarns(8, "còn 'Mở'")  # 3.1–3.3 đã chốt: nhắc sớm, trước cổng
         self.assertFails(8, "còn 'Mở'", gate=True)
+        self.set_sub("3.3", "Đang làm")
+        self.assertClean(8, "còn 'Mở'")
+
+    def test_placeholders_quiet_while_user_chooses(self) -> None:
+        self.set_sub("3.1", "Chờ người dùng chọn")
+        self.edit(ARCH, 'Container(worker, "Background Worker"', 'Container(worker, "{{Tên container}}"')
+        self.assertClean(9, "chỗ trống")
+        self.set_sub("3.1", "Đang làm")
+        self.assertWarns(9, "chỗ trống")
 
     # -- criterion 9: khác
     def test_placeholder_left(self) -> None:

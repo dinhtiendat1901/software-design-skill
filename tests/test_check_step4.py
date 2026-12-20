@@ -727,5 +727,19 @@ class CheckStep4Test(unittest.TestCase):
         (self.dir / "03-architecture.md").write_text(text, encoding="utf-8")
         self.assertWarns(1, "không suy ra được schema của từng vùng")
 
+    # -- sửa sau lần chạy thử dự án Gọn (2026-12-20)
+    def test_invariant_traced_by_val_rule(self) -> None:
+        self.edit(ERRORS, "| `DOM_ACCOUNT_NOT_ACTIVE` | Tầng 2 — `INV-LEDGER-05` (Luồng 2)",
+                  "| `DOM_ACCOUNT_NOT_ACTIVE` | Tầng 2 — tài khoản khóa (Luồng 2)")
+        self.assertFails(9, "INV-LEDGER-05 chưa có mã DOM_*")
+        self.edit(ERRORS, "thuộc danh mục ISO-4217 được hỗ trợ | `VAL_INVALID_TRANSFER_AMOUNT` |",
+                  "thuộc danh mục ISO-4217 được hỗ trợ; `INV-LEDGER-05` | `VAL_INVALID_TRANSFER_AMOUNT` |")
+        self.assertClean(9, "INV-LEDGER-05 chưa có mã DOM_*")
+
+    def test_auth_codes_use_standard_status(self) -> None:
+        self.edit(ERRORS, "| `DOM_ACCOUNT_NOT_ACTIVE` |",
+                  "| `TECH_UNAUTHENTICATED` | Tầng 3 — xác thực (`ADR-01`) | `403` | `NO` | Không đổi |\n| `DOM_ACCOUNT_NOT_ACTIVE` |")
+        self.assertFails(8, "TECH_UNAUTHENTICATED: mã chuẩn")
+
 if __name__ == "__main__":
     unittest.main()

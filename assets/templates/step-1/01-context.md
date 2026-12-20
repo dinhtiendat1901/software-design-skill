@@ -23,7 +23,7 @@ C4Context
     Rel(actor1, sys, "{{Động từ + thông tin trao đổi}}")
     Rel(sys, ext1, "{{Động từ + thông tin trao đổi}}")
 
-    %% Nhãn so le: Person thứ 1,2,3,4 → -15, -45, -75, 0 (lặp lại); System_Ext thứ 1,3… -40, thứ 2,4… 0
+    %% Nhãn so le: Person thứ 1,2,3,4 → -15, -45, -60, 0 (lặp lại); System_Ext thứ 1,3… -40, thứ 2,4… 0
     UpdateRelStyle(actor1, sys, $offsetY="-15")
     UpdateRelStyle(sys, ext1, $offsetY="-40")
     %% N = max(3, số Person, số System_Ext), tối đa 4

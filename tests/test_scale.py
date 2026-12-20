@@ -115,6 +115,25 @@ class ScaleTest(unittest.TestCase):
         rep, _ = s1.run(d, gate=False)
         self.assertFalse([i for i in rep.issues[9] if "Hồ sơ quy mô" in i.msg and i.level == "FAIL"])
 
+    def test_step1_shows_measure_before_profile(self) -> None:
+        d = self.copy(COMPACT)
+        text = (d / "README.md").read_text(encoding="utf-8")
+        start, end = text.index("## Hồ sơ quy mô"), text.index("## Tiến độ Bước 2")
+        (d / "README.md").write_text(text[:start] + text[end:], encoding="utf-8")
+        rep, _ = s1.run(d, gate=False)
+        infos = [i.msg for i in rep.issues[9] if i.level == "INFO"]
+        self.assertTrue(any("chưa ghi" in m and "hợp hạng Gọn" in m for m in infos), infos)
+
+    def test_pending_profile_after_step1_approved_warns(self) -> None:
+        d = self.copy(COMPACT)
+        self.edit(d / "README.md", "| Mọi số đo trong ngưỡng Gọn |", "| Đề xuất — chờ chốt ở cổng Bước 1 |")
+        rep, _ = s1.run(d, gate=False)
+        self.assertTrue(any("còn ghi 'chờ chốt'" in i.msg for i in rep.issues[9] if i.level == "WARN"))
+        self.edit(d / "README.md", "| 1 | Bối cảnh hệ thống & Thực thể hạt nhân | Đã duyệt (2026-12-20) |",
+                  "| 1 | Bối cảnh hệ thống & Thực thể hạt nhân | Chờ duyệt |")
+        rep, _ = s1.run(d, gate=True)
+        self.assertFalse([i for i in rep.issues[9] if "chờ chốt" in i.msg])
+
     def test_compact_map_not_applicable_needs_compact_tier(self) -> None:
         d = self.copy(COMPACT)
         self.edit(d / "README.md", "| Hạng | Gọn |", "| Hạng | Chuẩn |")

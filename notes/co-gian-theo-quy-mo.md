@@ -142,4 +142,7 @@ dòng kèm lý do): tiền / giữ chỗ / tranh chấp; hệ thống ngoài; ti
 4. **Thứ tự:** làm và commit riêng giai đoạn 1 (sửa chỗ hướng dẫn lệch script, thêm dòng `Không áp
    dụng`), rồi mới sang giai đoạn 2 (hạng Gọn, công tắc theo dấu hiệu, chạy thử dự án 2 bảng).
 
-Chưa bắt đầu triển khai.
+Đã triển khai cả ba giai đoạn, cộng phần nhận diện đổi hạng người dùng bổ sung giữa chừng. Bản đúng
+là `references/foundations.md` mục 8 và đoạn "Theo hạng" của các file hướng dẫn bước. Những điểm Claude
+tự quyết (có chỗ lệch ghi chú này, ví dụ hạng Gọn vẫn giữ 4 file `04-*.md`) nằm ở
+`notes/dong-bo-va-co-gian-lua-chon-tu-quyet.md`.

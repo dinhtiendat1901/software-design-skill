@@ -68,7 +68,8 @@ ENVELOPE_KEYS = ("event_id", "event_type", "schema_version", "occurred_at", "pro
                  "partition_key", "deduplication_key", "payload")
 ERROR_ENVELOPE_KEYS = ("error_code", "message", "retryable", "retry_after_ms", "trace_id", "field_errors")
 RETRYABLE = ("NO", "YES_SAME_KEY", "YES_BACKOFF")
-STANDARD_TECH = (("TECH_IDEMPOTENCY_IN_PROGRESS", "409", "YES_SAME_KEY"), ("TECH_IDEMPOTENCY_MISMATCH", "422", "NO"))
+STANDARD_TECH = (("TECH_IDEMPOTENCY_IN_PROGRESS", "409", "YES_SAME_KEY"), ("TECH_IDEMPOTENCY_MISMATCH", "422", "NO"),
+                 ("TECH_UNAUTHENTICATED", "401", "NO"), ("TECH_FORBIDDEN", "403", "NO"))
 SEQ_PARTICIPANT_RE = re.compile(r"^\s*(?:participant|actor)\s+(?P<id>\S+)(?:\s+as\s+(?P<label>.+?))?\s*$")
 SEQ_MSG_RE = re.compile(r"^\s*(?P<a>[^\s:>+-]+)\s*-{1,2}(?:>>|>|x|\))\s*[+-]?\s*(?P<b>[^\s:]+)\s*:\s*(?P<text>.*)$")
 SEQ_OPEN_RE = re.compile(r"^\s*(rect|alt|opt|loop|par|critical|break|box)\b")
@@ -216,6 +217,7 @@ class Ctx:
     dbms: str = ""
     adr_text: dict[str, str] = field(default_factory=dict)  # mã → cả dòng ADR
     inv_exempt: set[str] = field(default_factory=set)  # INV ghi "không mã lỗi"
+    inv_val: set[str] = field(default_factory=set)  # INV được dòng 6A (VAL_*) chặn hết, ghi ở ô Quy tắc
     terms: set[str] = field(default_factory=set)  # thuật ngữ chuẩn Tầng 1–2
     sensitive: bool = True  # công tắc Giao dịch nhạy cảm của Hồ sơ quy mô (mặc định: có)
     tier: str = "Chuẩn"
@@ -995,7 +997,7 @@ def check_concurrency(ctx: Ctx, text: str) -> None:
     if re.search(r"(?i)sqlite", ctx.dbms):
         for no, line in enumerate(text.splitlines(), 1):
             m = re.search(r"(?i)FOR UPDATE|SKIP LOCKED", line)
-            if m:
+            if m and "{{" not in line:
                 rep.add(lv, 6, f"{FLOWS_FILE}:{no}", f"SQLite không có '{m.group(0)}' — khóa cả CSDL bằng 'BEGIN IMMEDIATE', "
                         "một tiến trình ghi (step-4 mục 6)")
     t = s2.find(s2.tables(text), "Bài toán", "Cơ chế")
@@ -1051,6 +1053,8 @@ def check_errors(ctx: Ctx, text: str) -> None:
             code = s2.cell(cells, mc)
             if "{{" in code:
                 continue
+            # Bất biến một trường mà tầng 1 chặn hết (amount > 0…): ô Quy tắc ghi mã INV-* là đủ vết.
+            ctx.inv_val.update(INV_CODE_RE.findall(" ".join(cells)))
             at = f"{ERRORS_FILE}:{line}"
             if not code.startswith("VAL_"):
                 rep.fail(8, at, f"Bảng 6A chỉ chứa mã VAL_* (đang là '{code}')")
@@ -1092,8 +1096,9 @@ def check_errors(ctx: Ctx, text: str) -> None:
         if code.startswith("DOM_"):
             traced.update(INV_CODE_RE.findall(source))
     for inv, src in ctx.invariants.items():
-        if inv not in traced and inv not in ctx.inv_exempt:
-            rep.add(lv, 9, src, f"{inv} chưa có mã DOM_* nào ở Bảng 6B trỏ về nó (cột Tầng & vết nguồn)")
+        if inv not in traced and inv not in ctx.inv_exempt and inv not in ctx.inv_val:
+            rep.add(lv, 9, src, f"{inv} chưa có mã DOM_* nào ở Bảng 6B trỏ về nó (cột Tầng & vết nguồn), hay dòng 6A "
+                    "nào ghi nó ở ô Quy tắc (bất biến một trường tầng 1 chặn hết)")
 
 
 def check_sync(ctx: Ctx, hooks: dict[str, list[str]], flows_text: str) -> None:

@@ -94,7 +94,8 @@ flowchart TD
 ```
 
 **a. Vào bước.** Chỉ bắt đầu khi Bước 3 `Đã duyệt` (hạng Gọn: Bước 3 `Chờ duyệt`, chung cổng với Bước 4). Mở đầu theo `foundations.md` mục 3.0 (nói rõ đây
-là bước cuối, có hai câu xác nhận ngắn và cổng duyệt cuối). Đọc `03-architecture.md`, `adr.md`, các
+là bước cuối, có tối đa hai câu xác nhận ngắn và cổng duyệt cuối; câu xác nhận nào không có gì để hỏi
+thì bỏ, ví dụ không có bài toán khóa đồng thời). Đọc `03-architecture.md`, `adr.md`, các
 file vùng (`erDiagram` Chặng 2, vòng đời, Bảng Bất biến, Từ điển Tầng 2), `glossary.md`,
 `open-questions.md`. Rồi:
 - đặt Bước 4 `Đang làm`, điền cột Tài liệu `[Dữ liệu](04-data.md) · [Hợp đồng](04-contracts.md) ·
@@ -265,11 +266,14 @@ giản mà sót timeout bất định hay khóa lọc trùng).
 dòng trên bảng chỉ mục hợp đồng (mục 10).
 
 **Biên 1 — API đồng bộ và cổng gọi đối tác.**
-- Chiều vào: `Method + Path` (hay tên RPC); header bắt buộc: `Authorization`, `Idempotency-Key` cho mọi
-  lệnh ghi (thiếu thì ghi lý do miễn ngay dưới chữ ký: `// Không Idempotency-Key: <lý do>`, ví dụ lệnh
-  ghi tự nhiên lũy đẳng), `X-Trace-Id` nếu có; Request/Response DTO. Mỗi kênh vào phải đã biết ai gọi
-  và xác thực thế nào; Bước 1–3 chưa chốt (ví dụ bệnh nhân đặt online có đăng nhập không) thì xử lý như
-  yêu cầu mới lộ ra (mục 3g), không tự chọn. Giao dịch có gọi đối tác phải phân
+- Chiều vào: `Method + Path` (hay tên RPC); header bắt buộc: `Authorization` (hay cookie phiên, theo cách
+  xác thực ở ADR 3.1), `Idempotency-Key` cho mọi lệnh ghi khi Giao dịch nhạy cảm `Có` (thiếu thì ghi lý do
+  miễn ngay dưới chữ ký: `// Không Idempotency-Key: <lý do>`, ví dụ lệnh ghi tự nhiên lũy đẳng; công tắc
+  `Không` thì không phải ghi gì), `X-Trace-Id` nếu có; Request/Response DTO. Mỗi kênh vào phải đã biết ai
+  gọi và xác thực thế nào; Bước 1–3 chưa chốt (ví dụ bệnh nhân đặt online có đăng nhập không) thì xử lý như
+  yêu cầu mới lộ ra (mục 3g), không tự chọn. Giao diện render phía máy chủ (form HTML) vẫn ghi hợp đồng
+  theo route và trường của form, cùng ký pháp; lỗi trả về trang dùng cùng mã lỗi, `field_errors` hiện cạnh
+  ô nhập. Giao dịch có gọi đối tác phải phân
   biệt **kết quả đã chốt** (`200`/`201`, ví dụ `COMPLETED`) với **đã nhận nhưng đang chờ đối soát**
   (`202`, ví dụ `PROCESSING_PENDING_RECON`), để client không tạo lệnh mới gây chuyển đúp.
 - Chiều ra: mỗi `System_Ext` nằm sau một **cổng nội bộ `*Port`** dùng kiểu dữ liệu của hệ thống
@@ -414,12 +418,16 @@ phương án bị loại thật. Đặt 4.3 `Đã chốt`.
   cột `varchar_N` của 4.1, tiền dạng chuỗi thập phân `> 0`, mã danh mục, header `Idempotency-Key`. Sai
   thì `400` kèm `field_errors` chỉ từng trường.
 - **Tầng 2 — `DOM_*`** (trong `*UseCase` / `*Facade`, sau khi đọc và khóa dữ liệu): mỗi `INV-*` và mỗi
-  điều kiện chắn `[…]` trên `stateDiagram-v2` của Bước 2 ánh xạ về một mã `DOM_*`.
+  điều kiện chắn `[…]` trên `stateDiagram-v2` của Bước 2 ánh xạ về một mã `DOM_*`. Ngoại lệ: bất biến
+  **một trường** mà tầng 1 chặn hết (ví dụ `amount > 0`, hạn mức `> 0`) không cần mã `DOM_*` riêng; ô Quy
+  tắc của dòng 6A ghi mã `INV-*` đó để giữ vết.
 - **Tầng 3 — `TECH_*` / `EXT_*`** (va chạm kỹ thuật của 4.1 và 4.3):
   - gửi trùng `Idempotency-Key` khi lệnh gốc **đã xong** → không báo lỗi, trả lại nguyên kết quả đã lưu;
   - trùng khi lệnh gốc **đang chạy** → `409`, `TECH_IDEMPOTENCY_IN_PROGRESS`, `YES_SAME_KEY`;
   - trùng key nhưng khác `request_hash` → `422`, `TECH_IDEMPOTENCY_MISMATCH`, `NO`;
   - lệch `version` hay hết thời gian chờ khóa dòng → `TECH_CONCURRENCY_CONFLICT`;
+  - chưa đăng nhập hay phiên hết hạn → `401`, `TECH_UNAUTHENTICATED`, `NO`; đã đăng nhập mà không có
+    quyền → `403`, `TECH_FORBIDDEN`, `NO` (chỉ khi hệ thống có xác thực, theo ADR 3.1);
   - đối tác `UNKNOWN_TIMEOUT` → `202` kèm `EXT_*_TIMEOUT_PENDING`, không bao giờ `500` mù (client tưởng
     lệnh chưa chạy rồi tạo lệnh mới bằng key mới); lời gọi không để lại gì ở đối tác thì `503`
     `EXT_*_UNAVAILABLE`, `YES_BACKOFF`.
@@ -548,7 +556,8 @@ erDiagram
   `cost`, đuôi `_amount`, `_price`…).
 - Mỗi phương thức của `*Port` ghi việc hay thanh toán trả kiểu kết quả có `UNKNOWN_TIMEOUT`; không trả
   `boolean`. Biên 2 không có kiểu tên `*Entity`, `*Repository`, `Session`, `EntityManager`.
-- Hợp đồng Loại `Lệnh ghi` có header `Idempotency-Key`, hay dòng `// Không Idempotency-Key: <lý do>`.
+- Hợp đồng Loại `Lệnh ghi` có header `Idempotency-Key`, hay dòng `// Không Idempotency-Key: <lý do>`
+  (chỉ khi Giao dịch nhạy cảm `Có`).
 
 ## 11. Quy chuẩn `sequenceDiagram` và Từ điển Tầng 3
 
@@ -624,7 +633,9 @@ mã nào thì ghi `Không áp dụng: <lý do>` dưới tiêu đề của nó; v
 - Cột **Tầng & vết nguồn** của `DOM_*` ghi mã `INV-*` hay điều kiện chắn (`[Guard] <vòng đời>: …`).
 - Cột **Retryable** là `NO`, `YES_SAME_KEY` hay `YES_BACKOFF`.
 - Mã chuẩn của mục 7 giữ đúng mã biên và `Retryable`: `TECH_IDEMPOTENCY_IN_PROGRESS` `409`
-  `YES_SAME_KEY`; `TECH_IDEMPOTENCY_MISMATCH` `422` `NO`. Mã `EXT_*_TIMEOUT*` không bao giờ `500`.
+  `YES_SAME_KEY`; `TECH_IDEMPOTENCY_MISMATCH` `422` `NO`; `TECH_UNAUTHENTICATED` `401` `NO`;
+  `TECH_FORBIDDEN` `403` `NO`. Mã `EXT_*_TIMEOUT*` không bao giờ `500`.
+- Bất biến một trường do tầng 1 chặn hết: ô Quy tắc của dòng 6A ghi mã `INV-*` (mục 7, Tầng 2).
 
 ## 13. Câu hỏi treo, đóng sổ và bàn giao lập trình
 

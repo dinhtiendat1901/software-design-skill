@@ -60,7 +60,8 @@ và `Cần rà lại` cho một bước đã duyệt mà một bước trước 
 
 Cách xác định bước hiện tại khi bắt đầu một phiên:
 - Có bước đang `Đang làm` hoặc `Chờ duyệt` → tiếp tục bước đó. Với `Chờ duyệt`: trình lại kết quả
-  và hỏi duyệt (mục 4), không làm việc mới.
+  và hỏi duyệt (mục 4), không làm việc mới. **Ngoại lệ hạng Gọn:** Bước 3 `Chờ duyệt` mà Bước 4 đang
+  `Đang làm` là Bước 3 chờ cổng chung 3+4 (mục 8.1): tiếp tục Bước 4, không hỏi duyệt Bước 3 riêng.
 - Không có bước nào như trên mà có bước `Cần rà lại` → rà lại bước sớm nhất trong số đó (mục 9).
 - Mọi bước đã làm đều `Đã duyệt` → bước kế tiếp là bước đầu tiên còn `Chưa bắt đầu`.
 - Người dùng muốn **mở lại** một bước đã duyệt: chỉ làm khi họ yêu cầu rõ. Đặt bước đó về
@@ -374,10 +375,12 @@ mà giữ tiền vẫn bật.
 
 ### 8.3. Chốt ở cổng Bước 1
 
-Ở cổng duyệt Bước 1, chạy `scripts/check_all.py` (dòng đầu in số đo và hạng đề xuất), rồi hỏi kèm câu
-duyệt hai câu lựa chọn: hạng (câu lựa chọn thiết kế, hạng theo số đo đặt đầu là khuyến nghị) và công tắc
-(câu thu thập sự thật: hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không). Ghi mục "Hồ sơ quy
-mô" theo khuôn dưới đây vào `README.md`, ngay dưới dòng "Câu hỏi treo của mọi bước":
+Trước cổng duyệt Bước 1, chạy `scripts/check_all.py` (dòng đầu in số đo và hạng đề xuất) rồi **ghi tạm**
+mục "Hồ sơ quy mô" theo đề xuất (công tắc chưa rõ thì `Có`), Ghi chú `Đề xuất — chờ chốt ở cổng Bước 1`.
+Ở cổng, hỏi kèm câu duyệt hai câu lựa chọn: hạng (câu lựa chọn thiết kế, hạng đã ghi đặt đầu là khuyến
+nghị) và công tắc (câu thu thập sự thật: hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không).
+Có câu trả lời thì ghi giá trị chốt và lý do (`step-1-context.md` mục 3e). Khuôn của mục, đặt ngay dưới
+dòng "Câu hỏi treo của mọi bước" trong `README.md`:
 
 ```
 ## Hồ sơ quy mô

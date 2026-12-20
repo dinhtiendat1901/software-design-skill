@@ -729,8 +729,16 @@ def check_profile(directory: Path, rep: Report, gate: bool) -> None:
                  "(foundations.md mục 8)")
     if gate and prof.tier is not None and prof.sensitive is None:
         rep.fail(9, STATE_FILE, "mục 'Hồ sơ quy mô' thiếu dòng 'Giao dịch nhạy cảm' (Có / Không — lý do)")
-    if prof.tier is not None:
-        add_scale_findings(rep, 9, directory, gate)
+    add_scale_findings(rep, 9, directory, gate)
+    if any("chờ chốt" in v.lower() for v in prof.raw.values()) and step1_approved(directory):
+        rep.warn(9, STATE_FILE, "Bước 1 đã duyệt nhưng Hồ sơ quy mô còn ghi 'chờ chốt' — ghi câu trả lời của người dùng "
+                 "ở cổng Bước 1 và đổi Ghi chú thành 'Chốt ở cổng Bước 1' (foundations.md mục 8.3)")
+
+def step1_approved(directory: Path) -> bool:
+    path = directory / STATE_FILE
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    return bool(re.search(r"(?m)^\|\s*1\s*\|[^\n]*\|\s*Đã duyệt", text))
+
 
 def add_scale_findings(rep, crit: int, directory: Path, gate: bool) -> None:
     """Hồ sơ quy mô (foundations.md mục 8): đòi nâng hạng khi số đo vượt ngưỡng hạng đã ghi."""

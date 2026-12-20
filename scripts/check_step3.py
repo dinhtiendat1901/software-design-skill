@@ -717,8 +717,11 @@ def check_step2_still_ok(ctx: Ctx, seeds: set[str], oq_text: str) -> None:
             # Bước 4 đã chạy thì câu bàn giao có thể đã đóng: tính cả câu đã giải quyết hay hoãn.
             step4 = True
             step4_text += " " + " ".join(cells)
-        if ctx.gate and status == "Mở" and re.search(r"Bước\s*3\b", stage):
-            rep.fail(8, f"{OQ_FILE}:{line}", f"{qid}: dự kiến giải quyết ở Bước 3 nhưng còn 'Mở' — giải quyết hoặc dời bước kèm lý do")
+        all_chosen = all(ctx.sub.get(s) == "Đã chốt" for s in ("3.1", "3.2", "3.3"))
+        if (ctx.gate or all_chosen) and status == "Mở" and re.search(r"Bước\s*3\b", stage):
+            rep.add("FAIL" if ctx.gate else "WARN", 8, f"{OQ_FILE}:{line}",
+                    f"{qid}: dự kiến giải quyết ở Bước 3 nhưng còn 'Mở' — ADR nào đã trả lời thì ghi 'Đã giải quyết — "
+                    "adr.md: ADR-xx'; chưa thì giải quyết hay dời bước kèm lý do")
         earlier = sorted(set(re.findall(r"Bước\s*([12])\b", stage)))
         if ctx.gate and status == "Mở" and earlier:
             steps = " và ".join(f"Bước {n}" for n in earlier)
@@ -776,6 +779,8 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
                 if "ContainerDb(" in line:
                     sub = "3.2"  # kho dữ liệu điền ở 3.2
                 level = ctx.level(sub)
+                if level == "WARN" and ctx.sub.get(sub) == "Chờ người dùng chọn":
+                    continue  # chưa chọn thì chưa vẽ (mục 4 Phần 3): chỗ trống là đúng
                 if level == "WARN":
                     pending.setdefault((name, sub), []).append(no)
                 else:

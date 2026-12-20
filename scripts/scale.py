@@ -87,7 +87,7 @@ def read_profile(directory: Path) -> Profile:
         if len(cells) < 2:
             continue
         key, value = cells[0], cells[1]
-        prof.raw[key] = value
+        prof.raw[key] = " | ".join(cells[1:])  # giá trị và ghi chú
         if key.lower() == "hạng":
             tier = next((t for t in TIERS if value.startswith(t)), None)
             prof.tier = tier

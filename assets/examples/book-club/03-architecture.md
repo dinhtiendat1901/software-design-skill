@@ -23,6 +23,7 @@ C4Container
     Rel(app, db, "Đọc ghi", "SQLite, một file")
 
     UpdateRelStyle(librarian, app, $offsetY="-40")
+    UpdateRelStyle(app, db, $offsetY="-70")
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 

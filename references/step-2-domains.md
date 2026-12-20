@@ -90,7 +90,7 @@ flowchart TD
 ```
 
 **a. Vào bước.** Chỉ bắt đầu khi Bước 1 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ
-có hai điểm duyệt: bản đồ vùng, rồi cuối bước). Đọc `01-context.md`, `glossary.md`,
+có hai điểm duyệt: bản đồ vùng, rồi cuối bước; hạng Gọn một vùng chỉ có điểm duyệt cuối bước). Đọc `01-context.md`, `glossary.md`,
 `open-questions.md`. Rồi:
 - đặt Bước 2 `Đang làm`, chèn mục "Tiến độ Bước 2" từ `README-progress.md` vào `README.md`, điền
   cột Tài liệu của Bước 2: `[Bản đồ vùng](02-domains.md) · [Các vùng](domains/)`;
@@ -322,7 +322,7 @@ Bước 1 thì ghi vết vào Từ điển Vùng ngay.
 **Nhịp 2 — Hành vi và trạng thái.** Vẽ lưu đồ (mục 7) và vòng đời (mục 8) cho những gì qua bộ lọc.
 Vùng thiên về *điều phối tác vụ* (thanh toán, đặt hàng) mở đầu bằng lưu đồ rồi rút ra vòng đời; vùng
 xoay quanh *vòng đời hồ sơ, chứng từ* (hợp đồng, hồ sơ vay) mở đầu bằng vòng đời rồi vẽ lưu đồ cho
-các bước chuyển phức tạp. **Bốn tín hiệu lộ ra thực thể Nhóm 2:**
+các bước chuyển phức tạp. **Năm tín hiệu lộ ra thực thể Nhóm 2:**
 1. khóa hay giữ tài nguyên qua một khoảng chờ → thực thể giữ tạm (`BALANCE_HOLD`, `SOFT_RESERVATION`);
 2. thực hiện nhiều lượt hay từng phần → thực thể theo lượt (`PAYMENT_ATTEMPT`, `PARTIAL_REFUND`);
 3. tạm dừng chờ duyệt hay xử lý tranh chấp → hồ sơ xử lý (`APPROVAL_TICKET`, `DISPUTE_CASE`);
@@ -465,7 +465,8 @@ làn xa trước các nhánh khác; dời khai báo nút đích của nhánh nga
 **Bộ lọc:** chỉ vẽ cho thực thể (Nhóm 1 hoặc 2) có **từ 3 trạng thái nghiệp vụ trở lên** kèm luật
 chặn quay lui, hủy ngang hoặc quá hạn. Cờ hai giá trị (`ACTIVE` / `SUSPENDED`) chỉ ghi trong Từ điển
 Vùng. Thực thể có `enum status` từ 3 giá trị mà không qua bộ lọc thì ghi một dòng
-`` Không vẽ vòng đời: `<THỰC_THỂ>` — <lý do> `` trong mục Vòng đời.
+`` Không vẽ vòng đời: `<THỰC_THỂ>` — <lý do> `` trong mục Vòng đời. Vùng không có thực thể nào qua bộ lọc
+thì cả mục là một dòng `Không có thực thể nào qua bộ lọc: <lý do>`.
 
 **Quy chuẩn:**
 - **Một sơ đồ = một thực thể của vùng.** Mục con `` ### Vòng đời `<THỰC_THỂ>` ``, ngay dưới là khối

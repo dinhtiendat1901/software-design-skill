@@ -46,7 +46,8 @@ flowchart TD
 ## Vòng đời trạng thái (Mục 4)
 
 <!-- Một mục con cho mỗi thực thể qua bộ lọc. Thực thể có enum status từ 3 giá trị mà không vẽ thì
-ghi: Không vẽ vòng đời: `ENTITY` — <lý do> -->
+ghi: Không vẽ vòng đời: `ENTITY` — <lý do>. Không thực thể nào qua bộ lọc thì thay cả mục bằng một dòng:
+Không có thực thể nào qua bộ lọc: <lý do> -->
 
 ### Vòng đời `ENTITY_A`
 

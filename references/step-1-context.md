@@ -62,12 +62,19 @@ hỏi: ranh giới phạm vi → tác nhân & hệ thống ngoài → luồng v�
 `[Giả định]` (hoặc người dùng chấp nhận để lại), và checklist mục 9 đạt. Khi đó chuyển sang cổng
 duyệt (`foundations.md` mục 4).
 
-**e. Chốt hạng quy mô ở cổng** (`foundations.md` mục 8.3). Chạy `scripts/check_all.py` để có số đo
-(tác nhân, hệ thống ngoài, thực thể hạt nhân) và hạng đề xuất. Trong tin trình duyệt, hỏi thêm hai câu lựa
-chọn: hạng (Gọn / Chuẩn / Mở rộng, hạng theo số đo đặt đầu là khuyến nghị, kèm một vế giải thích khung của
-hạng đó) và công tắc "Giao dịch nhạy cảm" (hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không).
-Ghi mục "Hồ sơ quy mô" vào `README.md` trước khi đặt `Chờ duyệt`; script kiểm Bước 1 đòi mục này khi
-`--gate`.
+**e. Chốt hạng quy mô ở cổng** (`foundations.md` mục 8.3). Chạy `scripts/check_step1.py` hay
+`scripts/check_all.py`: dòng "Hồ sơ quy mô" in số đo (tác nhân, hệ thống ngoài, thực thể hạt nhân) và hạng
+đề xuất. Theo thứ tự:
+1. **Ghi trước mục "Hồ sơ quy mô"** vào `README.md` theo đề xuất: hạng theo số đo; công tắc theo những gì
+   người dùng đã kể (chưa rõ thì `Có`, phía an toàn). Ô Ghi chú của hai dòng ghi `Đề xuất — chờ chốt ở cổng
+   Bước 1`. Script kiểm Bước 1 đòi mục này khi `--gate`.
+2. Đặt `Chờ duyệt`, chạy `--gate`, trình duyệt như mọi cổng. Cùng lượt hỏi thêm hai câu lựa chọn: hạng
+   (Gọn / Chuẩn / Mở rộng, hạng đã ghi đặt đầu là khuyến nghị, kèm một vế giải thích khung của hạng đó) và
+   công tắc "Giao dịch nhạy cảm" (câu thu thập sự thật: hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn
+   kho không). Nói rõ trong tin là hai giá trị đã ghi tạm theo đề xuất.
+3. Sau câu trả lời: ghi giá trị người dùng chọn, đổi Ghi chú thành lý do (số đo quyết định hạng; bộ luật
+   bật hay tắt). Chọn khác đề xuất thì chạy lại script trước khi ghi `Đã duyệt`. Script báo WARN nếu Bước
+   1 đã duyệt mà còn chữ "chờ chốt".
 
 ## 4. Quy chuẩn: Sơ đồ bối cảnh (`C4Context`) + Phạm vi
 
@@ -88,7 +95,8 @@ chủ động loại ra, để khỏi bàn lại.
   thì để trống cột đó và hỏi; không bịa ra cho đủ (script kiểm sẽ FAIL tới khi hỏi xong). Người
   dùng xác nhận không có việc gì ngoài phạm vi thì ghi `(Không có mục nào — người dùng xác nhận)`.
 - Mỗi mục *Ngoài phạm vi* viết dạng `<trách nhiệm> — <ai / hệ thống nào làm thay>`. Bên làm thay
-  không ảnh hưởng thiết kế và người dùng không biết thì ghi `— chưa xác định`.
+  không ảnh hưởng thiết kế và người dùng không biết thì ghi `— chưa xác định`; việc đó đơn giản là không ai
+  làm thì ghi `— không ai làm (<lý do ngắn>)`.
 - Hai cột không cần cùng số dòng. Ô trống để trống.
 
 Cú pháp và bố cục đã kiểm render (Mermaid 11.17):

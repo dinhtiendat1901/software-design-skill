@@ -8,7 +8,7 @@
 {
   "error_code": "DOM_BOOK_ALREADY_ON_LOAN",
   "message": "Đầu sách này đang được mượn, chưa trả.",
-  "retryable": "NO",
+  "retryable": false,
   "retry_after_ms": null,
   "trace_id": "tr_0193e4b2-8899-7000-a123-998877665544",
   "field_errors": []
