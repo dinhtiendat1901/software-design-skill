@@ -417,6 +417,9 @@ def to_upper_snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper()
 
 
+COMPACT = False  # hạng Gọn (Hồ sơ quy mô): run() đặt lại mỗi lần chạy
+
+
 def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
     for b in blocks:
         if b.kind == "classDiagram":
@@ -493,8 +496,8 @@ def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
                  + ", ".join(bad[:6]))
     if len(names) > 10:
         rep.warn(3, CONTEXT_FILE, f"{len(names)} thực thể — Chặng 1 thường 5–10, xem có thực thể nào chưa phải hạt nhân")
-    elif len(names) < 3:
-        rep.warn(3, CONTEXT_FILE, f"chỉ {len(names)} thực thể — Chặng 1 thường 5–10")
+    elif len(names) < 3 and not COMPACT:
+        rep.warn(3, CONTEXT_FILE, f"chỉ {len(names)} thực thể — Chặng 1 thường 5–10 (dự án hạng Gọn thì bình thường)")
     for name, no in entities.items():
         where = f"{CONTEXT_FILE}:{no}"
         if name not in linked and len(names) > 1:
@@ -702,6 +705,9 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     if rep.missing:
         return rep, 2
     texts = {n: p.read_text(encoding="utf-8") for n, p in paths.items()}
+    global COMPACT
+    import scale
+    COMPACT = scale.read_profile(directory).effective_tier == "Gọn"
     glossary = load_glossary(texts[GLOSSARY_FILE], rep)
     blocks = mermaid_blocks(texts[CONTEXT_FILE])
     check_c4(blocks, glossary, rep)
@@ -710,7 +716,28 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     check_open_questions(texts[OQ_FILE], rep)
     check_common(texts, rep)
     check_state(directory, rep, gate)
+    check_profile(directory, rep, gate)
     return rep, 1 if rep.count("FAIL") else 0
+
+
+def check_profile(directory: Path, rep: Report, gate: bool) -> None:
+    """Cổng Bước 1 chốt hạng quy mô và công tắc Giao dịch nhạy cảm (foundations.md mục 8)."""
+    import scale
+    prof = scale.read_profile(directory)
+    if gate and prof.tier is None:
+        rep.fail(9, STATE_FILE, "chưa có mục 'Hồ sơ quy mô' với dòng Hạng (Gọn / Chuẩn / Mở rộng) — chốt ở cổng Bước 1 "
+                 "(foundations.md mục 8)")
+    if gate and prof.tier is not None and prof.sensitive is None:
+        rep.fail(9, STATE_FILE, "mục 'Hồ sơ quy mô' thiếu dòng 'Giao dịch nhạy cảm' (Có / Không — lý do)")
+    if prof.tier is not None:
+        add_scale_findings(rep, 9, directory, gate)
+
+def add_scale_findings(rep, crit: int, directory: Path, gate: bool) -> None:
+    """Hồ sơ quy mô (foundations.md mục 8): đòi nâng hạng khi số đo vượt ngưỡng hạng đã ghi."""
+    import scale
+    for level, where, msg in scale.findings(directory, gate):
+        {"FAIL": rep.fail, "WARN": rep.warn, "INFO": rep.info}[level](crit, where, msg)
+
 
 
 def print_report(directory: Path, rep: Report) -> None:

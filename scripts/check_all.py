@@ -5,8 +5,10 @@ Dùng:   python check_all.py [thư mục tài liệu]   (mặc định: docs/des
         -h, --help: in trợ giúp này.
 Đọc trạng thái các bước trong README.md. Bước 'Đã duyệt', 'Chờ duyệt', 'Cần rà lại' chạy với --gate
 (tài liệu đã khép phải sạch); bước 'Đang làm' chạy chế độ thường; bước 'Chưa bắt đầu' bỏ qua.
-In mỗi bước một dòng kết quả kèm các FAIL; chi tiết xem bằng script của bước đó.
-Mã thoát: 0 = không có FAIL, 1 = có FAIL ở ít nhất một bước, 2 = thiếu file trạng thái.
+In mỗi bước một dòng kết quả kèm các FAIL; chi tiết xem bằng script của bước đó. Đầu tiên in Hồ sơ quy
+mô: hạng đã ghi, số đo hiện tại, hạng đề xuất (foundations.md mục 8); số đo vượt ngưỡng hạng đã ghi thì
+tính là FAIL "cần nâng hạng".
+Mã thoát: 0 = không có FAIL, 1 = có FAIL ở ít nhất một bước hay cần nâng hạng, 2 = thiếu file trạng thái.
 
 Dùng khi: cổng duyệt lại một bước đã mở lại (thấy ngay bước sau nào bị ảnh hưởng), lúc rà lại các
 bước 'Cần rà lại', và bất cứ khi nào cần biết hồ sơ còn khớp với chính nó (foundations.md mục 9).
@@ -21,6 +23,7 @@ import check_step1 as s1  # noqa: E402
 import check_step2 as s2  # noqa: E402
 import check_step3 as s3  # noqa: E402
 import check_step4 as s4  # noqa: E402
+import scale  # noqa: E402
 
 MODULES = {"1": s1, "2": s2, "3": s3, "4": s4}
 GATE_STATUSES = ("Chờ duyệt", "Cần rà lại")
@@ -75,12 +78,22 @@ def main(argv: list[str]) -> int:
         print(f"Không đọc được bảng trạng thái các bước trong {directory / s1.STATE_FILE}")
         return 2
     print(f"Kiểm cả hồ sơ — {directory}\n")
+    prof, measures, rec, why, verdict = scale.compare(directory)
+    tier = prof.tier or "chưa ghi (coi như Chuẩn)"
+    print(f"Hồ sơ quy mô: hạng {tier}; số đo: {scale.describe(measures)}; đề xuất: {rec}")
+    if verdict == "nâng":
+        code = 1
+        print(f"       FAIL {scale.upgrade_message(prof, rec, why)}")
+    elif verdict == "hạ":
+        print(f"       INFO số đo hợp hạng {rec}; chỉ hạ hạng khi người dùng muốn")
+    print()
     for step, status, mode, rep in rows:
         if rep is None:
             print(f"Bước {step}: {status} — bỏ qua")
             continue
-        fails = [i for items in rep.issues.values() for i in items if i.level == "FAIL"]
-        warns = sum(1 for items in rep.issues.values() for i in items if i.level == "WARN")
+        own = [i for items in rep.issues.values() for i in items if not i.msg.startswith("Hồ sơ quy mô:")]
+        fails = [i for i in own if i.level == "FAIL"]
+        warns = sum(1 for i in own if i.level == "WARN")
         print(f"Bước {step}: {status} — {mode}: {len(fails)} FAIL, {warns} WARN")
         for issue in fails[:MAX_LINES]:
             print(f"       FAIL {issue.where}  {issue.msg}")

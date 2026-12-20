@@ -40,7 +40,7 @@ TECH_TEXT_RE = re.compile(
     r"(?i)\b(postgre(?:s|sql)|mysql|mongodb|redis|kafka|rabbitmq|elasticsearch|kubernetes|docker|"
     r"microservices?|monolith|rest(?:ful)? api|grpc|graphql|select for update|distributed lock|"
     r"outbox|idempotency|message queue|cron job|polling|webhook)\b")
-MAP_STATUS_RE = re.compile(r"^(Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\))$")
+MAP_STATUS_RE = re.compile(r"^(Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\)|Không áp dụng(?:\s*[—-].*)?)$")
 DOMAIN_STATUS_RE = re.compile(r"^(Chưa làm|Đang làm — Nhịp [123]|Chờ xác nhận khóa|Đã khóa)$")
 MAP_LINE_RE = re.compile(r"^\s*Bản đồ vùng \(Mục 1\):\s*(?P<value>.+?)\s*$", re.MULTILINE)
 CYCLE_ACK_RE = re.compile(r"Vòng phụ thuộc đã xác nhận:\s*(?P<codes>[^—\n]+)")
@@ -531,6 +531,7 @@ class Ctx:
     owner_1a: dict[str, str] = field(default_factory=dict)  # thực thể → mã vùng trên 1A
     progress: dict[str, dict] = field(default_factory=dict)
     map_status: str | None = None
+    compact: bool = False  # hạng Gọn, một vùng: không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng
     docs: dict[str, DomainDoc] = field(default_factory=dict)
     channels: set[frozenset[str]] = field(default_factory=set)  # cặp vùng có mũi tên trên 1B
 
@@ -650,14 +651,17 @@ def check_map(ctx: Ctx, text: str) -> None:
     located = [loc for loc in blocks_with_heading(text) if loc.block.kind in ("flowchart", "graph")]
     one_a = next((loc for loc in located if "1A" in loc.heading), None)
     one_b = next((loc for loc in located if "1B" in loc.heading), None)
-    if one_a is None:
+    if one_a is None and not (ctx.compact and na_in(section_like(text, "1A"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1A (khối flowchart dưới tiêu đề có '1A')")
-    else:
+    elif one_a is not None:
         check_1a(ctx, one_a)
-    if one_b is None:
+    if one_b is None and not (ctx.compact and na_in(section_like(text, "1B"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1B (khối flowchart dưới tiêu đề có '1B')")
-    else:
+    elif one_b is not None:
         check_1b(ctx, one_b, text)
+    if ctx.map_status and ctx.map_status.startswith("Không áp dụng") and not ctx.compact:
+        rep.fail(1, STATE_FILE, "bản đồ vùng chỉ được 'Không áp dụng' ở hạng Gọn có một vùng (foundations.md mục 8) — "
+                 "vẽ Sơ đồ 1A, 1B và qua điểm duyệt bản đồ vùng")
     for no, line in enumerate(text.splitlines(), 1):
         if USE_CASE_RE.search(line):
             rep.warn(2, f"{DOMAINS_FILE}:{no}", "nhắc tới Use Case — Bước 2 không làm Use Case")
@@ -1240,7 +1244,7 @@ def check_invariants(ctx: Ctx, doc: DomainDoc, all_codes: dict[str, str], terms:
 def check_role_depth(ctx: Ctx, doc: DomainDoc) -> None:
     role = ctx.charter[doc.code].role
     kinds = [loc.block.kind for loc in doc.located]
-    if role == "Core" and ctx.level(doc.code, "behaviour") and not any(k in ("flowchart", "graph", "stateDiagram-v2", "stateDiagram") for k in kinds):
+    if role == "Core" and not ctx.compact and ctx.level(doc.code, "behaviour") and not any(k in ("flowchart", "graph", "stateDiagram-v2", "stateDiagram") for k in kinds):
         ctx.rep.warn(2, doc.rel, "vùng Core chưa có lưu đồ hay vòng đời nào — vùng lõi cần phân tích sâu")
     for no, line in enumerate(doc.text.splitlines(), 1):
         if USE_CASE_RE.search(line):
@@ -1283,7 +1287,7 @@ def check_progress(ctx: Ctx) -> None:
             rep.fail(9, at, f"{code}: trạng thái '{status}' — mọi vùng phải 'Đã khóa' trước cổng duyệt cuối Bước 2")
         if ctx.gate and not delta_empty:
             rep.fail(9, at, f"{code}: Delta Queue chưa rỗng")
-        if status != "Chưa làm" and not (ctx.map_status or "").startswith("Đã duyệt"):
+        if status != "Chưa làm" and not (ctx.map_status or "").startswith(("Đã duyệt", "Không áp dụng")):
             rep.warn(9, at, f"{code}: đã làm vùng trong khi bản đồ vùng chưa được duyệt")
         order_role.append((p["order"], ROLES.index(ctx.charter[code].role) if ctx.charter[code].role in ROLES else 0, code))
     for code, ch in ctx.charter.items():
@@ -1301,6 +1305,8 @@ def check_backpatch(ctx: Ctx) -> None:
         if doc.er is None:
             continue
         level = ctx.level(code) or "WARN"
+        if ctx.compact:
+            continue  # hạng Gọn một vùng: không có Sơ đồ 1A để đồng bộ
         internal_g1 = {n for n, e in doc.er.entities.items() if not e.is_ref and e.group() == "1"}
         on_1a = {e for e, c in ctx.owner_1a.items() if c == code}
         for name in sorted(internal_g1 - on_1a):
@@ -1393,6 +1399,8 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     load_tier1(ctx, texts[GLOSSARY_FILE])
     load_charter(ctx, texts[DOMAINS_FILE])
     load_progress(ctx, texts[STATE_FILE])
+    import scale
+    ctx.compact = scale.compact_single_domain(directory)
     check_map(ctx, texts[DOMAINS_FILE])
     load_domains(ctx)
     for doc in ctx.docs.values():
@@ -1419,6 +1427,7 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     common.update({d.rel: d.text for d in ctx.docs.values()})
     check_common(ctx, common)
     check_state_file(ctx, texts[STATE_FILE])
+    s1.add_scale_findings(rep, 11, directory, gate or map_gate)
     return rep, 1 if rep.count("FAIL") else 0
 
 

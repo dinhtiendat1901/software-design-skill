@@ -101,6 +101,13 @@ cùng lúc tạo `domains/<MÃ>.md` từ `domain-stub.md` cho mọi vùng, để
 tên thực thể ngay ở Mục 1. Hỏi các vùng xám bằng câu hỏi đánh đổi. Ghi các vùng vào bảng tiến độ
 theo thứ tự làm. Khi bắt đầu một vùng, bổ sung các mục còn lại theo `domain.md`.
 
+**Theo hạng** (`foundations.md` mục 8). **Gọn**, gom cụm ra đúng một vùng: không vẽ Sơ đồ 1A, 1B; dưới
+tiêu đề của mỗi sơ đồ ghi `Không áp dụng: hạng Gọn, một vùng`; Hồ sơ Vùng vẫn có (một dòng); dòng tiến độ
+ghi `Bản đồ vùng (Mục 1): Không áp dụng — hạng Gọn, một vùng` và **bỏ điểm duyệt Mục 1**, vào thẳng vòng
+lặp của vùng. Gom cụm ra từ hai vùng trở lên thì dự án đã vượt hạng Gọn: nâng hạng theo `foundations.md`
+mục 8.4 (báo người dùng), vẽ 1A, 1B và qua điểm duyệt Mục 1 như hạng Chuẩn. **Mở rộng**: xem mục 4,
+đoạn "Nhóm vùng".
+
 **c. Điểm duyệt Mục 1.** Thủ tục cổng duyệt của `foundations.md` mục 4, với các khác biệt:
 - đặt `Bản đồ vùng (Mục 1): Chờ duyệt` trong mục tiến độ, chạy script kiểm với `--map-gate`;
 - nhật ký ghi Bước là `2 (Mục 1)`;
@@ -633,3 +640,5 @@ Script còn báo `[Giả định]` còn sót, `(Claude đề xuất)` (INFO), ch
 bốn vùng `LEDGER`, `PAYMENT` (Core), `PROFILE`, `RECON` (Supporting), qua hết script kiểm. Xem
 `02-domains.md` và `domains/*.md` để biết mức chi tiết mong muốn. Không chép nội dung nghiệp vụ
 của ví dụ sang dự án khác.
+
+`assets/examples/book-club/` là ví dụ **hạng Gọn** (sổ mượn sách câu lạc bộ: một tác nhân, một vùng, 2 bảng, SQLite, không có giao dịch nhạy cảm): bản đồ vùng `Không áp dụng`, 3.1 xác nhận một cấu hình, Bước 3 và 4 chung một cổng, các mục Bước 4 không cần thì ghi `Không áp dụng`.

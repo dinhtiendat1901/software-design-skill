@@ -201,6 +201,8 @@ class Ctx:
     adr_text: dict[str, str] = field(default_factory=dict)  # mã → cả dòng ADR
     inv_exempt: set[str] = field(default_factory=set)  # INV ghi "không mã lỗi"
     terms: set[str] = field(default_factory=set)  # thuật ngữ chuẩn Tầng 1–2
+    sensitive: bool = True  # công tắc Giao dịch nhạy cảm của Hồ sơ quy mô (mặc định: có)
+    tier: str = "Chuẩn"
 
     def mentioned_in_adr(self, word: str) -> bool:
         pat = re.compile(rf"(?i)(?<![\w.]){re.escape(word)}(?![\w])")
@@ -786,7 +788,7 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
                     rep.fail(4, at, f"{cid}: {m.group('m')}() của cổng đối tác trả boolean — trả kiểu kết quả ACK_* / NACK_* / UNKNOWN_TIMEOUT")
                 elif rtype in type_defs and "UNKNOWN_TIMEOUT" not in type_defs[rtype]:
                     rep.warn(4, at, f"{cid}: {m.group('m')}() trả {rtype} không có nhánh UNKNOWN_TIMEOUT — chỉ được khi lời gọi không ghi gì ở đối tác")
-        if kind == "Lệnh ghi" and seg and "Idempotency-Key" not in seg:
+        if kind == "Lệnh ghi" and seg and "Idempotency-Key" not in seg and ctx.sensitive:
             rep.add(lv, 4, at, f"{cid}: lệnh ghi thiếu header Idempotency-Key — thêm vào chữ ký, hay ghi '// Không Idempotency-Key: <lý do>'")
         if bound == "2" and seg:
             leak = LEAKY_TYPES_RE.search(seg)
@@ -847,7 +849,10 @@ def load_flows(ctx: Ctx, text: str) -> None:
 
 def check_flows(ctx: Ctx, text: str) -> None:
     rep, lv = ctx.rep, ctx.level("4.3")
-    if not ctx.flows and not s2.na_in(text):
+    if not ctx.flows and s2.na_in(text) and ctx.sensitive:
+        rep.add(lv, 5, FLOWS_FILE, "dự án có giao dịch nhạy cảm (Hồ sơ quy mô) nên phải vẽ luồng bảo vệ nó — "
+                "'Không áp dụng' chỉ dùng khi không có giao dịch nhạy cảm")
+    elif not ctx.flows and not s2.na_in(text):
         rep.add(lv, 5, FLOWS_FILE, "chưa có mục '## Luồng N — …' nào với sequenceDiagram — không có luồng nào qua bộ lọc "
                 "thì ghi 'Không áp dụng: <lý do>'")
     for flow in ctx.flows.values():
@@ -979,6 +984,9 @@ def check_concurrency(ctx: Ctx, text: str) -> None:
                         "một tiến trình ghi (step-4 mục 6)")
     t = s2.find(s2.tables(text), "Bài toán", "Cơ chế")
     if t is None and s2.na_in(s2.section_like(text, "Kiểm soát đồng thời")):
+        if ctx.sensitive:
+            rep.add(lv, 6, FLOWS_FILE, "dự án có giao dịch nhạy cảm (Hồ sơ quy mô) nên phải có bảng 'Kiểm soát đồng thời' — "
+                    "'Không áp dụng' chỉ dùng khi không có giao dịch nhạy cảm")
         return
     if t is None:
         rep.add(lv, 6, FLOWS_FILE, "thiếu bảng 'Kiểm soát đồng thời' (cột Bài toán, Cơ chế, Luồng, Bảng & cột)")
@@ -1248,7 +1256,9 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: s
     for (name, sub), lines in pending.items():
         rep.warn(11, f"{name}:{lines[0]}", f"bước con {sub} đang làm: còn {len(lines)} chỗ trống của file mẫu "
                  f"(dòng {', '.join(map(str, sorted(set(lines))[:8]))}{'…' if len(set(lines)) > 8 else ''}) — điền hay xóa trước khi chốt {sub}")
-    if not s3_status[0].startswith("Đã duyệt") and s4[0] == "Cần rà lại":
+    if ctx.tier == "Gọn" and s3_status[0] == "Chờ duyệt":
+        pass  # hạng Gọn: Bước 3 chờ duyệt chung một cổng với Bước 4 (foundations.md mục 8)
+    elif not s3_status[0].startswith("Đã duyệt") and s4[0] == "Cần rà lại":
         rep.info(11, f"{STATE_FILE}:{s3_status[1]}", f"Bước 3 đang '{s3_status[0]}' — rà lại Bước 4 sau khi Bước 3 duyệt lại")
     elif not s3_status[0].startswith("Đã duyệt"):
         rep.fail(11, f"{STATE_FILE}:{s3_status[1]}", f"Bước 3 đang '{s3_status[0] or '(không rõ)'}' — chỉ làm Bước 4 khi Bước 3 đã duyệt")
@@ -1291,6 +1301,9 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     load_context(ctx, texts[CONTEXT_FILE])
     load_adr(ctx, texts[ADR_FILE])
     load_terms(ctx)
+    import scale
+    profile = scale.read_profile(directory)
+    ctx.sensitive, ctx.tier = profile.effective_sensitive, profile.effective_tier
     conv = s2.find(s2.tables(texts[DATA_FILE]), "Quy ước", "Giá trị")
     if conv is not None:
         for _, cells in conv.rows:
@@ -1310,6 +1323,7 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     check_closure(ctx, texts[OQ_FILE], texts[STATE_FILE])
     check_common(ctx, {n: texts[n] for n in (DATA_FILE, CONTRACTS_FILE, FLOWS_FILE, ERRORS_FILE)}, texts[OQ_FILE],
                  texts[ADR_FILE])
+    s1.add_scale_findings(rep, 11, directory, gate)
     return rep, 1 if rep.count("FAIL") else 0
 
 

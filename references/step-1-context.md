@@ -62,6 +62,13 @@ hỏi: ranh giới phạm vi → tác nhân & hệ thống ngoài → luồng v�
 `[Giả định]` (hoặc người dùng chấp nhận để lại), và checklist mục 9 đạt. Khi đó chuyển sang cổng
 duyệt (`foundations.md` mục 4).
 
+**e. Chốt hạng quy mô ở cổng** (`foundations.md` mục 8.3). Chạy `scripts/check_all.py` để có số đo
+(tác nhân, hệ thống ngoài, thực thể hạt nhân) và hạng đề xuất. Trong tin trình duyệt, hỏi thêm hai câu lựa
+chọn: hạng (Gọn / Chuẩn / Mở rộng, hạng theo số đo đặt đầu là khuyến nghị, kèm một vế giải thích khung của
+hạng đó) và công tắc "Giao dịch nhạy cảm" (hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không).
+Ghi mục "Hồ sơ quy mô" vào `README.md` trước khi đặt `Chờ duyệt`; script kiểm Bước 1 đòi mục này khi
+`--gate`.
+
 ## 4. Quy chuẩn: Sơ đồ bối cảnh (`C4Context`) + Phạm vi
 
 Thường chỉ **một** sơ đồ `C4Context` cho cả hệ thống. Chỉ tách nhiều sơ đồ khi hệ sinh thái gồm
@@ -302,3 +309,5 @@ script kiểm. Phần của Bước 1 là `01-context.md`, `glossary.md`, `open-
 tiếp qua Bước 2, nên `glossary.md` có ghi chú trỏ tới và `open-questions.md` có câu đã đóng. Dùng
 nó để xem mức chi tiết mong muốn. Không chép nội dung nghiệp vụ của ví
 dụ sang dự án khác.
+
+`assets/examples/book-club/` là ví dụ **hạng Gọn** (sổ mượn sách câu lạc bộ: một tác nhân, một vùng, 2 bảng, SQLite, không có giao dịch nhạy cảm): bản đồ vùng `Không áp dụng`, 3.1 xác nhận một cấu hình, Bước 3 và 4 chung một cổng, các mục Bước 4 không cần thì ghi `Không áp dụng`.

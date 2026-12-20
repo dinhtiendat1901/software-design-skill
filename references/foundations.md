@@ -345,7 +345,81 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 
 ## 8. Quy mô dự án và đầu ra không áp dụng
 
-**Dòng `Không áp dụng`.** Một đầu ra bắt buộc của bước mà dự án này không có gì để ghi (không có kênh
+Skill co giãn theo quy mô dự án (người dùng chốt ngày 2026-12-20). **Hạng quy mô** quyết định khung:
+số cổng duyệt, sơ đồ nào bắt buộc, cách chia file. **Công tắc "Giao dịch nhạy cảm"** quyết định bộ luật
+chống rủi ro của Bước 4. Cả hai ghi ở mục "Hồ sơ quy mô" của `README.md`; mọi bước và mọi script kiểm đọc
+chúng. Chưa có mục đó (dự án làm từ trước khi skill có hạng) thì coi như hạng Chuẩn, có giao dịch nhạy cảm.
+
+### 8.1. Ba hạng
+
+Số đo lấy thẳng từ tài liệu: tác nhân và hệ thống ngoài trên `C4Context`, thực thể trên `erDiagram`
+Chặng 1, vùng trong Hồ sơ Vùng, container ứng dụng trên `C4Container`. Số đo chưa có (bước chưa làm) thì
+không xét.
+
+| Hạng | Dấu hiệu | Khung |
+| :--- | :--- | :--- |
+| **Gọn** | Mọi số đo trong ngưỡng: ≤ 2 tác nhân, ≤ 1 hệ thống ngoài, ≤ 4 thực thể hạt nhân, ≤ 1 vùng, ≤ 2 container ứng dụng | Một vùng thì không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng; 3.1 xác nhận một cấu hình thay cho bảng đánh đổi; **Bước 3 và 4 chung một cổng duyệt**; đầu ra không cần thì ghi `Không áp dụng` (mục 8.5) |
+| **Chuẩn** | Còn lại | Như các file hướng dẫn bước |
+| **Mở rộng** | ≥ 9 vùng, hay ≥ 8 container ứng dụng | Như Chuẩn, thêm nhóm vùng và sơ đồ theo nhóm ở Bước 2, sơ đồ khối theo hệ thống con ở Bước 3, file Bước 4 chia theo thư mục (mục 8.6) |
+
+Mỗi file hướng dẫn bước có đoạn "Theo hạng" nói bước đó khác đi thế nào.
+
+### 8.2. Công tắc "Giao dịch nhạy cảm"
+
+`Có` khi hệ thống ghi đồng thời lên một giá trị dùng chung mà ghi sai là mất tiền hay mất chỗ: tiền, số
+dư, giữ chỗ, tồn kho, suất có hạn. Khi `Có`, Bước 4 bắt buộc bảng Kiểm soát đồng thời, luồng bảo vệ bất
+biến, `Idempotency-Key` cho lệnh ghi (hay lý do miễn) và `UNKNOWN_TIMEOUT` ở cổng đối tác. Khi `Không`, bảng
+và luồng đó được ghi `Không áp dụng`, `Idempotency-Key` là tùy chọn. Công tắc độc lập với hạng: dự án Gọn
+mà giữ tiền vẫn bật.
+
+### 8.3. Chốt ở cổng Bước 1
+
+Ở cổng duyệt Bước 1, chạy `scripts/check_all.py` (dòng đầu in số đo và hạng đề xuất), rồi hỏi kèm câu
+duyệt hai câu lựa chọn: hạng (câu lựa chọn thiết kế, hạng theo số đo đặt đầu là khuyến nghị) và công tắc
+(câu thu thập sự thật: hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không). Ghi mục "Hồ sơ quy
+mô" theo khuôn dưới đây vào `README.md`, ngay dưới dòng "Câu hỏi treo của mọi bước":
+
+```
+## Hồ sơ quy mô
+
+Chốt ở cổng Bước 1. Số đo lúc chốt: <số đo>.
+
+| Mục | Giá trị | Ghi chú |
+| :--- | :--- | :--- |
+| Hạng | Gọn / Chuẩn / Mở rộng | <số đo quyết định hạng> |
+| Giao dịch nhạy cảm | Có — <giá trị dùng chung> / Không — <lý do> | <bộ luật bật hay tắt> |
+
+Lịch sử đổi hạng: chưa có.
+```
+
+Script kiểm Bước 1 đòi mục này khi xin duyệt.
+
+### 8.4. Đổi hạng khi dự án lớn lên
+
+**Nhận diện.** Mọi script kiểm (từ Bước 1) và `check_all.py` đo lại quy mô mỗi lần chạy, so với hạng đã
+ghi. Số đo vượt ngưỡng hạng đã ghi thì báo "cần nâng hạng": WARN khi đang làm, FAIL ở cổng duyệt và ở
+`check_all.py`. Claude xét việc này ở mọi cổng duyệt, khi kết thúc thủ tục mục 9, và mỗi lần chạy
+`check_all.py`.
+
+**Nâng hạng** (người dùng chốt ngày 2026-12-20: skill tự nhận diện, tự nâng hạng, bổ sung tài liệu còn
+thiếu rồi báo người dùng). Ngay trong lượt phát hiện:
+1. Ghi hạng mới vào Hồ sơ quy mô. Thêm một dòng vào bảng "Lịch sử đổi hạng" (thay dòng "chưa có"), cột:
+   Ngày, Từ, Sang, Lý do (số đo vượt ngưỡng), Đầu ra bổ sung. Ghi nhật ký cổng duyệt `Đổi hạng`.
+2. Lập danh sách bổ sung: chạy `check_all.py` (FAIL mới là đầu ra hạng mới còn thiếu), cộng các điều khung
+   hạng mới đòi mà script không đo (ví dụ Gọn → Chuẩn: từ nay Bước 3 và 4 duyệt riêng).
+3. **Báo người dùng** trong một tin: "Dự án đã chuyển từ hạng X sang hạng Y vì <số đo>. Cần bổ sung:
+   <đầu ra, ở bước nào>." Không xin phép nâng: hạng đi theo số đo. Người dùng muốn giữ hạng cũ thì ghi
+   `Hạng | X (giữ theo người dùng: <lý do>)`; script không đòi nâng nữa.
+4. Bổ sung: bước đã duyệt thiếu đầu ra thì chuyển `Cần rà lại`, thêm đầu ra theo file hướng dẫn của bước
+   (suy ra từ tài liệu có sẵn, chỉ hỏi điểm mới thật), rồi duyệt lại, chỉ trình phần bổ sung (mục 9.3 ý
+   4). Bước đang làm thì bổ sung ngay trong bước. Bổ sung xong, cột Đầu ra bổ sung ghi đủ.
+
+**Hạ hạng** không tự làm (bỏ đầu ra là mất dữ kiện): script chỉ báo INFO khi số đo hợp hạng thấp hơn.
+Người dùng muốn hạ thì ghi lịch sử như trên; đầu ra đã có giữ nguyên.
+
+### 8.5. Dòng `Không áp dụng`
+
+Một đầu ra bắt buộc của bước mà dự án này không có gì để ghi (không có kênh
 giao tiếp nào, không có luồng nào qua bộ lọc, không có bài toán đồng thời, không có chỉ mục ngoài khóa
 chính…) thì thay bảng hay sơ đồ bằng **một dòng** ngay dưới tiêu đề của mục đó:
 
@@ -357,6 +431,10 @@ Ví dụ: `Không áp dụng: hệ thống một vùng, không có hệ thống 
 bảng hay sơ đồ. Không dùng nó để bỏ qua một đầu ra có nội dung thật: lý do phải đúng với tài liệu (script
 còn kiểm vài điều kiện, ví dụ ma trận Giao tiếp chỉ được "không áp dụng" khi Bước 1–2 không có kênh nào).
 Mỗi file hướng dẫn bước ghi rõ mục nào được thay bằng dòng này.
+
+### 8.6. Hạng Mở rộng
+
+Chi tiết ở các file hướng dẫn bước (đoạn "Theo hạng").
 
 ## 9. Thay đổi sau khi thiết kế khép — giữ hồ sơ đồng bộ
 

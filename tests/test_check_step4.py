@@ -679,9 +679,15 @@ class CheckStep4Test(unittest.TestCase):
         end = nxt + 1 if nxt >= 0 else len(text)
         (self.dir / name).write_text(text[:start] + heading + "\n\n" + body + "\n\n" + text[end:], encoding="utf-8")
 
+    def set_sensitive(self, value: str) -> None:
+        self.edit(README, "| Giao dịch nhạy cảm | Có — chuyển tiền, giữ tiền trên số dư |", f"| Giao dịch nhạy cảm | {value} |")
+
     def test_concurrency_not_applicable(self) -> None:
         self.replace_section(FLOWS, "## Kiểm soát đồng thời", "Không áp dụng: thử")
-        self.assertClean(6, "thiếu bảng 'Kiểm soát đồng thời'")
+        self.assertFails(6, "dự án có giao dịch nhạy cảm (Hồ sơ quy mô) nên phải có bảng 'Kiểm soát đồng thời'")
+        self.set_sensitive("Không — thử")
+        rep, _ = chk.run(self.dir, gate=True)
+        self.assertFalse([i.msg for i in rep.issues[6] if i.level == "FAIL"])
 
     def test_index_table_not_applicable(self) -> None:
         self.replace_section(DATA, "## Chỉ mục vật lý (Mục 2B — chốt ở 4.3)", "Không áp dụng: thử")
@@ -697,7 +703,16 @@ class CheckStep4Test(unittest.TestCase):
         (self.dir / FLOWS).write_text(text[:cut], encoding="utf-8")
         self.assertFails(5, "chưa có mục '## Luồng N")
         (self.dir / FLOWS).write_text(text[:cut] + "## Luồng kỹ thuật\n\nKhông áp dụng: thử\n", encoding="utf-8")
+        self.assertFails(5, "dự án có giao dịch nhạy cảm (Hồ sơ quy mô) nên phải vẽ luồng")
+        self.set_sensitive("Không — thử")
         self.assertClean(5, "chưa có mục '## Luồng N")
+        self.assertClean(5, "giao dịch nhạy cảm")
+
+    def test_idempotency_key_only_for_sensitive(self) -> None:
+        self.edit(CONTRACTS, "// Không Idempotency-Key: hủy lần hai gặp trạng thái CANCELLED, trả DOM_ORDER_NOT_CANCELLABLE, không ghi gì thêm\n", "")
+        self.assertFails(4, "C-03: lệnh ghi thiếu header Idempotency-Key")
+        self.set_sensitive("Không — thử")
+        self.assertClean(4, "Idempotency-Key")
 
     def test_sqlite_has_no_for_update(self) -> None:
         path = self.dir / DATA

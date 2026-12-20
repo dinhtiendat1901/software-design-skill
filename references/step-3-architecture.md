@@ -108,6 +108,17 @@ chuyển nhãn sang ô Quyết định.
 Cập nhật mục tiến độ ngay khi trạng thái một bước con đổi. Mỗi bước con chỉ bắt đầu khi bước trước
 đã `Đã chốt`.
 
+**Theo hạng** (`foundations.md` mục 8). **Gọn**:
+- 3.1 không bày bảng đánh đổi: đề xuất thẳng cấu hình gọn (một tiến trình, một CSDL — SQLite hay hệ quản
+  trị người dùng đã có) trong một câu xác nhận `Đồng ý` / `Cần tiến trình nền riêng` / khác. ADR 3.1 vẫn
+  ghi, ô Phương án đã loại một vế (ví dụ "tách API và Worker: chưa có việc nền").
+- 3.2 được chọn mức cô lập 1; một vùng thì không có luật biên `_REF`.
+- 3.3 không có kênh nào thì ma trận ghi `Không áp dụng` (mục 9) và ô ADR của 3.3 ghi `Không có ngã rẽ`.
+- **Không có cổng duyệt riêng cho Bước 3**: xong 3.4 thì đặt Bước 3 `Chờ duyệt`, ghi nhật ký `Xin duyệt`
+  với cột Bước `3 (chung cổng với 4)`, rồi vào Bước 4 ngay; Bước 3 và 4 được duyệt cùng lúc ở cổng cuối
+  Bước 4.
+**Mở rộng**: xem mục 7, đoạn "Nhiều hệ thống con".
+
 **c. Bước 3.4 và cổng duyệt cuối Bước 3.** 3.4 là bước hợp nhất, không hỏi người dùng:
 1. `C4Container` có đủ container cuối cùng, đúng bố cục mục 7, script render sạch;
 2. bảng Cư trú và ma trận khớp sơ đồ (tên container, kênh, hệ thống ngoài);
@@ -485,3 +496,5 @@ trống mẫu (khi bước con đang làm thì gộp một dòng mỗi mục), t
 `assets/examples/banking/` đã qua Bước 1–3: `03-architecture.md` (API + Worker nền, một cụm PostgreSQL
 bốn schema) và `adr.md` (5 ADR). Không chép nội dung nghiệp vụ hay lựa chọn công nghệ của ví dụ sang
 dự án khác: ở dự án thật, công nghệ do người dùng chọn.
+
+`assets/examples/book-club/` là ví dụ **hạng Gọn** (sổ mượn sách câu lạc bộ: một tác nhân, một vùng, 2 bảng, SQLite, không có giao dịch nhạy cảm): bản đồ vùng `Không áp dụng`, 3.1 xác nhận một cấu hình, Bước 3 và 4 chung một cổng, các mục Bước 4 không cần thì ghi `Không áp dụng`.

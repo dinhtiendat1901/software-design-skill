@@ -13,6 +13,17 @@ Mở các file dưới đây bằng trình xem Markdown có hỗ trợ Mermaid.
 
 Câu hỏi treo của mọi bước: [open-questions.md](open-questions.md)
 
+## Hồ sơ quy mô
+
+Chốt ở cổng Bước 1. Số đo lúc chốt: 2 tác nhân, 2 hệ thống ngoài, 5 thực thể hạt nhân.
+
+| Mục | Giá trị | Ghi chú |
+| :--- | :--- | :--- |
+| Hạng | Chuẩn | 5 thực thể hạt nhân (Gọn tối đa 4), 2 hệ thống ngoài (Gọn tối đa 1) |
+| Giao dịch nhạy cảm | Có — chuyển tiền, giữ tiền trên số dư | Bật khóa đồng thời, `Idempotency-Key`, `UNKNOWN_TIMEOUT` ở Bước 4 |
+
+Lịch sử đổi hạng: chưa có.
+
 ## Tiến độ Bước 2
 
 Bản đồ vùng (Mục 1): Đã duyệt (2026-12-18)

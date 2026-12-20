@@ -39,6 +39,10 @@ báo chỗ lệch): theo `foundations.md` mục 9 — mở lại bước sớm n
 `Cần rà lại`, rà lại lần lượt, kiểm cả hồ sơ bằng `scripts/check_all.py`. Hồ sơ là nguồn sự thật suốt
 đời dự án.
 
+**Co giãn theo quy mô.** Ở cổng Bước 1, người dùng chốt hạng quy mô (Gọn / Chuẩn / Mở rộng) và công tắc
+"Giao dịch nhạy cảm"; mọi bước và script kiểm đọc chúng (`foundations.md` mục 8). Script đo lại quy mô mỗi
+lần chạy: dự án lớn quá hạng đã ghi thì Claude tự nâng hạng, bổ sung tài liệu còn thiếu và báo người dùng.
+
 ## Luật không được vi phạm ở mọi bước
 
 - **Không vượt cổng duyệt.** Hết mỗi bước phải dừng, trình kết quả và chờ người dùng duyệt rõ ràng.

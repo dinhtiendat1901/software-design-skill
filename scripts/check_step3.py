@@ -796,6 +796,7 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     check_aux(ctx)
     check_step2_still_ok(ctx, seeds, texts[OQ_FILE])
     check_common(ctx, {ARCH_FILE: texts[ARCH_FILE], ADR_FILE: texts[ADR_FILE]}, texts[STATE_FILE])
+    s1.add_scale_findings(rep, 9, directory, gate)
     return rep, 1 if rep.count("FAIL") else 0
 
 

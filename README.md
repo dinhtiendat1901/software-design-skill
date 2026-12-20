@@ -24,12 +24,15 @@ assets/templates/step-4/         khung 04-data.md, 04-contracts.md, 04-flows.md,
                                  Bước 4, mục Bàn giao lập trình, hai khối luật cho CLAUDE.md của
                                  dự án (CLAUDE-glossary-rule.md, CLAUDE-design-sync-rule.md)
 assets/examples/banking/         bộ tài liệu đã qua cả 4 bước (4 vùng, 10 ADR), qua hết script kiểm
+assets/examples/book-club/       ví dụ hạng Gọn: sổ mượn sách, 1 vùng, 2 bảng, SQLite, Bước 3+4 chung cổng
 scripts/check_step1.py           kiểm checklist 8 tiêu chí Bước 1 (--gate lúc xin duyệt)
 scripts/check_step2.py           kiểm checklist 10 tiêu chí Bước 2 (--map-gate, --gate)
 scripts/check_step3.py           kiểm checklist 8 tiêu chí Bước 3 (--gate); chạy lại kiểm Bước 2
 scripts/check_step4.py           kiểm checklist 10 tiêu chí Bước 4 (--gate); chạy lại kiểm Bước 3
 scripts/check_all.py             kiểm cả hồ sơ một lượt theo trạng thái từng bước (bước đã duyệt hay
-                                 cần rà lại chạy --gate); dùng khi mở lại một bước, rà lại, đổi hạng
+                                 cần rà lại chạy --gate); in hồ sơ quy mô; dùng khi mở lại, rà lại, đổi hạng
+scripts/scale.py                 hồ sơ quy mô: đọc hạng và công tắc trong README, đo quy mô từ tài liệu,
+                                 đề xuất hạng, nhận diện lúc cần nâng hạng (các script kiểm dùng chung)
 scripts/render_check.py          render tài liệu của dự án bằng Mermaid 11, dò nhãn thiếu/chồng,
                                  mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
                                  stateDiagram, erDiagram; chữ chồng trên sequenceDiagram
@@ -41,6 +44,7 @@ tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc fl
 tests/test_check_step3.py        test script kiểm Bước 3
 tests/test_check_step4.py        test script kiểm Bước 4
 tests/test_check_all.py          test script kiểm cả hồ sơ
+tests/test_scale.py              test hồ sơ quy mô và nhận diện đổi hạng
 tests/render_mermaid.py          dựng trang HTML render mọi khối Mermaid trong chính skill
 tools/package.py                 đóng gói dist/software-design.zip
 notes/                           ghi chú phát triển (không đóng gói)

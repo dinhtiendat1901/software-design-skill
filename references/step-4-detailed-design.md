@@ -79,7 +79,7 @@ flowchart TD
     A2 -. "Cột mã đối tác, bảng chống trùng" .-> A1
 ```
 
-**a. Vào bước.** Chỉ bắt đầu khi Bước 3 `Đã duyệt`. Mở đầu theo `foundations.md` mục 3.0 (nói rõ đây
+**a. Vào bước.** Chỉ bắt đầu khi Bước 3 `Đã duyệt` (hạng Gọn: Bước 3 `Chờ duyệt`, chung cổng với Bước 4). Mở đầu theo `foundations.md` mục 3.0 (nói rõ đây
 là bước cuối, có hai câu xác nhận ngắn và cổng duyệt cuối). Đọc `03-architecture.md`, `adr.md`, các
 file vùng (`erDiagram` Chặng 2, vòng đời, Bảng Bất biến, Từ điển Tầng 2), `glossary.md`,
 `open-questions.md`. Rồi:
@@ -120,6 +120,13 @@ quả của quyết định ở bước con sau hay một chỗ sót rõ ràng; 
 - 4.3 bỏ bớt luồng 4.1 đã dự kiến khi bất biến của nó hóa ra chỉ cần trỏ hợp đồng (mục 4).
 Chỉ ba quy ước vật lý chung và điều người dùng đã chọn mới phải hỏi lại khi đổi. **Đặt một bước con
 `Đã chốt` thì đóng luôn câu treo chặng `Bước 4` mà nó giải** (mục 13); đừng để tới 4.4.
+
+**Theo hạng và công tắc** (`foundations.md` mục 8). **Gọn**: vào bước khi Bước 3 đang `Chờ duyệt` (chung
+cổng). Cổng cuối trình cả Bước 3 lẫn Bước 4, chạy script kiểm của cả hai với `--gate`; duyệt xong thì đặt
+cả hai `Đã duyệt (YYYY-MM-DD)` và ghi một dòng nhật ký `Duyệt` với cột Bước `3+4`. Bốn file `04-*.md` vẫn
+giữ (nâng hạng sau này không phải tách file); mục nào không có gì thì ghi `Không áp dụng`. **Giao dịch
+nhạy cảm `Không`**: bảng Kiểm soát đồng thời và `04-flows.md` được ghi `Không áp dụng`, `Idempotency-Key`
+là tùy chọn; `Có` thì bắt buộc như các mục dưới. **Mở rộng**: xem mục 2, đoạn "Chia file theo thư mục".
 
 **c. Cổng duyệt cuối Bước 4.** Khi 4.1–4.4 đã chốt: thủ tục `foundations.md` mục 4, chạy script kiểm
 với `--gate` và **render lại mọi `04-*`** (4.4 hay thêm nhánh `alt` vào `04-flows.md`; đừng dựa vào lần
@@ -738,3 +745,5 @@ Bước 4 là chỗ năm sợi dây của quy trình khép lại. Ở cổng, r�
 `assets/examples/banking/` đã qua cả 4 bước: `04-data.md` (4 schema), `04-contracts.md`,
 `04-flows.md`, `04-errors.md`, ADR `4.x`, câu hỏi treo đã đóng sổ, mục "Bàn giao lập trình". Không chép
 nội dung nghiệp vụ hay lựa chọn công nghệ của ví dụ sang dự án khác.
+
+`assets/examples/book-club/` là ví dụ **hạng Gọn** (sổ mượn sách câu lạc bộ: một tác nhân, một vùng, 2 bảng, SQLite, không có giao dịch nhạy cảm): bản đồ vùng `Không áp dụng`, 3.1 xác nhận một cấu hình, Bước 3 và 4 chung một cổng, các mục Bước 4 không cần thì ghi `Không áp dụng`.
