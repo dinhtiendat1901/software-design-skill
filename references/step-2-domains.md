@@ -101,11 +101,11 @@ cùng lúc tạo `domains/<MÃ>.md` từ `domain-stub.md` cho mọi vùng, để
 tên thực thể ngay ở Mục 1. Hỏi các vùng xám bằng câu hỏi đánh đổi. Ghi các vùng vào bảng tiến độ
 theo thứ tự làm. Khi bắt đầu một vùng, bổ sung các mục còn lại theo `domain.md`.
 
-**Theo hạng** (`foundations.md` mục 8). **Gọn**, gom cụm ra đúng một vùng: không vẽ Sơ đồ 1A, 1B; dưới
-tiêu đề của mỗi sơ đồ ghi `Không áp dụng: hạng Gọn, một vùng`; Hồ sơ Vùng vẫn có (một dòng); dòng tiến độ
-ghi `Bản đồ vùng (Mục 1): Không áp dụng — hạng Gọn, một vùng` và **bỏ điểm duyệt Mục 1**, vào thẳng vòng
-lặp của vùng. Gom cụm ra từ hai vùng trở lên thì dự án đã vượt hạng Gọn: nâng hạng theo `foundations.md`
-mục 8.4 (báo người dùng), vẽ 1A, 1B và qua điểm duyệt Mục 1 như hạng Chuẩn. **Mở rộng** (từ 9 vùng):
+**Theo hạng** (`foundations.md` mục 8). Gom cụm ra **đúng một vùng** (hạng nào cũng vậy, thường là Gọn):
+không vẽ Sơ đồ 1A, 1B; dưới tiêu đề của mỗi sơ đồ ghi `Không áp dụng: một vùng`; Hồ sơ Vùng vẫn có (một
+dòng); dòng tiến độ ghi `Bản đồ vùng (Mục 1): Không áp dụng — một vùng` và **bỏ điểm duyệt Mục 1**, vào
+thẳng vòng lặp của vùng. **Gọn** mà gom cụm ra từ hai vùng trở lên thì dự án đã vượt hạng Gọn: nâng hạng
+theo `foundations.md` mục 8.4 (báo người dùng), vẽ 1A, 1B và qua điểm duyệt Mục 1 như hạng Chuẩn. **Mở rộng** (từ 9 vùng):
 chia bản đồ vùng theo nhóm, mục 4.7.
 
 **c. Điểm duyệt Mục 1.** Thủ tục cổng duyệt của `foundations.md` mục 4, với các khác biệt:
@@ -165,8 +165,9 @@ trỏ tới).
   (`foundations.md` mục 2).
 - *Tác nhân hay hệ thống ngoài đã có nhận thêm việc mới* (lễ tân nhập ca bác sĩ, quản lý đặt mức
   cọc) mà nhãn `Rel` chưa nói: ghi một dòng Câu hỏi treo với chặng `Bước 1 — cập nhật sơ đồ bối
-  cảnh`, làm tiếp. Ở cổng duyệt cuối Bước 2, liệt kê các dòng đó và hỏi người dùng có mở lại Bước 1
-  để cập nhật nhãn `Rel` không.
+  cảnh`, làm tiếp. Ở cổng duyệt cuối Bước 2, liệt kê các dòng đó và hỏi người dùng một câu lựa chọn:
+  `Sửa chữ Bước 1` (khuyến nghị khi chỉ thêm việc vào nhãn `Rel` đã có, không đổi phạm vi; ghi nhật ký
+  `Sửa chữ Bước 1`, `foundations.md` mục 9.2) / `Mở lại Bước 1`.
 - *Quy tắc toàn hệ thống mới lộ ra ở Bước 2* (hủy chuyến thì hoàn 100%): ghi ở Từ điển Vùng của vùng
   áp dụng nó, kèm một dòng Câu hỏi treo chặng `Bước 1 — cập nhật Từ điển Tầng 1`; xử lý ở cổng cuối
   như trên.

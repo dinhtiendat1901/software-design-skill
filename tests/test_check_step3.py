@@ -227,6 +227,13 @@ class CheckStep3Test(unittest.TestCase):
         self.set_sub("3.3", "Đang làm")
         self.assertClean(8, "còn 'Mở'")
 
+    def test_two_stage_question_closed_with_remainder(self) -> None:
+        self.edit("open-questions.md", "| Bước 3 — Kiến trúc tổng thể | Đã giải quyết — adr.md: ADR-05 |",
+                  "| Bước 3 — Kiến trúc tổng thể | Đã giải quyết — domains/RECON.md; phần còn lại: OQ-01 |")
+        self.assertClean(5, "không trỏ tới chỗ giải quyết", gate=True)
+        self.edit("open-questions.md", "phần còn lại: OQ-01 |", "phần còn lại: OQ-99 |")
+        self.assertFails(5, "không trỏ tới chỗ giải quyết", gate=True)
+
     def test_placeholders_quiet_while_user_chooses(self) -> None:
         self.set_sub("3.1", "Chờ người dùng chọn")
         self.edit(ARCH, 'Container(worker, "Background Worker"', 'Container(worker, "{{Tên container}}"')

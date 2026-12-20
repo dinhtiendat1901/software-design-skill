@@ -14,16 +14,26 @@ Không liệt kê ở đây, vì bạn đã tự chốt:
 
 Commit: `bf23ce3` (giai đoạn 1: dòng `Không áp dụng`, sửa chỗ hướng dẫn lệch script), `7cfc5e5` (đồng
 bộ sau khi khép), `28dc83f` (giai đoạn 2: hạng, công tắc, hạng Gọn, nâng hạng), `881ffa7` (giai đoạn 3:
-hạng Mở rộng), <<COMMIT_SAU_CHAY_THU>>.
+hạng Mở rộng), `f0f2f24` (sửa sau chạy thử 1), và commit cuối (sửa sau chạy thử 2, file này).
 
 **Nên xem lại trước tiên** (ảnh hưởng lớn nhất nếu bạn muốn khác):
 - 5.2: nâng hạng tự động, không xin phép, chỉ báo;
+- 8.3: xác thực (đăng nhập) không thành vùng nghiệp vụ;
+- 8.7: dự án một vùng không vẽ bản đồ vùng ở mọi hạng;
 - 2.1: ngưỡng của ba hạng;
 - 2.3: chỉ một công tắc "Giao dịch nhạy cảm";
 - 1.3: bước rà lại mà không đổi gì thì tự về ngày duyệt cũ, không hỏi lại;
 - 3.1: hạng Gọn vẫn giữ 4 file `04-*.md`.
 
-<<KET_QUA_KIEM_CUOI>>
+**Kết quả kiểm cuối:** 343 test đạt. Hai ví dụ (ngân hàng hạng Chuẩn, sổ mượn sách hạng Gọn) qua
+`check_all.py` 0 FAIL, mọi bước 0 WARN. 45/45 sơ đồ Mermaid của skill render sạch, không sơ đồ nào quá
+rộng. Hai lần chạy thử bằng agent đóng vai Claude, người dùng mô phỏng chọn theo khuyến nghị:
+- **Dự án Gọn mới** (sổ chi tiêu cá nhân, 2 bảng): đi hết 4 bước, 11 lượt hỏi, cổng chung 3+4, 0 FAIL.
+- **Dự án Gọn lớn lên** (sổ mượn sách thêm hội viên, đặt giữ sách, tiền phạt, nhắc qua Zalo): skill nhận
+  ra vượt hạng ngay khi dựng nháp Bước 1 vừa mở lại (5 thực thể hạt nhân), tự nâng Gọn → Chuẩn, báo
+  người dùng kèm danh sách cần bổ sung, đổi công tắc sang `Có`, rà lại và duyệt lại cả 4 bước, 0 FAIL.
+
+Hai lần chạy thử báo tổng 23 chỗ vướng; mục 8 ghi các chỗ mình phải tự chọn cách sửa.
 
 ---
 
@@ -96,8 +106,8 @@ mình đi lệch ghi chú phương án (ghi chú định gộp thành một file
 không phải tách file; script và mục Bàn giao không phải có hai dạng.
 
 3.2. **Một vùng thì không vẽ Sơ đồ 1A, 1B và bỏ điểm duyệt bản đồ vùng.** Dòng tiến độ ghi `Bản đồ
-vùng (Mục 1): Không áp dụng — hạng Gọn, một vùng`. Gom ra từ hai vùng là đã vượt hạng Gọn, nên nâng
-hạng.
+vùng (Mục 1): Không áp dụng — một vùng`. Gom ra từ hai vùng là đã vượt hạng Gọn, nên nâng hạng. (Ban đầu
+luật này chỉ dành cho hạng Gọn; sau chạy thử 2 mở cho mọi hạng, xem 8.7.)
 
 3.3. **3.1 hỏi một câu xác nhận cấu hình** thay cho bảng đánh đổi. ADR vẫn ghi, ô "Phương án đã loại"
 một vế.
@@ -183,4 +193,64 @@ mọi nhánh của script.
 7.1. **Mô tả skill (`description` trong `SKILL.md`)** viết lại để nói cả đồng bộ sau khi khép và co
 giãn theo quy mô, giữ dưới giới hạn 1024 ký tự (1011).
 
-<<SAU_CHAY_THU>>
+## 8. Sửa sau hai lần chạy thử
+
+8.1. **Cổng Bước 1: ghi tạm Hồ sơ quy mô theo đề xuất** (Ghi chú `Đề xuất — chờ chốt ở cổng Bước 1`),
+rồi hỏi hạng và công tắc cùng câu duyệt. Có câu trả lời thì ghi giá trị chốt. Script báo WARN nếu Bước 1
+đã duyệt mà còn chữ "chờ chốt". *Khác:* hỏi hai câu trước cổng. Vì: cách đó thêm một lượt hỏi; bản cũ
+thì vòng vèo (script đòi hồ sơ trước khi hỏi).
+
+8.2. **Tiếp tục phiên giữa cổng chung 3+4:** Bước 3 `Chờ duyệt` mà Bước 4 `Đang làm` thì làm tiếp Bước 4,
+không hỏi duyệt Bước 3 riêng. Đây là ngoại lệ của luật "bước `Chờ duyệt` thì chỉ trình lại".
+
+8.3. **Xác thực (đăng nhập) không thành vùng nghiệp vụ.** ADR 3.1 ghi cách xác thực một vế; Bước 4 ghi
+header ở hợp đồng và hai mã chuẩn `TECH_UNAUTHENTICATED` (401) và `TECH_FORBIDDEN` (403). *Khác:* lập vùng
+"Định danh". Vì: nguyên tắc 5 của Bước 2 cấm vùng theo tầng kỹ thuật; với dự án nhỏ, thêm một vùng chỉ vì
+mật khẩu sẽ đẩy hạng lên vô cớ.
+
+8.4. **Bất biến một trường mà tầng kiểm thực đầu vào chặn hết** (ví dụ số tiền `> 0`) không cần mã `DOM_*`
+riêng; ô Quy tắc của dòng 6A ghi mã `INV-*` để giữ vết. *Khác:* bắt buộc thêm mã `DOM_*` không bao giờ xảy
+ra. Vì: mã đó là mã chết.
+
+8.5. **Hạng Gọn bớt câu hỏi:** 3.2 không hỏi lại kho dữ liệu đã có trong cấu hình người dùng đồng ý ở 3.1;
+3.3 không hỏi khi ma trận "không áp dụng". `Idempotency-Key` chỉ phải ghi chú khi công tắc là `Có`.
+
+8.6. **Danh sách bổ sung khi nâng hạng lấy từ bảng khung của hạng**, không lấy nguyên FAIL của
+`check_all.py`, vì giữa một thay đổi thì FAIL trộn cả phần do thay đổi. Gọn → Chuẩn không bày lại bảng
+đánh đổi cho quyết định 3.1 đã chốt. Lần duyệt chung 3+4 trước đó vẫn có hiệu lực; từ khi nâng, Bước 3 và
+4 duyệt riêng.
+
+8.7. **Dự án một vùng không vẽ bản đồ vùng ở mọi hạng** (trước chỉ hạng Gọn). Vì: chạy thử 2 lên Chuẩn mà
+vẫn một vùng, phải vẽ 1A một khung, 1B một nút, và qua một điểm duyệt vô nghĩa.
+
+8.8. **Đổi công tắc sau khi khép** làm như nâng hạng: ghi giá trị mới, thêm dòng vào cùng bảng "Lịch sử đổi
+hạng" (cột Từ, Sang ghi `Công tắc Không` / `Công tắc Có`), sự kiện `Đổi công tắc`, báo người dùng kèm đầu
+ra cần thêm. Khác với hạng, công tắc là sự thật nên vẫn hỏi lại (câu thu thập sự thật) ở cổng duyệt lại
+Bước 1, chỉ khi thay đổi thêm hay bỏ việc ghi đồng thời. Hạng thì không hỏi lại khi duyệt lại Bước 1.
+*Khác:* bảng lịch sử riêng cho công tắc. Vì: một bảng đủ dùng, ít chỗ phải nhìn.
+
+8.9. **Nâng hạng ngay lúc script báo**, kể cả giữa thủ tục thay đổi; ý "đo lại quy mô" ở cuối thủ tục
+thành lần xác nhận cuối. Vì: chạy thử 2 cho thấy vượt hạng lộ ra ngay ở nháp Bước 1.
+
+8.10. **Khối luật đồng bộ trong `CLAUDE.md` có ba phương án mới:** `Cập nhật thiết kế trước — mở lại
+Bước N` / `Hoãn` / `Làm theo hồ sơ hiện tại` (chỉ khi chỗ lệch là cách làm Claude định chọn). Chọn phương
+án đầu là đã yêu cầu mở lại rõ ràng, skill không hỏi lại. Bỏ phương án `Bỏ thay đổi` (trùng nghĩa).
+
+8.11. **Ghi vết khi thay đổi:** Bước 1 không có mục tiến độ nên ghi thay đổi ở dòng nhật ký `Mở lại`; bước
+`Cần rà lại` mà phải sửa thì ghi `Mở lại`. Câu treo `Hoãn` được đưa lại vào phạm vi thì đổi thành `Đã giải
+quyết — <ở đâu>`, không mở câu mới.
+
+8.12. **Dữ liệu thật đã có** khi bảng đổi: hỏi một câu thu thập sự thật (đã có dữ liệu chưa, dòng cũ xử lý
+thế nào), ghi vào "Việc phải có trước khi viết code". Migration là việc của phiên viết code.
+
+8.13. **Chi tiết nhỏ của bước đã duyệt lộ ra ở bước sau** (ví dụ thêm một việc cho tác nhân đã có): hỏi
+`Sửa chữ Bước N` (khuyến nghị) / `Mở lại Bước N`.
+
+8.14. **Sửa script theo chạy thử:** câu treo hai chặng đóng bằng "phần còn lại: OQ-xx" được script Bước 3
+nhận; script Bước 2 không báo "đã làm vùng khi bản đồ chưa duyệt" khi bản đồ đang được mở lại; dòng tổng
+kết chỉ đếm điểm "đề xuất của Claude"; script Bước 3 im lặng về chỗ trống mẫu khi 3.1 đang chờ người dùng
+chọn, và nhắc sớm câu treo chặng Bước 3 còn `Mở` khi 3.1–3.3 đã chốt; chỗ trống mẫu có chữ `FOR UPDATE`
+không còn bị bắt nhầm là dùng SQLite sai.
+
+8.15. **Không sửa:** hạng Gọn vẫn giữ 4 file `04-*.md` dù 3 file gần như chỉ có dòng `Không áp dụng`
+(chạy thử 1 có nêu). Giữ theo 3.1.

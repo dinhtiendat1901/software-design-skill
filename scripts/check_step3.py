@@ -142,6 +142,7 @@ class Ctx:
     adr_steps: set[str] = field(default_factory=set)
     adr_rows: dict[str, dict[str, str]] = field(default_factory=dict)  # mã ADR → cột → ô
     ext_labels: set[str] = field(default_factory=set)  # nhãn System_Ext (Bước 1 và C4Container)
+    oq_ids: set[str] = field(default_factory=set)  # mã câu hỏi treo đang có
     matrix_channels: list[tuple[str, str, str]] = field(default_factory=list)  # (nguồn, đích, cấp)
     matrix_kenh: str = ""
     approved: bool = False  # Bước 3 đã duyệt (README)
@@ -626,6 +627,7 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
                     f"(cột Kênh dạng `MÃ_VÙNG → {label}`)")
     ot = s2.find(s2.tables(oq_text), "Mã")
     if ot is not None:
+        ctx.oq_ids = {s1.clean_cell(cells[0]) for _, cells in ot.rows if cells}
         stc, chc, oc = s2.col(ot, "Trạng thái"), s2.col(ot, "Chặng"), s2.col(ot, "Phát sinh")
         for line, cells in ot.rows:
             qid, stage = s1.clean_cell(cells[0]), s2.cell(cells, chc)
@@ -648,8 +650,15 @@ def check_matrix(ctx: Ctx, text: str, oq_text: str) -> set[str]:
     return {s for s in seeds if s not in ctx.codes}
 
 
+REMAINDER_RE = re.compile(r"phần còn lại:\s*`?(OQ-\d+)")
+
+
 def closed_ref_ok(ctx: Ctx, qid: str, status: str) -> bool:
     if any(code in ctx.adr_rows for code in ADR_REF_RE.findall(status)):
+        return True
+    # Câu hai chặng (step-2-domains.md mục 11): phần của bước trước đã giải, phần còn lại sang câu mới.
+    m = REMAINDER_RE.search(status)
+    if m and m.group(1) in ctx.oq_ids and m.group(1) != qid:
         return True
     m = re.search(r"03-architecture\.md\s*:?\s*(.*)$", status)
     if not m:
@@ -845,7 +854,7 @@ def print_report(directory: Path, rep: Report, mode: str) -> None:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
             print(f"       Claude tự xét (script không kiểm, PASS ở trên không tính phần này): {MANUAL[crit]}")
-    info = sum(1 for i in rep.issues[9] if i.level == "INFO")
+    info = sum(1 for i in rep.issues[9] if i.level == "INFO" and "đề xuất của Claude" in i.msg)
     extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
     print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
 

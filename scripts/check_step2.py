@@ -542,7 +542,9 @@ class Ctx:
     owner_1a: dict[str, str] = field(default_factory=dict)  # thực thể → mã vùng trên 1A
     progress: dict[str, dict] = field(default_factory=dict)
     map_status: str | None = None
-    compact: bool = False  # hạng Gọn, một vùng: không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng
+    map_approved_before: bool = False  # nhật ký có dòng Duyệt bản đồ vùng hay Bước 2: đang mở lại, vùng đã có nội dung
+    single: bool = False  # một vùng (mọi hạng): không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng
+    compact: bool = False  # hạng Gọn, một vùng: bỏ thêm các cảnh báo dành cho dự án lớn
     grouped: bool = False  # hạng Mở rộng, ≥ 9 vùng: bản đồ vùng chia theo nhóm (cột Nhóm, sơ đồ nhóm vùng)
     docs: dict[str, DomainDoc] = field(default_factory=dict)
     channels: set[frozenset[str]] = field(default_factory=set)  # cặp vùng có mũi tên trên 1B
@@ -638,6 +640,8 @@ def load_charter(ctx: Ctx, text: str) -> None:
 
 def load_progress(ctx: Ctx, text: str) -> None:
     rep = ctx.rep
+    log = section(text, "Nhật ký cổng duyệt") or ""
+    ctx.map_approved_before = bool(re.search(r"(?m)^\|[^|\n]*\|\s*2\b[^|\n]*\|\s*Duyệt\s*\|", log))
     m = MAP_LINE_RE.search(text)
     if not m:
         rep.fail(9, STATE_FILE, "thiếu dòng 'Bản đồ vùng (Mục 1): …' của mục Tiến độ Bước 2")
@@ -675,7 +679,7 @@ def check_map(ctx: Ctx, text: str) -> None:
     located = [loc for loc in blocks_with_heading(text) if loc.block.kind in ("flowchart", "graph")]
     one_as = [loc for loc in located if "1A" in loc.heading]
     one_bs = [loc for loc in located if "1B" in loc.heading]
-    if not one_as and not (ctx.compact and na_in(section_like(text, "1A"))):
+    if not one_as and not (ctx.single and na_in(section_like(text, "1A"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1A (khối flowchart dưới tiêu đề có '1A')")
     lanes: dict[str, int] = {}
     for loc in one_as:
@@ -687,7 +691,7 @@ def check_map(ctx: Ctx, text: str) -> None:
         for code, ch in ctx.charter.items():
             if code not in lanes:
                 rep.fail(1, f"{DOMAINS_FILE}:{ch.line}", f"vùng {code} có trong Hồ sơ Vùng nhưng không có khung trên 1A")
-    if not one_bs and not (ctx.compact and na_in(section_like(text, "1B"))):
+    if not one_bs and not (ctx.single and na_in(section_like(text, "1B"))):
         rep.fail(1, DOMAINS_FILE, "không tìm thấy Sơ đồ 1B (khối flowchart dưới tiêu đề có '1B')")
     nodes: set[str] = set()
     graph: dict[str, set[str]] = {}
@@ -704,8 +708,8 @@ def check_map(ctx: Ctx, text: str) -> None:
         check_cycles(ctx, graph, text, one_bs[0])
     if ctx.grouped or len(one_as) > 1 or len(one_bs) > 1:
         check_groups(ctx, located, one_as, one_bs, graph)
-    if ctx.map_status and ctx.map_status.startswith("Không áp dụng") and not ctx.compact:
-        rep.fail(1, STATE_FILE, "bản đồ vùng chỉ được 'Không áp dụng' ở hạng Gọn có một vùng (foundations.md mục 8) — "
+    if ctx.map_status and ctx.map_status.startswith("Không áp dụng") and not ctx.single:
+        rep.fail(1, STATE_FILE, "bản đồ vùng chỉ được 'Không áp dụng' khi chỉ có một vùng (foundations.md mục 8.5) — "
                  "vẽ Sơ đồ 1A, 1B và qua điểm duyệt bản đồ vùng")
     for no, line in enumerate(text.splitlines(), 1):
         if USE_CASE_RE.search(line):
@@ -1408,7 +1412,8 @@ def check_progress(ctx: Ctx) -> None:
             rep.fail(9, at, f"{code}: trạng thái '{status}' — mọi vùng phải 'Đã khóa' trước cổng duyệt cuối Bước 2")
         if ctx.gate and not delta_empty:
             rep.fail(9, at, f"{code}: Delta Queue chưa rỗng")
-        if status != "Chưa làm" and not (ctx.map_status or "").startswith(("Đã duyệt", "Không áp dụng")):
+        if (status != "Chưa làm" and not (ctx.map_status or "").startswith(("Đã duyệt", "Không áp dụng"))
+                and not ctx.map_approved_before):
             rep.warn(9, at, f"{code}: đã làm vùng trong khi bản đồ vùng chưa được duyệt")
         order_role.append((p["order"], ROLES.index(ctx.charter[code].role) if ctx.charter[code].role in ROLES else 0, code))
     for code, ch in ctx.charter.items():
@@ -1426,8 +1431,8 @@ def check_backpatch(ctx: Ctx) -> None:
         if doc.er is None:
             continue
         level = ctx.level(code) or "WARN"
-        if ctx.compact:
-            continue  # hạng Gọn một vùng: không có Sơ đồ 1A để đồng bộ
+        if ctx.single:
+            continue  # một vùng: không có Sơ đồ 1A để đồng bộ
         internal_g1 = {n for n, e in doc.er.entities.items() if not e.is_ref and e.group() == "1"}
         on_1a = {e for e, c in ctx.owner_1a.items() if c == code}
         for name in sorted(internal_g1 - on_1a):
@@ -1518,6 +1523,7 @@ def run(directory: Path, gate: bool = False, map_gate: bool = False) -> tuple[Re
     raw = {n: (directory / n).read_text(encoding="utf-8") for n in required}
     texts = {n: blank_comments(t) for n, t in raw.items()}
     import scale
+    ctx.single = scale.single_domain(directory)
     ctx.compact = scale.compact_single_domain(directory)
     ctx.grouped = scale.expanded_splits(directory)[0]
     load_tier1(ctx, texts[GLOSSARY_FILE])
@@ -1569,7 +1575,7 @@ def print_report(directory: Path, rep: Report, mode: str) -> None:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
             print(f"       Claude tự xét (script không kiểm, PASS ở trên không tính phần này): {MANUAL[crit]}")
-    info = sum(1 for i in rep.issues[11] if i.level == "INFO")
+    info = sum(1 for i in rep.issues[11] if i.level == "INFO" and "đề xuất của Claude" in i.msg)
     extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
     print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
 

@@ -14,11 +14,15 @@ Hồ sơ thiết kế trong `{{docs/design}}` là **nguồn sự thật**. Code 
 
 Khi đó:
 1. Nói rõ chỗ lệch: tài liệu nào, phần tử nào, đổi thành gì.
-2. Hỏi người dùng một câu lựa chọn: `Cập nhật thiết kế trước` (khuyến nghị) / `Làm theo hồ sơ hiện tại`
-   / `Bỏ thay đổi`.
-3. Cập nhật thiết kế bằng skill `software-design` (thủ tục "Thay đổi sau khi thiết kế khép"): mở lại
-   bước sớm nhất bị chạm, rà lại các bước sau, duyệt lại. Chỉ viết code cho phần đó sau khi hồ sơ đã
-   được duyệt lại.
+2. Hỏi người dùng một câu lựa chọn:
+   - `Cập nhật thiết kế trước — mở lại Bước N` (khuyến nghị; N là bước sớm nhất bị chạm);
+   - `Hoãn` (ghi câu hỏi treo chặng Bước N, không viết code phần đó);
+   - `Làm theo hồ sơ hiện tại` — chỉ đưa ra khi chỗ lệch là cách làm Claude định chọn, không phải điều
+     người dùng yêu cầu.
+3. Cập nhật thiết kế bằng skill `software-design` (thủ tục "Thay đổi sau khi thiết kế khép"). Người dùng
+   đã chọn mở lại ở ý 2 là đã yêu cầu rõ, skill không hỏi lại. Rà lại các bước sau, duyệt lại. Chỉ viết
+   code cho phần đó sau khi hồ sơ đã được duyệt lại. Trong lúc chạy thủ tục của skill, từ mới vào từ
+   điển theo các bước của skill, không hỏi riêng theo luật dùng từ điển.
 4. Chỉ đổi chữ mà không đổi nghĩa (tên hiển thị, lỗi chính tả, chú thích) thì sửa thẳng tài liệu và ghi
    dòng `Sửa chữ Bước N` vào Nhật ký cổng duyệt trong `{{docs/design}}/README.md`.
 

@@ -757,7 +757,7 @@ def print_report(directory: Path, rep: Report) -> None:
             print(f"       {issue.level} {issue.where}  {issue.msg}")
         if crit in MANUAL:
             print(f"       Claude tự xét: {MANUAL[crit]}")
-    info = rep.count("INFO")
+    info = sum(1 for items in rep.issues.values() for i in items if i.level == "INFO" and "đề xuất của Claude" in i.msg)
     extra = f", {info} điểm chốt theo đề xuất của Claude" if info else ""
     print(f"\nKết quả: {rep.count('FAIL')} FAIL, {rep.count('WARN')} WARN{extra}")
 

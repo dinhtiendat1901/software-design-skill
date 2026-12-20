@@ -379,8 +379,10 @@ Trước cổng duyệt Bước 1, chạy `scripts/check_all.py` (dòng đầu i
 mục "Hồ sơ quy mô" theo đề xuất (công tắc chưa rõ thì `Có`), Ghi chú `Đề xuất — chờ chốt ở cổng Bước 1`.
 Ở cổng, hỏi kèm câu duyệt hai câu lựa chọn: hạng (câu lựa chọn thiết kế, hạng đã ghi đặt đầu là khuyến
 nghị) và công tắc (câu thu thập sự thật: hệ thống có ghi đồng thời lên tiền, số dư, chỗ, tồn kho không).
-Có câu trả lời thì ghi giá trị chốt và lý do (`step-1-context.md` mục 3e). Khuôn của mục, đặt ngay dưới
-dòng "Câu hỏi treo của mọi bước" trong `README.md`:
+Có câu trả lời thì ghi giá trị chốt và lý do (`step-1-context.md` mục 3e). **Duyệt lại Bước 1** (mở lại
+sau khi khép, mục 9) thì không hỏi lại hạng (hạng đi theo số đo, mục 8.4); chỉ hỏi lại công tắc khi thay
+đổi thêm hay bỏ việc ghi đồng thời lên giá trị dùng chung (mục 8.4, đoạn "Đổi công tắc"). Khuôn của mục,
+đặt ngay dưới dòng "Câu hỏi treo của mọi bước" trong `README.md`:
 
 ```
 ## Hồ sơ quy mô
@@ -401,15 +403,21 @@ Script kiểm Bước 1 đòi mục này khi xin duyệt.
 
 **Nhận diện.** Mọi script kiểm (từ Bước 1) và `check_all.py` đo lại quy mô mỗi lần chạy, so với hạng đã
 ghi. Số đo vượt ngưỡng hạng đã ghi thì báo "cần nâng hạng": WARN khi đang làm, FAIL ở cổng duyệt và ở
-`check_all.py`. Claude xét việc này ở mọi cổng duyệt, khi kết thúc thủ tục mục 9, và mỗi lần chạy
-`check_all.py`.
+`check_all.py`. **Script báo lúc nào thì nâng hạng lúc đó**, kể cả giữa thủ tục mục 9 (thường lộ ra ngay
+khi dựng nháp Bước 1 vừa mở lại), không đợi tới cổng hay cuối thủ tục.
 
 **Nâng hạng** (người dùng chốt ngày 2026-12-20: skill tự nhận diện, tự nâng hạng, bổ sung tài liệu còn
 thiếu rồi báo người dùng). Ngay trong lượt phát hiện:
 1. Ghi hạng mới vào Hồ sơ quy mô. Thêm một dòng vào bảng "Lịch sử đổi hạng" (thay dòng "chưa có"), cột:
    Ngày, Từ, Sang, Lý do (số đo vượt ngưỡng), Đầu ra bổ sung. Ghi nhật ký cổng duyệt `Đổi hạng`.
-2. Lập danh sách bổ sung: chạy `check_all.py` (FAIL mới là đầu ra hạng mới còn thiếu), cộng các điều khung
-   hạng mới đòi mà script không đo (ví dụ Gọn → Chuẩn: từ nay Bước 3 và 4 duyệt riêng).
+2. Lập danh sách bổ sung **từ bảng khung** (mục 8.1, 8.6): những gì hạng mới đòi mà hạng cũ không có, đối
+   chiếu với tài liệu đang có. Không lấy nguyên FAIL của `check_all.py`: đang giữa một thay đổi (mục 9)
+   thì FAIL gồm cả phần do thay đổi. Danh sách theo từng cặp hạng:
+   - **Gọn → Chuẩn:** Bước 2 có từ hai vùng thì vẽ Sơ đồ 1A, 1B và qua điểm duyệt bản đồ vùng (một vùng
+     thì vẫn không có, mục 8.5); Bước 3 và 4 từ nay duyệt riêng (xem dưới); 3.1 chỉ bày bảng đánh đổi khi
+     thay đổi chạm 3.1, quyết định đã chốt không phải trình lại. Phân tích sâu vùng Core (lưu đồ, vòng
+     đời) theo bộ lọc của Bước 2 cho phần qua bộ lọc.
+   - **Chuẩn → Mở rộng:** các việc chia của mục 8.6 mà số đo đòi.
 3. **Báo người dùng** trong một tin: "Dự án đã chuyển từ hạng X sang hạng Y vì <số đo>. Cần bổ sung:
    <đầu ra, ở bước nào>." Không xin phép nâng: hạng đi theo số đo. Người dùng muốn giữ hạng cũ thì ghi
    `Hạng | X (giữ theo người dùng: <lý do>)`; script không đòi nâng nữa.
@@ -417,8 +425,20 @@ thiếu rồi báo người dùng). Ngay trong lượt phát hiện:
    (suy ra từ tài liệu có sẵn, chỉ hỏi điểm mới thật), rồi duyệt lại, chỉ trình phần bổ sung (mục 9.3 ý
    4). Bước đang làm thì bổ sung ngay trong bước. Bổ sung xong, cột Đầu ra bổ sung ghi đủ.
 
+**Rời hạng Gọn khi Bước 3 và 4 đã duyệt chung cổng.** Lần duyệt chung đó vẫn có hiệu lực; không phải
+duyệt lại riêng chỉ vì đổi hạng. Từ lúc nâng, mọi lần duyệt Bước 3 hay 4 (kể cả khi rà lại) là cổng riêng;
+script Bước 4 không còn nhận Bước 3 `Chờ duyệt`.
+
 **Hạ hạng** không tự làm (bỏ đầu ra là mất dữ kiện): script chỉ báo INFO khi số đo hợp hạng thấp hơn.
 Người dùng muốn hạ thì ghi lịch sử như trên; đầu ra đã có giữ nguyên.
+
+**Đổi công tắc.** Công tắc "Giao dịch nhạy cảm" là sự thật về hệ thống, không đo được từ tài liệu. Thay
+đổi sau khi khép mà thêm hay bỏ việc ghi đồng thời lên giá trị dùng chung (giữ chỗ, tồn kho, số dư…) thì
+ở cổng duyệt lại Bước 1 hỏi lại câu công tắc (câu thu thập sự thật). Giá trị đổi thì làm như nâng hạng:
+ghi giá trị mới và lý do vào Hồ sơ quy mô; thêm một dòng vào bảng "Lịch sử đổi hạng" (cột Từ, Sang ghi
+`Công tắc Không` / `Công tắc Có`); nhật ký `Đổi công tắc`; báo người dùng một tin: "Công tắc Giao dịch nhạy
+cảm đổi từ X sang Y vì <lý do>. Cần bổ sung ở Bước 4: <bảng Kiểm soát đồng thời, luồng bảo vệ bất biến,
+`Idempotency-Key`…>". Đổi từ `Có` sang `Không` thì đầu ra đã có giữ nguyên.
 
 ### 8.5. Dòng `Không áp dụng`
 
@@ -430,7 +450,8 @@ chính…) thì thay bảng hay sơ đồ bằng **một dòng** ngay dưới ti
 Không áp dụng: <lý do một vế, gắn với dữ kiện của dự án>
 ```
 
-Ví dụ: `Không áp dụng: hệ thống một vùng, không có hệ thống ngoài.` Script kiểm nhận dòng này thay cho
+Ví dụ: `Không áp dụng: hệ thống một vùng, không có hệ thống ngoài.` Dự án chỉ có **một vùng** (ở mọi
+hạng) thì Sơ đồ 1A, 1B ghi dòng này và không có điểm duyệt bản đồ vùng. Script kiểm nhận dòng này thay cho
 bảng hay sơ đồ. Không dùng nó để bỏ qua một đầu ra có nội dung thật: lý do phải đúng với tài liệu (script
 còn kiểm vài điều kiện, ví dụ ma trận Giao tiếp chỉ được "không áp dụng" khi Bước 1–2 không có kênh nào).
 Mỗi file hướng dẫn bước ghi rõ mục nào được thay bằng dòng này.
@@ -470,16 +491,21 @@ người dùng hay phiên viết code phát hiện code đã lệch hồ sơ t�
 | Bảng, cột, chỉ mục, hợp đồng, luồng giao dịch, khóa, mã lỗi | 4 |
 
 Chỉ đổi **chữ** mà không đổi nghĩa (tên hiển thị, lỗi chính tả, câu định nghĩa rõ hơn): sửa thẳng chỗ đó,
-ghi nhật ký `Sửa chữ Bước N`, chạy `scripts/check_all.py`. Không mở lại bước nào.
+ghi nhật ký `Sửa chữ Bước N`, chạy `scripts/check_all.py`. Không mở lại bước nào. Đường này cũng dùng được
+khi đang làm một bước sau mà lộ ra một chi tiết nhỏ của bước trước đã duyệt, không đổi phạm vi hay quyết
+định (ví dụ thêm một việc cho tác nhân đã có): hỏi người dùng `Sửa chữ Bước N` / `Mở lại Bước N`.
 
 **9.3. Thủ tục.**
-1. **Nói rõ và hỏi.** Nêu thay đổi chạm bước nào, phần tử nào, kéo theo bước sau nào. Người dùng chưa
-   yêu cầu mở lại rõ ràng thì hỏi một câu lựa chọn: `Mở lại Bước N` (khuyến nghị khi thay đổi cần làm
+1. **Nói rõ và hỏi.** Nêu thay đổi chạm bước nào, phần tử nào, kéo theo bước sau nào. Người dùng đã chọn
+   `Cập nhật thiết kế trước — mở lại Bước N` theo luật đồng bộ trong `CLAUDE.md` là đã yêu cầu rõ: không
+   hỏi lại. Người dùng chưa yêu cầu mở lại rõ ràng thì hỏi một câu lựa chọn: `Mở lại Bước N` (khuyến nghị khi thay đổi cần làm
    ngay) / `Hoãn` (ghi Câu hỏi treo chặng `Bước N — …`, để phiên bản sau). Giao quyền không đủ để mở lại
    (mục 2): hỏi lại một câu đơn.
 2. **Mở lại Bước N** theo mục 2: `Đang làm`, nhật ký `Mở lại` kèm thay đổi; mọi bước sau đang `Đã duyệt`
    chuyển `Cần rà lại`. Ghi thay đổi vào dòng `Ghi chú cho bước con sau:` (hay dòng tương đương) ở mục
-   tiến độ của Bước N để phiên sau biết đang đổi gì.
+   tiến độ của Bước N để phiên sau biết đang đổi gì; Bước 1 không có mục tiến độ thì ghi ở cột Ghi chú
+   của dòng nhật ký `Mở lại`. Câu treo `Hoãn` mà thay đổi này đưa lại vào phạm vi thì đổi thành
+   `Đã giải quyết — <ở đâu>` khi thiết kế xong phần đó, không mở câu mới.
 3. **Chỉ làm lại phần bị chạm**, theo file hướng dẫn của Bước N (Bước 2: vùng bị chạm, qua Delta Queue;
    Bước 3, 4: bước con bị chạm và các chiều sửa ngược). Rồi cổng duyệt Bước N (mục 4), kèm kết quả
    `check_all.py` và danh sách phần tử ở bước sau có thể bị chạm.
@@ -488,12 +514,19 @@ ghi nhật ký `Sửa chữ Bước N`, chạy `scripts/check_all.py`. Không m�
      danh sách ở ý 3;
    - không có gì phải đổi: trả trạng thái về `Đã duyệt (ngày duyệt cũ)`, ghi nhật ký `Rà lại` "không
      đổi"; không cần hỏi duyệt;
-   - phải đổi: đặt `Đang làm`, sửa đúng phần bị chạm, rồi cổng duyệt bước đó, chỉ trình phần đã đổi.
+   - phải đổi: đặt `Đang làm`, ghi nhật ký `Mở lại` kèm phần phải đổi, sửa đúng phần bị chạm, rồi cổng
+     duyệt bước đó, chỉ trình phần đã đổi.
 5. **Bước 4 được duyệt lại:** cập nhật mục "Bàn giao lập trình" (ADR mới, câu treo đã `Hoãn`) và các
    khối luật trong `CLAUDE.md` nếu nội dung của chúng đổi.
 6. **Kết thúc:** `check_all.py` không còn FAIL; báo người dùng một tin gọn: bước nào đã đổi gì, bước nào
    rà lại không đổi, phần code nào giờ mới được viết hay sửa.
-7. **Đo lại quy mô** (mục 8): số đo vượt ngưỡng hạng hiện tại thì đổi hạng theo mục 8 trong cùng lượt.
+7. **Đo lại quy mô lần cuối** (mục 8): hạng đã nâng giữa chừng thì xác nhận bảng "Lịch sử đổi hạng" ghi đủ
+   đầu ra bổ sung; chưa nâng mà số đo vượt ngưỡng thì nâng ngay theo mục 8.4.
+
+**9.5. Dữ liệu thật đã có.** Thay đổi chạm bảng đang có dữ liệu (cột mới `NOT NULL`, tách bảng, đổi kiểu,
+ràng buộc chặt hơn) thì hỏi một câu thu thập sự thật: hệ thống đã chạy với dữ liệu thật chưa, dòng cũ xử
+lý thế nào (giá trị mặc định, điền tay, bỏ). Ghi cách xử lý vào "Việc phải có trước khi viết code" của mục
+Bàn giao lập trình; migration dữ liệu là việc của phiên viết code.
 
 **9.4. Code đã lệch hồ sơ.** Skill không đọc mã nguồn để so. Phiên viết code theo luật trong `CLAUDE.md`
 báo chỗ lệch; khi đó hỏi một câu lựa chọn: `Đưa thay đổi của code vào hồ sơ` (đi thủ tục 9.3) / `Sửa code

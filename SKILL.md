@@ -41,7 +41,8 @@ báo chỗ lệch): theo `foundations.md` mục 9 — mở lại bước sớm n
 
 **Co giãn theo quy mô.** Ở cổng Bước 1, người dùng chốt hạng quy mô (Gọn / Chuẩn / Mở rộng) và công tắc
 "Giao dịch nhạy cảm"; mọi bước và script kiểm đọc chúng (`foundations.md` mục 8). Script đo lại quy mô mỗi
-lần chạy: dự án lớn quá hạng đã ghi thì Claude tự nâng hạng, bổ sung tài liệu còn thiếu và báo người dùng.
+lần chạy: dự án lớn quá hạng đã ghi thì Claude tự nâng hạng ngay lúc script báo, bổ sung tài liệu còn thiếu
+và báo người dùng; công tắc đổi theo thay đổi thì cũng ghi và báo như vậy (`foundations.md` mục 8.4).
 
 ## Luật không được vi phạm ở mọi bước
 

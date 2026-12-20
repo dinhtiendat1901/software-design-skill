@@ -213,7 +213,11 @@ def expanded_splits(directory: Path) -> tuple[bool, bool]:
     return (m.domains or 0) >= EXPANDED_MIN["domains"], (m.containers or 0) >= EXPANDED_MIN["containers"]
 
 
+def single_domain(directory: Path) -> bool:
+    """Tài liệu có tối đa một vùng (ở mọi hạng): được bỏ Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng."""
+    return (measure(directory).domains or 0) <= 1
+
+
 def compact_single_domain(directory: Path) -> bool:
-    """Hạng Gọn và tài liệu có tối đa một vùng: được bỏ Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng."""
-    prof, m = read_profile(directory), measure(directory)
-    return prof.effective_tier == "Gọn" and (m.domains or 0) <= 1
+    """Hạng Gọn và tối đa một vùng: thêm vào đó bỏ các cảnh báo dành cho dự án lớn (vùng Core chưa có lưu đồ…)."""
+    return read_profile(directory).effective_tier == "Gọn" and single_domain(directory)

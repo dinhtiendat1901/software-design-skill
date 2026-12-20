@@ -115,6 +115,12 @@ class ScaleTest(unittest.TestCase):
         rep, _ = s1.run(d, gate=False)
         self.assertFalse([i for i in rep.issues[9] if "Hồ sơ quy mô" in i.msg and i.level == "FAIL"])
 
+    def test_reopened_map_does_not_warn_about_done_domains(self) -> None:
+        d = self.copy(BANKING)
+        self.edit(d / "README.md", "Bản đồ vùng (Mục 1): Đã duyệt (2026-12-18)", "Bản đồ vùng (Mục 1): Đang làm")
+        rep, _ = s2.run(d)
+        self.assertFalse([i for i in rep.issues[9] if "bản đồ vùng chưa được duyệt" in i.msg])
+
     def test_step1_shows_measure_before_profile(self) -> None:
         d = self.copy(COMPACT)
         text = (d / "README.md").read_text(encoding="utf-8")
@@ -134,13 +140,17 @@ class ScaleTest(unittest.TestCase):
         rep, _ = s1.run(d, gate=True)
         self.assertFalse([i for i in rep.issues[9] if "chờ chốt" in i.msg])
 
-    def test_compact_map_not_applicable_needs_compact_tier(self) -> None:
+    def test_map_not_applicable_needs_single_domain(self) -> None:
         d = self.copy(COMPACT)
         self.edit(d / "README.md", "| Hạng | Gọn |", "| Hạng | Chuẩn |")
         rep, _ = s2.run(d, gate=True)
+        fails = [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL" and "Hồ sơ quy mô" not in i.msg]
+        self.assertEqual(fails, [])  # một vùng: hạng nào cũng không vẽ bản đồ vùng
+        self.add_domain(d)
+        rep, _ = s2.run(d, gate=True)
         fails = [i.msg for items in rep.issues.values() for i in items if i.level == "FAIL"]
         self.assertTrue(any("không tìm thấy Sơ đồ 1A" in m for m in fails), fails)
-        self.assertTrue(any("bản đồ vùng chỉ được 'Không áp dụng' ở hạng Gọn" in m for m in fails), fails)
+        self.assertTrue(any("chỉ được 'Không áp dụng' khi chỉ có một vùng" in m for m in fails), fails)
 
 
 GROUPS = {"LEDGER": "MONEY", "PAYMENT": "MONEY", "PROFILE": "OPS", "RECON": "OPS"}
