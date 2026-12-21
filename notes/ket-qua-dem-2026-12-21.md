@@ -185,3 +185,65 @@ không còn dòng tiếng Anh, và C5 tách sơ đồ khối theo nhóm thay vì
 ```powershell
 python evals/runner/run.py --scenarios c1,c4,c5 --run-id xac-nhan-2 --parallel 3 --weekly-stop 0.89
 ```
+
+## 8. Đợt xác nhận `xac-nhan-2` (2026-12-21, 13:53–15:21)
+
+Chạy C1, C4, C5 song song trên bản `0ea31b1`, không phải chờ hạn mức: cửa sổ 5 giờ 46% → 90%, hạn mức tuần
+9% → 13%. Chi phí quy đổi khoảng 827 USD, riêng C5 là 753 USD.
+
+| Kịch bản | Lượt | Đạt | Hạng | check_all (lúc chạy → chấm lại) | Sơ đồ |
+| :--- | ---: | :--- | :--- | :--- | :--- |
+| C1 | 13 | 7/7 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch |
+| C4 | 11 | 7/7 | Gọn, khớp số đo | 0 FAIL, 1 WARN (`BOOK_HOLD` có phải Nhóm 2?) | 12/12 sạch |
+| C5 | 45 | 7/7 | Chuẩn (8 vùng), khớp số đo | 2 WARN → 1 WARN (15 thực thể) | 70/70 sạch |
+
+**Bản sửa `0ea31b1` đã có tác dụng**
+- *Phạm vi:* câu hỏi phạm vi đầu tiên của C5 gợi ra "Đánh giá và chấm sao sản phẩm", và tính năng này nay
+  thuộc Vùng Danh mục & Đánh giá.
+- *Tách sơ đồ:* C5 hỏi tách sơ đồ bối cảnh ngay ở lượt 1, có khuyến nghị. Bước 3 chia sơ đồ khối theo đúng
+  3 nhóm của Bước 1, không hỏi lại và không dò bố cục: lượt nặng nhất của Bước 3 chỉ gọi render 10 lần.
+  Ở `xac-nhan-1`, C5 dò khoảng 70 bố cục trong 25 phút mà vẫn còn 4 chỗ chồng.
+- *Sơ đồ:* 87/87 sạch.
+- *Bộ kiểm Bước 1 với bối cảnh tách:* không còn WARN giả về tác nhân thiếu.
+
+**Còn lại hoặc mới thấy — đã sửa, chưa commit**
+- *Ngưỡng tách sai một bậc:*
+  - *Chuyện xảy ra:* C5 chia 8 hệ thống ngoài thành 2 nhóm, mỗi nhóm 4, đúng theo luật cũ. Ở lượt 4, C5
+    mất 6 phút thử 7 cách xếp (18 lần render ra sơ đồ bẩn) mà vẫn còn mũi tên xuyên hộp. Cuối cùng C5 tự
+    tách thành 3 nhóm và hỏi lại người dùng.
+  - *Đo lại:* render ma trận 32 sơ đồ (1–4 tác nhân, 1–4 hệ thống ngoài, hàng rộng 3 hay 4 ô).
+    - Hàng 4 ô sạch với mọi tổ hợp tới 4 tác nhân và 3 hệ thống ngoài.
+    - Có 4 hệ thống ngoài thì luôn có mũi tên đi xuyên hộp đầu hàng.
+    - Hàng 3 ô, tức công thức cũ N = max(3, …), hỏng ngay từ 3 hệ thống ngoài hay 4 tác nhân.
+  - *Sửa:*
+    - Ngưỡng tách nay là quá 4 tác nhân hay quá 3 hệ thống ngoài, ở cả Bước 1 và Bước 3. Hai giới hạn này
+      là hằng số chung trong `check_step1.py`.
+    - Sơ đồ bối cảnh luôn dùng hàng 4 ô. Hai ví dụ đã đổi sang hàng 4 ô và render lại sạch: 27/27 và 5/5.
+    - WARN "chỉ tách khi người dùng đã đồng ý" nay chỉ hiện khi biên ngoài vẫn vừa một sơ đồ.
+  - *Chưa đo riêng:* ngưỡng 3 hệ thống ngoài cho sơ đồ khối Bước 3 là suy ra từ sơ đồ bối cảnh. Mẫu sơ đồ
+    khối mình tự dựng còn lỗi nhãn ở mọi biến thể, nên không dùng làm bằng chứng được.
+- *Dòng tiếng Anh chỉ còn ở dòng đầu tiên:*
+  - C1 viết "New project, starting Step 1.", C5 viết "No `docs/design/` yet — new project, starting at
+    Step 1.", C4 không có dòng nào.
+  - Các câu tiếng Anh xen giữa lần gọi công cụ (14 dòng ở `xac-nhan-1`) đã hết.
+  - Nghi là model dịch câu "Chưa có file đó → dự án mới, bắt đầu Bước 1." của `SKILL.md` thành một ghi
+    chú cho chính nó.
+  - Sửa: luật ngôn ngữ đưa lên đầu mục "Luôn làm trước tiên" của `SKILL.md`, kèm câu mẫu tiếng Việt cho
+    đúng dòng đó. Mọi câu tiếng Anh mẫu ở `SKILL.md` và `foundations.md` 3.3 đã bỏ. **Chưa xác nhận bằng
+    chạy thật.**
+- *Runner:* ở lượt 1, C5 gọi script kiểm qua PowerShell và bị từ chối, vì runner chỉ cho phép lệnh Bash và
+  chế độ chạy không có người duyệt. Skill tự nói rõ với người dùng và chạy lại bằng Bash trước cổng, nên
+  kết quả không hỏng. Sửa: runner tắt hẳn công cụ PowerShell cho phiên skill.
+- *Chi phí C5 tăng:* từ 548 lên 753 USD quy đổi, từ 36 lên 45 lượt. Phần lớn do lượt 4 thử bố cục và do
+  người dùng mô phỏng hỏi thêm. Với ngưỡng mới, lượt 4 kiểu này không còn.
+
+Kiểm: 376 unit test đạt (thêm 2 test cho ngưỡng mới). Hai ví dụ 0 FAIL, 0 WARN, render sạch. Chấm lại Bước 1
+của C5 còn 1 WARN (15 thực thể), hợp lý với một sàn lớn.
+
+**Đợt xác nhận kế tiếp đề xuất** (tốn hạn mức gói, khoảng 30–40 phút, chừng 200 USD quy đổi, tức khoảng 15%
+cửa sổ 5 giờ): C1, C4, C7, mỗi kịch bản chạy 2 vòng, để có 6 dòng mở đầu mà xem luật tiếng Việt. Ngưỡng tách
+mới đã được ma trận render và unit test phủ, nên không cần chạy lại C5.
+
+```powershell
+python evals/runner/run.py --scenarios c1,c4,c7 --cycles 2 --run-id xac-nhan-3 --parallel 3 --weekly-stop 0.89
+```

@@ -18,7 +18,7 @@ C4Context
     Rel(librarian, loanBook, "Ghi sách mới, ghi mượn, ghi trả, tra sách đang cho mượn")
 
     UpdateRelStyle(librarian, loanBook, $offsetY="-15")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 ### Phạm vi

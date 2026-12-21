@@ -67,7 +67,6 @@ class CheckStep1Test(unittest.TestCase):
 
     def test_four_per_row_needs_init_line(self) -> None:
         self.edit("01-context.md", '%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%\n', "")
-        self.edit("01-context.md", '$c4ShapeInRow="3"', '$c4ShapeInRow="4"')
         self.assertWarns(1, "4 khối một hàng mà thiếu dòng đầu")
 
     def test_missing_file_exit_2(self) -> None:

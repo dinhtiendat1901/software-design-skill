@@ -25,7 +25,6 @@ import check_step1 as s1  # noqa: E402
 import check_step2 as s2  # noqa: E402
 
 ARCH_FILE = "03-architecture.md"
-CROWDED_EDGE = 4  # khối tối đa một hàng C4 (mục 7, ý 4)
 ADR_FILE = "adr.md"
 STATE_FILE = s1.STATE_FILE
 OQ_FILE = s1.OQ_FILE
@@ -318,14 +317,15 @@ def check_c4(ctx: Ctx, text: str) -> None:
         return
     import scale
     split = scale.expanded_splits(ctx.directory)[1]
-    # Biên ngoài đông (mục 7, đoạn "Biên ngoài đông"): một hàng chỉ chứa 4 khối, nên quá 4 tác nhân hay
-    # 4 hệ thống ngoài thì một sơ đồ không vẽ sạch được; chia theo nhóm như sơ đồ bối cảnh.
-    crowded = (ctx.step1_diagrams > 1 or len(ctx.step1_persons) > CROWDED_EDGE
-               or len(ctx.step1_exts) > CROWDED_EDGE)
+    # Biên ngoài đông (mục 7, đoạn "Biên ngoài đông"): quá 4 tác nhân hay quá 3 hệ thống ngoài thì một sơ đồ
+    # không vẽ sạch được; chia theo nhóm như sơ đồ bối cảnh.
+    crowded = (ctx.step1_diagrams > 1 or len(ctx.step1_persons) > s1.MAX_PERSONS_PER_DIAGRAM
+               or len(ctx.step1_exts) > s1.MAX_EXTS_PER_DIAGRAM)
     if len(blocks) > 1 and not split and not crowded:
         rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — chỉ chia khi hạng Mở rộng (≥ 8 container ứng "
-                 "dụng, chia theo hệ thống con) hay biên ngoài đông (quá 4 tác nhân hay 4 hệ thống ngoài, chia theo "
-                 "nhóm như sơ đồ bối cảnh); còn lại vẽ một sơ đồ cho cả hệ thống")
+                 f"dụng, chia theo hệ thống con) hay biên ngoài đông (quá {s1.MAX_PERSONS_PER_DIAGRAM} tác nhân hay "
+                 f"{s1.MAX_EXTS_PER_DIAGRAM} hệ thống ngoài, chia theo nhóm như sơ đồ bối cảnh); còn lại vẽ một sơ đồ "
+                 "cho cả hệ thống")
     at = lambda el: f"{ARCH_FILE}:{el.line}"  # noqa: E731
     # Hạng Mở rộng: mỗi hệ thống con một sơ đồ; phần tử vẽ lại ở sơ đồ khác phải khai báo y hệt.
     els: list[C4El] = []

@@ -101,3 +101,18 @@ nhớ ra.
 *Khác:* vẫn bắt hỏi. Vì: không có vùng thứ hai để gộp, câu hỏi vô nghĩa; C3 đã tự làm đúng như vậy.
 7.4. **C5 chấm "hạng khớp số đo"** thay vì đòi Mở rộng. *Khác:* sửa dữ kiện C5 cho chắc chắn từ 9 vùng. Vì:
 số vùng là lựa chọn mô hình hóa hợp lệ; ép 9 vùng là ép skill vẽ thêm vùng.
+
+## 8. Sau đợt xác nhận `xac-nhan-2` (2026-12-21 chiều)
+
+8.1. **Một sơ đồ C4 chứa tối đa 4 tác nhân và 3 hệ thống ngoài; sơ đồ bối cảnh luôn dùng hàng 4 ô.**
+*Khác:* giữ ngưỡng 4 và tìm mẹo bố cục cho hàng 4 hệ thống ngoài. Vì: ma trận 32 sơ đồ cho thấy hàng 4 hệ
+thống ngoài luôn có mũi tên xuyên hộp, còn hàng 4 ô sạch với mọi tổ hợp nhỏ hơn. Tìm mẹo chính là việc dò bố
+cục mà skill đang dặn tránh.
+8.2. **Bước 3 dùng cùng ngưỡng 3 hệ thống ngoài**, dù chưa đo riêng trên sơ đồ khối. *Khác:* giữ 4 cho tới
+khi đo được. Vì: hàng hệ thống ngoài của sơ đồ khối có cùng hình học; ngưỡng thấp hơn chỉ bớt một WARN khi
+chia, không ép chia.
+8.3. **Không nhắc "chỉ tách khi người dùng đồng ý" khi biên ngoài đông.** *Khác:* luôn nhắc. Vì: luật đã
+buộc hỏi ngay ở mục 4; lời nhắc lặp lại ở mọi dự án lớn chỉ thêm một dòng phải giải thích ở cổng.
+8.4. **Luật ngôn ngữ đặt ở đầu "Luôn làm trước tiên"**, chỗ model đọc ngay trước khi viết dòng đầu.
+*Khác:* thêm một script chặn dòng tiếng Anh. Vì: lỗi chỉ còn ở dòng đầu tiên, sửa ngay chỗ sinh ra nó là đủ;
+nếu đợt sau vẫn còn thì mới tính tới cách khác.

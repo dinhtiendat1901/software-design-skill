@@ -21,6 +21,11 @@ Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi 
 
 ## Luôn làm trước tiên
 
+**Từ đây, mọi dòng chữ bạn viết ra đều hiện cho người dùng**: kể cả dòng đầu tiên ngay sau khi đọc file
+này, và câu ngắn xen giữa các lần gọi công cụ. Viết bằng tiếng Việt, như nói với người dùng, ví dụ
+"Chưa có hồ sơ thiết kế, mình bắt đầu Bước 1." Đọc file hay chạy script thì cứ gọi công cụ, không cần
+thuật lại.
+
 1. Đọc `references/foundations.md`: luật nền áp dụng cho **mọi** bước (thư mục tài liệu, file
    trạng thái, giao thức hỏi đáp, cổng duyệt, Từ điển phân tầng, erDiagram 3 chặng).
 2. Xác định bước hiện tại từ file trạng thái `docs/design/README.md` (cách đọc: mục
@@ -53,9 +58,8 @@ và báo người dùng; công tắc đổi theo thay đổi thì cũng ghi và 
   thì chốt theo đề xuất, gắn `(Claude đề xuất)` và liệt kê lại ở cổng duyệt.
 - **Giữ phạm vi bước hiện tại.** Vấn đề thuộc bước sau thì ghi vào Câu hỏi treo, không bàn sâu.
 - **Mọi dòng chữ bạn viết ra, người dùng đều đọc được**, kể cả câu ngắn xen giữa các lần gọi công cụ.
-  Viết tiếng Việt cho người dùng; không viết ghi chú cho chính mình (kiểu "New project, step 1. Read
-  step-1 file."). Muốn đọc file hay chạy script thì cứ gọi công cụ, không cần thuật lại; muốn báo đang ở
-  bước nào thì viết một câu tiếng Việt.
+  Viết tiếng Việt cho người dùng, không viết ghi chú trạng thái cho chính mình. Muốn báo đang ở bước nào
+  thì viết một câu tiếng Việt ("Bản đồ vùng đã duyệt, mình sang Vùng Đặt hàng.").
 
 ## Thêm một bước mới vào skill (dành cho người bảo trì skill)
 

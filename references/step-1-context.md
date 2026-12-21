@@ -79,11 +79,14 @@ duyệt (`foundations.md` mục 4).
 ## 4. Quy chuẩn: Sơ đồ bối cảnh (`C4Context`) + Phạm vi
 
 Thường chỉ **một** sơ đồ `C4Context` cho cả hệ thống. Chỉ tách nhiều sơ đồ khi hệ sinh thái gồm
-nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng trước. Một hàng của sơ đồ chứa tối đa 4 khối,
-nên **quá 4 tác nhân hay quá 4 hệ thống ngoài** thì một sơ đồ không xếp sạch được: hỏi ngay câu tách
-(khuyến nghị tách theo nhóm luồng, ví dụ 1A mua bán, 1B tiền và thông báo; vế kia là một sơ đồ chấp
-nhận vài chỗ chồng), không thử bố cục trước. Mỗi tác nhân, hệ thống ngoài có trên ít nhất một sơ đồ;
-hệ thống trung tâm vẽ y hệt ở mọi sơ đồ. Bước 3 chia sơ đồ khối theo đúng các nhóm này.
+nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng trước. Theo bố cục chuẩn dưới đây, một sơ đồ
+xếp sạch được **tối đa 4 tác nhân và 3 hệ thống ngoài**. Hàng có 4 hệ thống ngoài thì luôn có mũi tên
+tới hệ thống xa nhất đi xuyên qua hộp hệ thống ngoài đầu hàng, dời nhãn hay đổi thứ tự cũng không hết.
+Vì vậy **quá 4 tác nhân hay quá 3 hệ thống ngoài** thì hỏi ngay câu tách, không thử bố cục trước:
+khuyến nghị tách theo nhóm luồng, ví dụ 1A mua bán, 1B tiền và thông báo; mỗi nhóm tối đa 4 tác nhân
+và 3 hệ thống ngoài. Vế kia là một sơ đồ chấp nhận vài chỗ chồng. Mỗi tác nhân, hệ thống ngoài có trên
+ít nhất một sơ đồ; hệ thống trung tâm vẽ y hệt ở mọi sơ đồ. Bước 3 chia sơ đồ khối theo đúng các nhóm
+này.
 
 | Phần tử | Cú pháp | Quy tắc | Lỗi cần chặn |
 | :--- | :--- | :--- | :--- |
@@ -130,13 +133,13 @@ C4Context
     UpdateRelStyle(actor2, sys, $offsetY="-45")
     UpdateRelStyle(sys, ext1, $offsetY="-40")
     UpdateRelStyle(sys, ext2, $offsetY="0")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 **Bố cục chuẩn.** Mermaid tự xếp `C4Context` theo thứ tự khai báo, không cho kéo thả. Bố cục dưới
-đây đã thử trên ba sơ đồ thật (2 tác nhân + 2 hệ thống ngoài; 4 + 3; 4 + 3 có nhãn dài), cả ba ra
-0 nhãn chồng ở bề ngang màn 1280 và 3840 px. Sơ đồ khác vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng
-script render:
+đây đã thử trên mọi tổ hợp 1–4 tác nhân với 1–3 hệ thống ngoài, và trên ba sơ đồ thật (2 tác nhân +
+2 hệ thống ngoài; 4 + 3; 4 + 3 có nhãn dài): tất cả ra 0 chỗ chồng ở bề ngang màn 1280 và 3840 px.
+Nhãn dài hơn vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng script render:
 0. **Dòng đầu khối** là `%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%`, rồi mới tới
    `C4Context`. Thiếu dòng này thì màn rộng 1280 px chỉ chứa 3 khối một hàng và hình đổi theo màn
    (`foundations.md` mục 7).
@@ -145,10 +148,9 @@ script render:
    các `UpdateRelStyle` → `UpdateLayoutConfig`. Khung "Hệ thống bên ngoài" chỉ để gom cho gọn,
    không phải một hệ thống. Không đặt `System_Ext` hay `Person` vào trong `System_Boundary`.
    Không có hệ thống ngoài nào thì bỏ cả khối `Boundary(bx…)`.
-2. **Ba tầng dọc:** `UpdateLayoutConfig($c4ShapeInRow="N", $c4BoundaryInRow="1")`, với
-   N = số lớn nhất trong (3, số `Person`, số `System_Ext`), tối đa 4. Kết quả: tác nhân hàng trên,
-   hệ thống ở giữa, hệ thống ngoài hàng dưới. N nhỏ hơn số hộp thì các hộp xếp chồng và mũi tên đi
-   xuyên qua hộp.
+2. **Ba tầng dọc:** luôn `UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")`, kể cả khi
+   sơ đồ ít hộp. Kết quả: tác nhân hàng trên, hệ thống ở giữa, hệ thống ngoài hàng dưới. Hàng 3 ô thì
+   đã hỏng từ 3 hệ thống ngoài (mũi tên xuyên hộp, nhãn đè tiêu đề khung) hay 4 tác nhân.
 3. **Nhãn so le:** mọi mũi tên đổ vào cùng một hệ thống nên nhãn dồn vào giữa, chồng lên nhau và
    đè lên tiêu đề khung "Ranh giới hệ thống". Dời theo thứ tự khai báo:
    - `Rel` từ `Person` thứ 1, 2, 3, 4 dùng `$offsetY` lần lượt `"-15"`, `"-45"`, `"-60"`, `"0"`;

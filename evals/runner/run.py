@@ -56,8 +56,10 @@ SKILL_ALLOWED = [
     "Bash(cd:*)", "Bash(echo:*)", "Bash(pwd)", "Bash(test:*)", "Bash(git status:*)",
 ]
 # AskUserQuestion tắt để skill hỏi bằng chữ (foundations.md 3.2 có nhánh này); người dùng mô phỏng
-# trả lời bằng chữ. Không cần web.
-SKILL_DISALLOWED = ["AskUserQuestion", "WebFetch", "WebSearch"]
+# trả lời bằng chữ. Không cần web. PowerShell tắt: skill không cần nó, mà lệnh python gọi qua PowerShell
+# không nằm trong danh sách cho phép, chạy không giao diện thì bị từ chối (xac-nhan-2, C5 lượt 1); tắt
+# đi thì model dùng Bash, nơi lệnh đã được cho phép.
+SKILL_DISALLOWED = ["AskUserQuestion", "WebFetch", "WebSearch", "PowerShell"]
 
 
 def now() -> str:

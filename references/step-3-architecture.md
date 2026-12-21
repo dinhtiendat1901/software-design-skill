@@ -355,9 +355,10 @@ nhân, 7 container, 3 hệ thống ngoài) thường cần thêm 2–4 lần d�
    phút của người dùng. Chỗ chồng do quá đông thì giải bằng cách chia sơ đồ (đoạn dưới), không bằng
    dời nhãn.
 
-**Biên ngoài đông (quá 4 tác nhân hay quá 4 hệ thống ngoài).** Một hàng chỉ chứa tối đa 4 khối, nên
-một sơ đồ không xếp sạch được 5 tác nhân hay 5 hệ thống ngoài: mũi tên buộc phải cắt qua hộp. Gặp
-trường hợp này thì chia sơ đồ khối **theo nhóm của biên ngoài** ngay từ đầu, không thử bố cục trước:
+**Biên ngoài đông (quá 4 tác nhân hay quá 3 hệ thống ngoài).** Một hàng chỉ chứa tối đa 4 khối, và
+hàng có 4 hệ thống ngoài luôn có mũi tên cắt qua hộp hệ thống ngoài đầu hàng (`step-1-context.md`
+mục 4). Vì vậy một sơ đồ không xếp sạch được 5 tác nhân hay 4 hệ thống ngoài. Gặp trường hợp này thì
+chia sơ đồ khối **theo nhóm của biên ngoài** ngay từ đầu, không thử bố cục trước:
 - Bước 1 đã tách sơ đồ bối cảnh (1A, 1B…): chia đúng theo các nhóm đó, người dùng đã đồng ý cách
   nhóm nên không hỏi lại; chỉ nói một câu rằng sơ đồ khối chia theo cùng cách.
 - Bước 1 chưa tách: hỏi người dùng bằng câu lựa chọn như ở Bước 1 (khuyến nghị chia; vế kia là một

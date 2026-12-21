@@ -30,7 +30,7 @@ C4Context
     UpdateRelStyle(opsStaff, ledgerSys, $offsetY="-45")
     UpdateRelStyle(ledgerSys, interbank, $offsetY="-40")
     UpdateRelStyle(ledgerSys, notifySvc, $offsetY="0")
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 ### Phạm vi

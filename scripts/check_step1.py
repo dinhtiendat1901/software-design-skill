@@ -28,6 +28,10 @@ STATE_MARKER = "<!-- software-design:state -->"
 PERSON = {"Person", "Person_Ext"}
 INTERNAL_SYSTEM = {"System", "SystemDb", "SystemQueue"}
 EXTERNAL_SYSTEM = {"System_Ext", "SystemDb_Ext", "SystemQueue_Ext"}
+# Một sơ đồ C4 (hàng 4 ô) xếp sạch được tối đa chừng này tác nhân và hệ thống ngoài; quá thì tách theo
+# nhóm luồng (step-1-context.md mục 4). Hàng 4 hệ thống ngoài luôn có mũi tên xuyên hộp.
+MAX_PERSONS_PER_DIAGRAM = 4
+MAX_EXTS_PER_DIAGRAM = 3
 BOUNDARY = {"Boundary", "Enterprise_Boundary", "System_Boundary", "Container_Boundary"}
 REL = {"Rel", "BiRel", "Rel_U", "Rel_Up", "Rel_D", "Rel_Down", "Rel_L", "Rel_Left",
        "Rel_R", "Rel_Right", "Rel_Back", "Rel_Neighbor", "RelIndex"}
@@ -313,9 +317,9 @@ def check_c4(blocks: list[Block], glossary: dict, rep: Report) -> None:
     if not c4:
         rep.fail(1, CONTEXT_FILE, "không có khối ```mermaid nào bắt đầu bằng C4Context")
         return
-    if len(c4) > 1:
-        rep.warn(1, CONTEXT_FILE, f"có {len(c4)} sơ đồ C4Context — chỉ tách khi người dùng đã đồng ý")
     used_display: set[str] = set()
+    persons: set[str] = set()
+    exts: set[str] = set()
     for block in c4:
         start = first_content_index(block)
         raw = "\n".join(line for _, line in block.lines)
@@ -324,6 +328,13 @@ def check_c4(blocks: list[Block], glossary: dict, rep: Report) -> None:
                      "%%{init: {\"c4\": {\"diagramMarginX\": 20, \"c4ShapeMargin\": 40}}}%% — màn 1280 px sẽ xếp lại hình")
         elements = parse_c4(Block(block.kind, block.lines[start:]), rep)
         used_display |= check_c4_elements(elements, glossary, rep)
+        persons |= {el.args[0] for el in elements if el.func in PERSON and el.args}
+        exts |= {el.args[0] for el in elements if el.func in EXTERNAL_SYSTEM and el.args}
+    # Biên ngoài đông thì tách là cách được khuyến nghị (đã hỏi ngay ở mục 4), không cần nhắc lại.
+    if len(c4) > 1 and len(persons) <= MAX_PERSONS_PER_DIAGRAM and len(exts) <= MAX_EXTS_PER_DIAGRAM:
+        rep.warn(1, CONTEXT_FILE, f"có {len(c4)} sơ đồ C4Context mà biên ngoài chỉ có {len(persons)} tác nhân, "
+                 f"{len(exts)} hệ thống ngoài (một sơ đồ xếp sạch được tới {MAX_PERSONS_PER_DIAGRAM} và "
+                 f"{MAX_EXTS_PER_DIAGRAM}) — chỉ tách khi người dùng đã đồng ý")
     # Bối cảnh tách nhiều sơ đồ (người dùng đã đồng ý): mỗi tác nhân, hệ thống ngoài có mặt trên ít nhất
     # một sơ đồ là đủ, nên đối chiếu Từ điển với hợp các sơ đồ, không với từng sơ đồ.
     for display, row in glossary.get("by_display", {}).items():
