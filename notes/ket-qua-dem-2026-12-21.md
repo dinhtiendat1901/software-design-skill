@@ -247,3 +247,102 @@ mới đã được ma trận render và unit test phủ, nên không cần ch�
 ```powershell
 python evals/runner/run.py --scenarios c1,c4,c7 --cycles 2 --run-id xac-nhan-3 --parallel 3 --weekly-stop 0.89
 ```
+
+## 9. Đợt xác nhận `xac-nhan-3` (2026-12-21, 19:47–20:30)
+
+Chạy C1, C4, C7, mỗi kịch bản 2 vòng (vòng 2 mang hậu tố `-r2`), song song 3, trên bản `ceac4ce`. Không
+phải chờ hạn mức: cửa sổ 5 giờ từ 0% lên 39% (tính cả phiên phân tích này), hạn mức tuần từ 14% lên 18%. Chi
+phí quy đổi khoảng 406 USD, gấp đôi ước tính 200 USD, vì C7 chạy dài hơn (xem dưới).
+
+| Kịch bản | Lượt | Đạt | Hạng | check_all | Sơ đồ | Dòng tiếng Anh |
+| :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| C1 | 11 | 7/7 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch | 0/176 |
+| C1-r2 | 12 | 7/7 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch | 0/223 |
+| C4 | 13 | 7/7 | Gọn, khớp số đo | 0 FAIL, 0 WARN | 14/14 sạch | 0/328 |
+| C4-r2 | 17 | 7/7 | Chuẩn (5 thực thể), khớp số đo | 0 FAIL, 2 WARN (lưu đồ 6 nút) | 17/17 sạch | 1/505 |
+| C7 | 22 | 6/6 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch | 0/416 |
+| C7-r2 | 25 | 6/6 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch | 0/509 |
+
+**Luật tiếng Việt cho dòng mở đầu đã có tác dụng**
+- Cả 6 lượt chạy mở đầu bằng tiếng Việt. Hai lượt C1 viết đúng câu mẫu mới: "Chưa có hồ sơ thiết kế, mình
+  bắt đầu Bước 1."
+- Tỷ lệ dòng tiếng Anh: `xac-nhan-1` 15/2.980, `xac-nhan-2` 2/1.732 (đều ở dòng mở đầu), `xac-nhan-3`
+  1/2.157. Đếm theo cùng một bộ lọc: dòng từ 3 từ trở lên, không có dấu tiếng Việt, có từ tiếng Anh thông
+  dụng, bỏ khối code và bảng.
+- Dòng còn lại ("I'll use the Edit tool instead.", C4-r2) xuất hiện ngay sau một thông báo từ chối quyền
+  bằng tiếng Anh của môi trường chạy thử. Đây là phản xạ trước thông báo đó, không phải ghi chú tự sinh;
+  người dùng thật duyệt quyền thì hiếm gặp. Không sửa thêm.
+- Không lượt nào dùng PowerShell nữa, vì runner đã tắt công cụ này.
+
+**Khác biệt cần biết, không phải lỗi**
+- *C7 dài gấp đôi* (22 và 25 lượt so với 10 lượt ở `xac-nhan-1`). Người dùng mô phỏng giao thêm việc: một
+  câu hỏi về mượn trùng, cột số điện thoại người mượn, rồi API thống kê. Mỗi thay đổi thiết kế, skill đều
+  hỏi "cập nhật thiết kế trước" và mở lại Bước 1, 2, 4 kèm đủ cổng duyệt, mỗi lần khoảng 7 lượt. Đây đúng
+  là quy trình thay đổi sau khi khép. Nếu sau này thấy nặng với thay đổi nhỏ thì cân nhắc một đường tắt cho
+  thay đổi chỉ chạm một bước.
+- *C4 ra hai hạng khác nhau giữa hai vòng* (Gọn với 4 thực thể, Chuẩn với 5 thực thể). Cả hai đều khớp số
+  đo; số thực thể là lựa chọn mô hình hóa của từng lượt.
+
+Kiểm: không sửa skill ở đợt này, nên không cần chạy lại unit test.
+
+## 10. Đợt phủ `xac-nhan-4` (2026-12-21 23:15 – 2026-12-22 00:00)
+
+Chạy C2, C3, C6 song song trên bản `ceac4ce`: ba kịch bản chưa chạy lại từ sau các lần sửa `0ea31b1` và
+`ceac4ce`. Không phải chờ hạn mức: cửa sổ 5 giờ 40% → 83% (tính cả phiên phân tích này), hạn mức tuần
+18% → 23%. Chi phí quy đổi khoảng 574 USD.
+
+| Kịch bản | Lượt | Đạt | Hạng | check_all | Sơ đồ | Dòng tiếng Anh |
+| :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| C2 | 27 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 0 WARN | 36/36 sạch | 0/667 |
+| C3 | 35 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 1 WARN (lưu đồ 6 nút) | 37/37 sạch | 0/910 |
+| C6 | 13 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 1 WARN (lưu đồ 6 nút) | 35/35 sạch | 0/278 |
+
+**Chạy đúng**
+- Cả ba mở đầu bằng tiếng Việt; C2, C3 viết đúng câu mẫu "Chưa có hồ sơ thiết kế, mình bắt đầu Bước 1."
+- C3 (người dùng khó) chỉ ra ngay chỗ người dùng nói ngược nhau ("khách không cần tài khoản" rồi "khách
+  phải đăng ký tài khoản") và hỏi lại, không tự chọn.
+- C6 mở lại từ Bước 1, hỏi xác nhận trước khi đụng hồ sơ các đội đang code theo. Khi người dùng nói hệ
+  thống có cả chuyển trong ngân hàng, C6 rà lại và thấy ví dụ banking thiếu hẳn phần này, rồi bổ sung cho
+  mọi lệnh chuyển. Hai WARN lưu đồ 6 nút đều được nêu ở cổng kèm lý do giữ lại.
+
+**Tìm thấy và đã sửa**
+- *Không chụp được ảnh sơ đồ khi chạy không giao diện:*
+  - *Chuyện xảy ra:* hướng dẫn render dặn chụp ảnh xem một lần trước cổng duyệt, vì script không bắt được
+    mũi tên cắt ngang chữ. Nhưng `--headless` không có cách chụp. Ở lượt 23, C2 tự viết script chụp bằng
+    Playwright, chạy bằng Python hệ thống (không có Playwright) nên hỏng, rồi nhờ người dùng tự mở sơ đồ
+    xem.
+  - *Sửa:* `render_check.py --headless --shots` chụp mỗi sơ đồ ra PNG bằng đúng Chromium của script, in
+    đường dẫn để mở bằng công cụ đọc file. Vùng chụp bao mọi nét và chữ, vì C4 vẽ nhãn tràn khỏi khung
+    `svg`. Hướng dẫn Bước 1 (mục 9) và Bước 3 chỉ tới tùy chọn này, và dặn không tự viết script chụp.
+  - Ảnh sơ đồ khối của C2 cho thấy đúng loại lỗi script không dò: mũi tên "Cấu hình, xem doanh thu" cắt
+    tiêu đề khung hệ thống, mũi tên từ VNPay cắt nhãn "Hoàn tiền, tra trạng thái".
+- *Nhãn mũi tên bị cắt ở mép sơ đồ (thấy nhờ ảnh chụp):*
+  - Sơ đồ bối cảnh hẹp (một tác nhân, không hệ thống ngoài) chỉ rộng khoảng 450 px. Mermaid không tính
+    nhãn mũi tên vào bề ngang, và `svg` cắt phần tràn, nên nhãn dài hơn khoảng 40 ký tự bị cụt. Script
+    vẫn chấm sạch.
+  - Gặp ở 4/4 hồ sơ Gọn của `xac-nhan-3` (C1 hai vòng, C7 hai vòng; C7-r2 cụt tới 569 px) và ở chính ví dụ
+    `book-club`. Hồ sơ Chuẩn không dính.
+  - *Sửa:* trang render báo chữ tràn ra ngoài khung sơ đồ (`clean` = false, in thành dòng "chữ bị cắt").
+    Dò lại: banking 27/27, C2/C3/C6 108/108, C4 hai vòng 31/31 vẫn sạch; đúng 5 sơ đồ trên bị báo. Hướng
+    dẫn Bước 1 mục 4 thêm điểm 5: rút nhãn, không dời bằng `$offsetX` (thử rồi: dời thì mũi tên vắt ngang
+    chữ mà script không báo). Ví dụ `book-club` đã rút nhãn còn 41 ký tự.
+- *Sửa tài liệu bằng lệnh shell:* cả ba kịch bản dùng `sed -i`, `cat >> … <<EOF` hay `python - <<EOF`
+  (C2 4 lần, C3 5 lần, C6 3 lần) và bị môi trường chạy thử chặn, rồi làm lại bằng Edit. Ở phiên thật,
+  mỗi lệnh như vậy bắt người dùng duyệt quyền riêng, và thay đổi không hiện thành diff. Sửa:
+  `foundations.md` 3.3 dặn dùng Edit, Write; thay hàng loạt qua nhiều file thì ghi script ra file rồi chạy.
+
+**Không sửa**
+- `cp` mẫu Bước 4 bị chặn ở C2, C3: bộ kiểm quyền của môi trường chạy thử đọc nhầm lệnh `cp` nhiều nguồn
+  thành ghi vào thư mục skill. Lệnh đúng chiều (từ `assets` sang `docs/design`).
+- Dữ kiện của C6 nói hệ thống có chuyển trong ngân hàng, còn ví dụ banking thì không. Để nguyên: đây là
+  một phép thử tốt cho việc phát hiện hồ sơ thiếu, và C6 đã xử lý đúng.
+
+Kiểm: 385 unit test đạt (thêm 9 test). Hai ví dụ 0 FAIL, 0 WARN; render banking 27/27, book-club 5/5, các
+khối mẫu trong `references/` 13/13 sạch.
+
+**Đợt chạy lại** `xac-nhan-5`: C1, C2, C3, C6 trên bản có các sửa này. C1 để xem nhãn bối cảnh hẹp không
+còn bị cắt; C2, C3, C6 để xem không còn tự viết script chụp và bớt sửa file bằng shell.
+
+```powershell
+python evals/runner/run.py --scenarios c1,c2,c3,c6 --run-id xac-nhan-5 --parallel 4 --weekly-stop 0.89
+```

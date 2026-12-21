@@ -15,7 +15,7 @@ C4Context
         System(loanBook, "Sổ mượn sách", "Quản lý đầu sách của câu lạc bộ và các lượt mượn, trả")
     }
 
-    Rel(librarian, loanBook, "Ghi sách mới, ghi mượn, ghi trả, tra sách đang cho mượn")
+    Rel(librarian, loanBook, "Ghi sách mới, ghi mượn, ghi trả, tra sách")
 
     UpdateRelStyle(librarian, loanBook, $offsetY="-15")
     UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")

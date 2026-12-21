@@ -35,12 +35,14 @@ scripts/scale.py                 hồ sơ quy mô: đọc hạng và công tắc
                                  đề xuất hạng, nhận diện lúc cần nâng hạng (các script kiểm dùng chung)
 scripts/render_check.py          render tài liệu của dự án bằng Mermaid 11, dò nhãn thiếu/chồng,
                                  mũi tên xuyên hộp cho C4Context, C4Container, flowchart,
-                                 stateDiagram, erDiagram; chữ chồng trên sequenceDiagram
+                                 stateDiagram, erDiagram; chữ chồng trên sequenceDiagram; chữ
+                                 tràn ra ngoài sơ đồ (bị cắt)
                                  (--serve PORT để mở qua HTTP; 0 = tự chọn cổng trống;
                                  sơ đồ C4 vẽ ở bề ngang 1280 và 3840 px); báo sơ đồ quá rộng
                                  (small: đọc ở khung 1000 px chữ còn dưới nửa cỡ); --headless: không cần
                                  trình duyệt, tự mở Chromium không giao diện bằng Playwright (hay Python ở
-                                 SOFTWARE_DESIGN_RENDER_PYTHON) rồi in sơ đồ lỗi
+                                 SOFTWARE_DESIGN_RENDER_PYTHON) rồi in sơ đồ lỗi; thêm --shots để chụp
+                                 mỗi sơ đồ ra PNG mà xem tận mắt
 tests/test_check_step1.py        test script kiểm Bước 1 (ví dụ đạt + từng ca sai)
 tests/test_check_step2.py        test script kiểm Bước 2 và bộ đọc flowchart/stateDiagram
 tests/test_check_step3.py        test script kiểm Bước 3
@@ -49,7 +51,8 @@ tests/test_check_all.py          test script kiểm cả hồ sơ
 tests/test_scale.py              test hồ sơ quy mô và nhận diện đổi hạng
 tests/test_evals_runner.py       test runner của bộ kiểm thử (chạy với claude giả, không tốn hạn mức)
 tests/test_post_trial_fixes.py   test các sửa đổi sau đợt kiểm thử nhiều lượt đêm 2026-12-20
-tests/test_verification_fixes.py test các sửa đổi sau đợt xác nhận xac-nhan-1 và xac-nhan-2 (bối cảnh tách, ngưỡng biên ngoài đông)
+tests/test_verification_fixes.py test các sửa đổi sau đợt xác nhận xac-nhan-1, xac-nhan-2 và xac-nhan-4 (bối cảnh tách,
+                                 ngưỡng biên ngoài đông, chụp ảnh sơ đồ khi chạy không giao diện)
 evals/                           bộ kiểm thử lớp C: kịch bản nhiều lượt với người dùng mô phỏng, chạy
                                  skill thật bằng claude -p (xem evals/README.md); không đóng gói
 tests/render_mermaid.py          dựng trang HTML render mọi khối Mermaid trong chính skill

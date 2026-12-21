@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
 
-Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE] [--serve PORT | --headless [--json FILE]]
+Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE]
+                               [--serve PORT | --headless [--json FILE] [--shots [THƯ_MỤC]]]
         --serve 0: tự chọn cổng trống; đọc cổng thật từ dòng "Mở http://…" in ra.
         --headless: không cần trình duyệt của Claude — tự mở Chromium không giao diện bằng Playwright, in danh
                 sách sơ đồ lỗi rồi thoát (0: mọi sơ đồ sạch và không quá rộng; 1: có sơ đồ cần sửa; 2: không
                 chạy được). Python đang chạy không có Playwright thì dùng Python ở biến môi trường
                 SOFTWARE_DESIGN_RENDER_PYTHON nếu có; không có thì báo cách cài (pip install playwright,
                 python -m playwright install chromium) và thoát mã 2.
+        --shots: cùng --headless, chụp mỗi sơ đồ render được ra một ảnh PNG và in đường dẫn, để xem tận mắt
+                chỗ script không dò được (mũi tên cắt ngang chữ). Bỏ trống THƯ_MỤC thì ghi vào thư mục shots
+                cạnh trang render. Thường đi cùng --only để chỉ chụp file đang xét.
         --only: chỉ render file khớp mẫu (đường dẫn tương đối, vd. "02-domains.md", "domains/*");
                 Bước 2 dùng để bỏ qua sơ đồ của bước đã duyệt.
         (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/<mã>/index.html)
@@ -20,7 +24,8 @@ window.__renderResults, mỗi khối một mục:
               (scale < 0.5: chữ còn dưới nửa cỡ, người dùng khó đọc). small không làm clean = false;
   - missing:  nhãn có trong mã nhưng không xuất hiện trên hình (C4 bỏ qua im lặng dòng sai);
   - overlaps: nhãn mũi tên chồng lên nhau, đè lên hộp hay chữ, mũi tên đi xuyên qua hộp
-              (C4Context, flowchart, stateDiagram-v2, erDiagram).
+              (C4Context, flowchart, stateDiagram-v2, erDiagram); chữ tràn ra ngoài khung sơ đồ nên bị
+              cắt mất (mọi loại sơ đồ; C4 không tính nhãn mũi tên vào bề ngang sơ đồ).
 <body data-done="1"> khi xong. Trang tự viết bản tóm tắt ở đầu. Bề ngang màn hình mà Mermaid đọc được
 bị cố định (khung trình duyệt ẩn báo 0, làm sơ đồ C4 sụp thành một cột): sơ đồ C4 được vẽ ở hai bề
 ngang 1280 và 3840 và phải sạch ở cả hai; chỗ chỉ hỏng ở một bề ngang có ghi "[màn rộng …px]".
@@ -61,6 +66,7 @@ SEQ_MSG_RE = re.compile(r"^\s*[^\s:>+-]+\s*-{1,2}(?:>>|>|x|\))\s*[+-]?\s*[^\s:]+
 SEQ_NOTE_RE = re.compile(r"^\s*Note\s+(?:over|left of|right of)\s+[^:]+:\s*(.+?)\s*$")
 CONTAINER = {"Container", "ContainerDb", "ContainerQueue", "Container_Ext", "ContainerDb_Ext",
              "ContainerQueue_Ext", "Container_Boundary"}
+CUT_MARK = "tràn ra ngoài sơ đồ, bị cắt mất"  # khớp chữ hàm clipped() trong trang render ghi vào overlaps
 
 
 def expected_labels(kind: str, lines: list[str]) -> tuple[list[str], list[str]]:
@@ -339,6 +345,21 @@ function auditGeneric(svg) {
   }
   return [...new Set(overlaps)];
 }
+// Chữ tràn ra ngoài khung svg thì bị cắt mất (svg nhúng trong trang mặc định overflow: hidden). C4 không
+// tính nhãn mũi tên vào bề ngang sơ đồ, nên nhãn dài trên sơ đồ hẹp (một tác nhân, một hệ thống) bị cụt.
+function clipped(svg) {
+  const r = svg.getBoundingClientRect();
+  const out = [];
+  for (const t of svg.querySelectorAll("text, foreignObject")) {
+    const s = t.textContent.replace(/\s+/g, " ").trim();
+    if (!s) continue;
+    const b = t.getBoundingClientRect();
+    if (!b.width && !b.height) continue;
+    const over = Math.max(r.left - b.left, b.right - r.right, r.top - b.top, b.bottom - r.bottom);
+    if (over > 2) out.push(`chữ "${s.length > 40 ? s.slice(0, 40) + "…" : s}" tràn ra ngoài sơ đồ, bị cắt mất`);
+  }
+  return [...new Set(out)];
+}
 // Tab ẩn đo chữ sai, sơ đồ có thể vỡ bố cục: đợi tab hiện rồi mới render.
 if (document.visibilityState !== "visible") {
   document.getElementById("summary").textContent = "Đang đợi tab hiện ra để render…";
@@ -368,6 +389,7 @@ for (let i = 0; i < blocks.length; i++) {
       box.innerHTML = svg;
       sec.appendChild(box);
       const found = audit(b, box.querySelector("svg"));
+      found.overlaps = [...found.overlaps, ...clipped(box.querySelector("svg"))];
       perWidth.push([w, found]);
       if (!holder) { holder = box; missing = found.missing; } else { box.style.display = "none"; }
     }
@@ -384,6 +406,7 @@ for (let i = 0; i < blocks.length; i++) {
       sec.insertBefore(ul, holder);
     }
     sec.className = problems.length ? "warn" : "ok";
+    holder.dataset.shot = String(i);  // --shots chụp đúng khối này (bản vẽ ở bề ngang đầu tiên)
     const svgEl = holder.querySelector("svg");
     const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
     const width = Math.round(vb && vb.width ? vb.width : svgEl.getBBox().width);
@@ -447,14 +470,20 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--headless", action="store_true",
                     help="render bằng Chromium không giao diện (Playwright), in kết quả rồi thoát")
     ap.add_argument("--json", type=Path, default=None, help="cùng --headless: ghi kết quả đầy đủ ra file này")
+    ap.add_argument("--shots", nargs="?", const="", default=None, metavar="THƯ_MỤC",
+                    help="cùng --headless: chụp mỗi sơ đồ render được ra một ảnh PNG để xem tận mắt; "
+                         "bỏ trống THƯ_MỤC thì ghi vào thư mục shots cạnh trang render (xóa ảnh cũ trước)")
     args = ap.parse_args(argv[1:])
     directory = Path(args.directory)
     if not directory.is_dir():
         print(f"Không thấy thư mục {directory}")
         return 2
     out = args.out or default_out(directory)
+    if args.shots is not None and not args.headless:
+        print("--shots chỉ dùng cùng --headless. Có công cụ trình duyệt thì chụp ảnh bằng công cụ đó.")
+        return 2
     if args.headless:
-        return headless(argv, directory, out, args.only, args.json)
+        return headless(argv, directory, out, args.only, args.json, args.shots)
     count = build(directory, out, args.only)
     print(f"{count} khối Mermaid → {out}")
     if args.serve is not None:
@@ -469,9 +498,13 @@ def problems_of(r: dict) -> list[str]:
         out.append("lỗi cú pháp: " + str(r.get("error") or "không render được")[:200])
     if r.get("missing"):
         out.append("thiếu nhãn: " + ", ".join(map(str, r["missing"]))[:200])
-    if r.get("overlaps"):
-        more = f" (và {len(r['overlaps']) - 3} chỗ nữa)" if len(r["overlaps"]) > 3 else ""
-        out.append("chồng/xuyên: " + "; ".join(map(str, r["overlaps"][:3])) + more)
+    cut = [str(o) for o in r.get("overlaps") or [] if CUT_MARK in str(o)]
+    crossed = [str(o) for o in r.get("overlaps") or [] if CUT_MARK not in str(o)]
+    if crossed:
+        more = f" (và {len(crossed) - 3} chỗ nữa)" if len(crossed) > 3 else ""
+        out.append("chồng/xuyên: " + "; ".join(crossed[:3]) + more)
+    if cut:
+        out.append("chữ bị cắt: " + "; ".join(cut[:3]) + " — rút nhãn cho ngắn (step-1-context.md mục 4)")
     if r.get("small"):
         out.append(f"quá rộng: đọc ở khung 1000 px chữ còn {r.get('scale')} cỡ — tách nhỏ, bớt cột hay rút chú thích")
     if r.get("hidden"):
@@ -479,19 +512,68 @@ def problems_of(r: dict) -> list[str]:
     return out
 
 
-def headless(argv: list[str], directory: Path, out: Path, only: list[str] | None, json_path: Path | None) -> int:
+def shot_name(source: str) -> str:
+    """Tên ảnh của một sơ đồ: "domains/BILLING.md:133" → "domains_BILLING.md_133.png"."""
+    return re.sub(r"[^\w.-]+", "_", source) + ".png"
+
+
+# Vùng chụp của một sơ đồ: bao mọi nét và chữ, vì C4 vẽ nhãn mũi tên tràn ra ngoài khung svg.
+SHOT_BOX_JS = r"""i => {
+  const svg = document.querySelector(`[data-shot="${i}"] svg`);
+  if (!svg) return null;
+  const r = svg.getBoundingClientRect();
+  let l = r.left, t = r.top, R = r.right, B = r.bottom;
+  for (const el of svg.querySelectorAll("text, rect, path, line, circle, ellipse, polygon, foreignObject")) {
+    const b = el.getBoundingClientRect();
+    if (!b.width && !b.height) continue;
+    l = Math.min(l, b.left); t = Math.min(t, b.top); R = Math.max(R, b.right); B = Math.max(B, b.bottom);
+  }
+  const pad = 6;
+  return { x: Math.max(0, l + scrollX - pad), y: Math.max(0, t + scrollY - pad),
+           width: R - l + 2 * pad, height: B - t + 2 * pad };
+}"""
+
+
+def take_shots(page, results: list[dict], shots_dir: Path) -> list[Path]:
+    """Chụp từng sơ đồ render được (bản vẽ ở bề ngang đầu tiên) ra PNG; trả về danh sách ảnh."""
+    shots_dir.mkdir(parents=True, exist_ok=True)
+    # Ẩn chữ của trang (tiêu đề, tóm tắt, dòng bề ngang) để ảnh chỉ có sơ đồ; giữ nguyên bố cục.
+    page.add_style_tag(content="h1, #summary, section > :not([data-shot]) { visibility: hidden !important; }"
+                               " section { border-color: transparent !important; }")
+    taken = []
+    for i, r in enumerate(results):
+        if not r.get("ok"):
+            continue
+        box = page.evaluate(SHOT_BOX_JS, i)
+        if not box:
+            continue
+        target = shots_dir / shot_name(str(r.get("source")))
+        page.screenshot(path=str(target), clip=box, full_page=True)
+        taken.append(target)
+    return taken
+
+
+def headless(argv: list[str], directory: Path, out: Path, only: list[str] | None, json_path: Path | None,
+             shots: str | None = None) -> int:
     """Render bằng Chromium không giao diện của Playwright; dùng khi phiên không có công cụ trình duyệt."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         alt = os.environ.get("SOFTWARE_DESIGN_RENDER_PYTHON")
         if alt and Path(alt).exists() and Path(alt).resolve() != Path(sys.executable).resolve():
-            return subprocess.run([alt, str(Path(__file__).resolve()), *argv[1:]]).returncode
+            return subprocess.run([str(Path(alt).resolve()), str(Path(__file__).resolve()), *argv[1:]]).returncode
         print("Không render được: Python này chưa có Playwright. Cài bằng `pip install playwright` rồi "
               "`python -m playwright install chromium`, hoặc đặt SOFTWARE_DESIGN_RENDER_PYTHON trỏ tới Python đã có "
               "Playwright. Không cài được thì dùng --serve với công cụ trình duyệt, hay nhắc người dùng tự xem sơ đồ.")
         return 2
     count = build(directory, out, only)
+    shots_dir = None
+    if shots is not None:
+        shots_dir = Path(shots) if shots else out.parent / "shots"
+        if not shots:  # thư mục mặc định là của script: xóa ảnh lần trước để khỏi lẫn
+            for old in shots_dir.glob("*.png"):
+                old.unlink()
+    taken: list[Path] = []
     handler = functools.partial(_QuietHandler, directory=str(out.parent))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -503,6 +585,8 @@ def headless(argv: list[str], directory: Path, out: Path, only: list[str] | None
                 page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/{out.name}")
                 page.wait_for_selector('body[data-done="1"]', timeout=240_000, state="attached")
                 results = page.evaluate("window.__renderResults") or []
+                if shots_dir is not None:
+                    taken = take_shots(page, results, shots_dir)
             finally:
                 browser.close()
     except Exception as exc:  # noqa: BLE001 — thiếu Chromium, mất mạng (Mermaid tải từ CDN)…
@@ -516,6 +600,10 @@ def headless(argv: list[str], directory: Path, out: Path, only: list[str] | None
           f"{sum(1 for r in results if r.get('clean'))} sạch, {sum(1 for r in results if r.get('small'))} quá rộng")
     for r, probs in bad:
         print(f"- {r.get('source')} ({r.get('kind')}): " + " | ".join(probs))
+    if shots_dir is not None:
+        print(f"Ảnh từng sơ đồ ({len(taken)}), mở bằng công cụ đọc file để xem tận mắt:")
+        for path in taken:
+            print(f"  {path}")
     if json_path:
         json_path.write_text(json.dumps({"directory": str(directory), "results": results}, ensure_ascii=False,
                                         indent=1), encoding="utf-8")

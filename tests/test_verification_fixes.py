@@ -1,11 +1,14 @@
-"""Test cho các sửa đổi sau đợt xác nhận xac-nhan-1 và xac-nhan-2 (notes/ket-qua-dem-2026-12-21.md,
-mục 7 và 8).
+"""Test cho các sửa đổi sau đợt xác nhận xac-nhan-1, xac-nhan-2 và xac-nhan-4
+(notes/ket-qua-dem-2026-12-21.md, mục 7, 8 và 10).
 
 Sơ đồ bối cảnh tách đôi (biên ngoài đông) không còn sinh cảnh báo giả, và Bước 3 được chia sơ đồ khối
-theo cùng các nhóm đó.
+theo cùng các nhóm đó. Chạy không giao diện, render_check.py chụp được ảnh từng sơ đồ (--shots) để xem
+tận mắt chỗ script không dò được.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import re
 import shutil
 import sys
@@ -18,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_step1 as s1  # noqa: E402
 import check_step3 as s3  # noqa: E402
+import render_check as rc  # noqa: E402
 
 BANKING = ROOT / "assets" / "examples" / "banking"
 NOT_ON_C4 = "không có trên C4Context"
@@ -121,6 +125,66 @@ class SplitContainerTest(Base):
         rep, _ = s3.run(self.dir)
         self.assertFalse(any(SPLIT_C4C in m for m in self.msgs(rep, "WARN")))
         self.assertFalse(any("chưa có trên C4Container" in m for m in self.msgs(rep, "WARN") + self.msgs(rep, "FAIL")))
+
+
+class HeadlessShotsTest(unittest.TestCase):
+    """xac-nhan-4, C2: chạy không giao diện, skill tự viết script chụp ảnh bằng Python không có Playwright,
+    hỏng, rồi nhờ người dùng tự mở sơ đồ xem."""
+
+    def test_shot_name_is_flat_and_unique_per_block(self):
+        self.assertEqual(rc.shot_name("03-architecture.md:19"), "03-architecture.md_19.png")
+        self.assertEqual(rc.shot_name("domains/BILLING.md:133"), "domains_BILLING.md_133.png")
+
+    def test_page_marks_the_block_to_shoot(self):
+        self.assertIn("holder.dataset.shot = String(i)", rc.PAGE)
+
+    def test_shots_need_headless(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = rc.main(["render_check.py", str(BANKING), "--shots"])
+        self.assertEqual(code, 2)
+        self.assertIn("--headless", out.getvalue())
+
+    def test_guide_points_headless_runs_to_shots(self):
+        text = (ROOT / "references" / "step-1-context.md").read_text(encoding="utf-8")
+        self.assertIn("--headless --only 03-architecture.md --shots", text)
+        self.assertIn("Không tự viết script chụp", text)
+
+
+class ClippedLabelTest(unittest.TestCase):
+    """xac-nhan-4: ảnh chụp cho thấy nhãn mũi tên dài trên sơ đồ bối cảnh hẹp (một tác nhân, không hệ thống
+    ngoài) bị cắt ở mép phải, mà script vẫn chấm sạch. Gặp ở 4/4 hồ sơ Gọn của xac-nhan-3 và ví dụ
+    book-club."""
+
+    def test_page_checks_text_outside_the_svg(self):
+        self.assertIn('found.overlaps = [...found.overlaps, ...clipped(box.querySelector("svg"))]', rc.PAGE)
+        self.assertIn(rc.CUT_MARK, rc.PAGE)
+
+    def test_cut_text_is_its_own_problem(self):
+        r = {"ok": True, "missing": [], "overlaps": [f'chữ "Ghi sách mới" {rc.CUT_MARK}', 'nhãn "A" chồng nhãn "B"']}
+        probs = rc.problems_of(r)
+        self.assertTrue(any(p.startswith("chồng/xuyên: ") and rc.CUT_MARK not in p for p in probs))
+        self.assertTrue(any(p.startswith("chữ bị cắt: ") and "rút nhãn" in p for p in probs))
+
+    def test_guide_says_shorten_not_shift(self):
+        text = (ROOT / "references" / "step-1-context.md").read_text(encoding="utf-8")
+        self.assertIn("**Nhãn bị cắt ở mép:**", text)
+        self.assertIn("Không dời nhãn sang trái bằng `$offsetX`", text)
+
+    def test_book_club_label_is_short(self):
+        text = (ROOT / "assets" / "examples" / "book-club" / "01-context.md").read_text(encoding="utf-8")
+        labels = re.findall(r'^\s*Rel\(librarian, loanBook, "([^"]+)"\)', text, flags=re.M)
+        self.assertEqual(len(labels), 1)
+        self.assertLessEqual(len(labels[0]), 42)
+
+
+class ShellEditRuleTest(unittest.TestCase):
+    """xac-nhan-4: cả C2, C3, C6 sửa tài liệu bằng sed -i, cat >> hay python heredoc; phiên thật phải xin
+    quyền mỗi lần và người dùng không thấy diff."""
+
+    def test_foundations_prefers_edit_tools(self):
+        text = (ROOT / "references" / "foundations.md").read_text(encoding="utf-8")
+        self.assertIn("Sửa tài liệu bằng công cụ sửa và ghi file (Edit, Write)", text)
 
 
 if __name__ == "__main__":

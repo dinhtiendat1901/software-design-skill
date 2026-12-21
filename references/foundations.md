@@ -139,6 +139,11 @@ Người dùng chốt điểm nào thì sửa tài liệu ngay trong lượt đ�
 
 Sau đó là 2–3 câu hỏi tiếp theo. Không chép lại sơ đồ vào chat.
 
+Sửa tài liệu bằng công cụ sửa và ghi file (Edit, Write), không bằng lệnh shell như `sed -i`, `cat >>`
+hay `python - <<EOF`. Người dùng thấy từng thay đổi dưới dạng diff, còn lệnh shell ghi file thường phải
+xin quyền riêng ở mỗi lần chạy. Cùng một chỗ thay ở rất nhiều file (ví dụ đổi tên ở mục 3.7) thì ghi
+script ra một file rồi chạy file đó.
+
 Mọi dòng chữ Claude viết ra đều hiện cho người dùng, kể cả dòng đầu tiên của lượt và câu ngắn xen giữa
 các lần gọi công cụ, nên viết tất cả bằng tiếng Việt và cho người dùng đọc. Không viết ghi chú trạng thái
 cho chính mình, bằng tiếng Anh hay tiếng Việt: việc đọc file, chạy script cứ gọi công cụ, không thuật lại.

@@ -116,3 +116,19 @@ buộc hỏi ngay ở mục 4; lời nhắc lặp lại ở mọi dự án lớn
 8.4. **Luật ngôn ngữ đặt ở đầu "Luôn làm trước tiên"**, chỗ model đọc ngay trước khi viết dòng đầu.
 *Khác:* thêm một script chặn dòng tiếng Anh. Vì: lỗi chỉ còn ở dòng đầu tiên, sửa ngay chỗ sinh ra nó là đủ;
 nếu đợt sau vẫn còn thì mới tính tới cách khác.
+
+## 9. Sau đợt phủ `xac-nhan-4` (2026-12-22 rạng sáng)
+
+9.1. **Chạy không giao diện thì chụp ảnh bằng `render_check.py --headless --shots`.** *Khác:* bỏ bước xem
+ảnh khi không có trình duyệt và nêu ở cổng. Vì: script đã có Chromium; thêm chụp ảnh chỉ vài chục dòng, mà
+bỏ bước này thì người dùng phải tự mở sơ đồ ra soi.
+9.2. **Chữ tràn ra ngoài khung sơ đồ làm `clean` = false**, như nhãn chồng. *Khác:* chỉ cảnh báo. Vì: phần
+chữ đó không đọc được ở bất kỳ trình xem nào, và sửa chỉ tốn một lần rút nhãn.
+9.3. **Sửa nhãn bị cắt bằng cách rút nhãn, không dời bằng `$offsetX`.** *Khác:* cho phép cả hai. Vì: thử trên
+ví dụ book-club, dời 60 thì script chấm sạch nhưng ảnh cho thấy mũi tên vắt ngang chữ; rút nhãn thì sạch cả
+hai cách xem, và bảng Phạm vi đã liệt kê đủ việc.
+9.4. **Sửa tài liệu bằng Edit, Write; thay hàng loạt qua nhiều file thì ghi script ra file rồi chạy.**
+*Khác:* cấm hẳn script. Vì: đổi tên qua vài chục file bằng Edit tốn hàng chục lượt gọi; script ghi ra file
+thì người dùng vẫn đọc được trước khi duyệt.
+9.5. **Đợt chạy lại gồm C1, C2, C3, C6.** *Khác:* chỉ C2, C3, C6 như đợt phủ. Vì: lỗi nhãn bị cắt chỉ hiện ở
+hồ sơ Gọn; C1 rẻ nhất (khoảng 30 USD quy đổi) mà vẫn có sơ đồ bối cảnh hẹp.

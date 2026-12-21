@@ -350,7 +350,8 @@ nhân, 7 container, 3 hệ thống ngoài) thường cần thêm 2–4 lần d�
    có k khối (k < N) thì hàng đầu khung ngoài chỉ chứa N − k hệ thống, phần còn lại xuống hàng dưới, và
    mũi tên tới chúng dễ xuyên qua hệ thống ở trên. Khi đó đặt tiến trình gọi chúng ở cuối hàng dưới,
    hay đổi thứ tự hệ thống ngoài. Sau khoảng 3 lần thử vẫn còn chồng thì chụp ảnh xem có đọc được
-   không, ghi chỗ còn lại vào dòng `Ghi chú cho bước con sau:` của mục tiến độ, và nêu ở cổng duyệt.
+   không (chạy không giao diện thì `--headless --only 03-architecture.md --shots`, `step-1-context.md`
+   mục 9), ghi chỗ còn lại vào dòng `Ghi chú cho bước con sau:` của mục tiến độ, và nêu ở cổng duyệt.
    Không viết script dò hàng loạt bố cục: thử thêm vài chục cách hiếm khi sạch hơn, mà tốn cả chục
    phút của người dùng. Chỗ chồng do quá đông thì giải bằng cách chia sơ đồ (đoạn dưới), không bằng
    dời nhãn.

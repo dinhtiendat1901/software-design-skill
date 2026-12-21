@@ -160,6 +160,12 @@ Nhãn dài hơn vẫn có thể cần chỉnh thêm, nên luôn kiểm bằng sc
    đúng nhãn đó rồi tải lại trang. `$offset` tính theo đơn vị SVG; sơ đồ bị co theo bề rộng trang
    nên dời 10 có thể chỉ thấy vài điểm ảnh, vì vậy hãy chỉnh từng bước 20–30. Nhãn dài dễ chạm
    hơn: rút gọn nhãn cũng là một cách sửa. Không render được thì hỏi người dùng có thấy nhãn chồng không.
+5. **Nhãn bị cắt ở mép:** Mermaid không tính nhãn mũi tên vào bề ngang sơ đồ. Sơ đồ hẹp (một tác nhân,
+   không hệ thống ngoài) chỉ rộng khoảng 450 px, nhãn bắt đầu từ mũi tên rồi chạy sang phải, nên quá
+   khoảng 40 ký tự là phần đuôi bị cắt mất. Script render báo `tràn ra ngoài sơ đồ, bị cắt mất`. Sửa
+   bằng cách rút nhãn: gom các việc thành vài động từ ngắn, ví dụ "Ghi sách mới, ghi mượn, ghi trả, tra
+   sách"; liệt kê đủ việc là phần của bảng Phạm vi. Không dời nhãn sang trái bằng `$offsetX`: chữ khi
+   đó vắt ngang mũi tên mà script không báo.
 
 **Bẫy cú pháp.** Trình phân tích `C4Context` của Mermaid rất dễ dãi: một dòng thiếu `)` hay thiếu
 `"` không báo lỗi mà phần tử đó **biến mất im lặng** khỏi sơ đồ. Mỗi phần tử một dòng, đóng đủ
@@ -278,8 +284,9 @@ và trả mã thoát 1 nếu còn `FAIL`.
 - Phần *Claude tự xét* thì tự đọc tài liệu mà đánh giá.
 - Không chạy được Python thì kiểm cả 8 tiêu chí bằng cách đọc.
 
-**Script render** vẽ mọi khối Mermaid bằng Mermaid 11 và báo ba loại lỗi: nhãn có trong mã nhưng
-không có trên hình, nhãn mũi tên chồng lên nhau hoặc đè lên hộp hay chữ, mũi tên đi xuyên qua hộp.
+**Script render** vẽ mọi khối Mermaid bằng Mermaid 11 và báo bốn loại lỗi: nhãn có trong mã nhưng
+không có trên hình, nhãn mũi tên chồng lên nhau hoặc đè lên hộp hay chữ, mũi tên đi xuyên qua hộp,
+chữ tràn ra ngoài khung sơ đồ nên bị cắt mất (mục 4, điểm 5).
 Trang cần mạng để tải Mermaid, mà trình duyệt tích hợp chặn mạng với trang `file://`, nên phục vụ
 trang qua HTTP:
 
@@ -315,7 +322,10 @@ python "<skill>/scripts/render_check.py" docs/design --headless
 
 Script dựng trang, tự mở Chromium không giao diện (Playwright), rồi in mỗi sơ đồ có vấn đề một dòng:
 lỗi cú pháp, thiếu nhãn, chồng hay xuyên hộp, quá rộng. Mã thoát 0 là mọi sơ đồ sạch và đọc được; sửa
-từng dòng được in như với `--serve`. Script báo chưa có Playwright thì hỏi người dùng có cài không
+từng dòng được in như với `--serve`. Lần xem ảnh trước cổng duyệt thì thêm `--shots`: script chụp mỗi
+sơ đồ ra một file PNG và in đường dẫn, mở file đó bằng công cụ đọc file để xem. Thêm `--only` để chỉ
+chụp file đang xét, ví dụ `--headless --only 03-architecture.md --shots`. Không tự viết script chụp
+riêng: Python của script render mới có Playwright. Script báo chưa có Playwright thì hỏi người dùng có cài không
 (`pip install playwright` rồi `python -m playwright install chromium`). Không cài được thì bỏ qua bước
 này, và ở cổng duyệt nói rõ sơ đồ chưa được kiểm hình, nhờ người dùng xem có nhãn chồng không.
 
