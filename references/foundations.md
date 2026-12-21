@@ -142,7 +142,9 @@ Sau đó là 2–3 câu hỏi tiếp theo. Không chép lại sơ đồ vào cha
 Sửa tài liệu bằng công cụ sửa và ghi file (Edit, Write), không bằng lệnh shell như `sed -i`, `cat >>`
 hay `python - <<EOF`. Người dùng thấy từng thay đổi dưới dạng diff, còn lệnh shell ghi file thường phải
 xin quyền riêng ở mỗi lần chạy. Cùng một chỗ thay ở rất nhiều file (ví dụ đổi tên ở mục 3.7) thì ghi
-script ra một file rồi chạy file đó.
+script ra một file rồi chạy file đó. Script in chữ tiếng Việt thì dòng đầu đặt
+`sys.stdout.reconfigure(encoding="utf-8")`: cửa sổ lệnh Windows mặc định không in được dấu, script dừng
+giữa chừng khi mới sửa được một phần.
 
 Mọi dòng chữ Claude viết ra đều hiện cho người dùng, kể cả dòng đầu tiên của lượt và câu ngắn xen giữa
 các lần gọi công cụ, nên viết tất cả bằng tiếng Việt và cho người dùng đọc. Không viết ghi chú trạng thái

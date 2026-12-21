@@ -51,8 +51,8 @@ tests/test_check_all.py          test script kiểm cả hồ sơ
 tests/test_scale.py              test hồ sơ quy mô và nhận diện đổi hạng
 tests/test_evals_runner.py       test runner của bộ kiểm thử (chạy với claude giả, không tốn hạn mức)
 tests/test_post_trial_fixes.py   test các sửa đổi sau đợt kiểm thử nhiều lượt đêm 2026-12-20
-tests/test_verification_fixes.py test các sửa đổi sau đợt xác nhận xac-nhan-1, xac-nhan-2 và xac-nhan-4 (bối cảnh tách,
-                                 ngưỡng biên ngoài đông, chụp ảnh sơ đồ khi chạy không giao diện)
+tests/test_verification_fixes.py test các sửa đổi sau đợt xác nhận xac-nhan-1, -2, -4 và -5 (bối cảnh tách,
+                                 ngưỡng biên ngoài đông, chụp ảnh sơ đồ, nhãn bị cắt, nhãn giả định trích dẫn)
 evals/                           bộ kiểm thử lớp C: kịch bản nhiều lượt với người dùng mô phỏng, chạy
                                  skill thật bằng claude -p (xem evals/README.md); không đóng gói
 tests/render_mermaid.py          dựng trang HTML render mọi khối Mermaid trong chính skill

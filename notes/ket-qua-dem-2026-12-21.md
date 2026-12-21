@@ -346,3 +346,54 @@ còn bị cắt; C2, C3, C6 để xem không còn tự viết script chụp và 
 ```powershell
 python evals/runner/run.py --scenarios c1,c2,c3,c6 --run-id xac-nhan-5 --parallel 4 --weekly-stop 0.89
 ```
+
+## 11. Đợt chạy lại `xac-nhan-5` (2026-12-22, 00:41–01:33)
+
+Chạy C1, C2, C3, C6 song song trên bản `e65b837`, bắt đầu ngay sau khi cửa sổ 5 giờ đặt lại: 0% → 46%, hạn
+mức tuần 23% → 28%. Chi phí quy đổi khoảng 620 USD.
+
+| Kịch bản | Lượt | Đạt | Hạng | check_all | Sơ đồ | Dòng tiếng Anh |
+| :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| C1 | 11 | 7/7 | Gọn | 0 FAIL, 1 WARN (`C-08` không có mã "không tìm thấy", có lý do) | 5/5 sạch | 0/188 |
+| C2 | 29 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 0 WARN | 33/33 sạch | 0/708 |
+| C3 | 37 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 1 WARN (lưu đồ 6 nút) | 38/38 sạch | 0/703 |
+| C6 | 18 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 0 WARN | 32/32 sạch | 1/450 |
+
+**Bản sửa `e65b837` đã có tác dụng**
+
+| Đo | `xac-nhan-4` (C2, C3, C6) | `xac-nhan-5` (C1, C2, C3, C6) |
+| :--- | :--- | :--- |
+| Gọi `--shots` / mở ảnh PNG | 0 / 0 | 22 / 19 (C1, C2, C3) |
+| Tự viết script chụp ảnh | 2 (C2) | 0 |
+| Sửa tài liệu bằng lệnh shell | 28 (C6 riêng 18) | 0 |
+| Nhãn sơ đồ bối cảnh hẹp bị cắt | (chưa dò) | 0; C1 viết "Ghi khoản chi, xem tổng tháng" |
+
+- Ảnh giúp thật: C3 "đã xem ảnh và sửa một chỗ nhãn bị chồng", C2 dời bố cục sơ đồ khối 3 lần rồi xem ảnh
+  xác nhận. Không còn chỗ nào nhờ người dùng tự soi sơ đồ.
+- C6 không chụp ảnh lần nào, vì chỉ sửa nhãn trên sơ đồ có sẵn. Hướng dẫn chỉ nói "xem một lần trước
+  cổng", nên không tính là lỗi.
+
+**Còn lại hoặc mới thấy — đã sửa sau đợt này**
+- *Cảnh báo giả "còn [Giả định]":* ô Việc còn dở của C6 ghi "Xác nhận 4 `[Giả định]` của …", tức nhắc tới
+  tên nhãn trong dấu nháy ngược. Cả bốn script kiểm vẫn báo, nên skill phải viết lại câu để né. Sửa: nhãn
+  trong dấu nháy ngược không tính (`check_step1.has_assumption`, dùng chung cho Bước 1–4).
+- *Script tự viết hỏng khi in tiếng Việt:* script đổi tên của C3 dừng ở lệnh `print` đầu tiên vì cửa sổ
+  lệnh Windows dùng cp1252. C3 tự sửa script và chạy lại đúng (60 chỗ trong 8 file). Phép đổi tên chạy lại
+  an toàn, nhưng script khác thì có thể để lại thay đổi dở. Sửa: `foundations.md` 3.3 dặn đặt
+  `sys.stdout.reconfigure(encoding="utf-8")` ở đầu script.
+- Hai sửa này không cần chạy thật lại. Sửa thứ nhất là script kiểm, đã có unit test; sửa thứ hai là một
+  câu dặn mà kịch bản chỉ gặp khi tình cờ phải đổi tên hàng loạt. Chấm lại `xac-nhan-5` bằng script mới:
+  không đổi gì (`summary-luc-chay.md` là bản lúc chạy).
+
+**Không sửa**
+- *Dòng tiếng Anh còn 1/2.049:* "The README line 34 match is the literal label…" ở C6. Dòng này xuất hiện
+  ngay sau cảnh báo giả nói trên, nên khi hết cảnh báo giả thì cũng hết chỗ cho nó. Đợt `xac-nhan-4` là
+  0/1.855.
+- *C6 mở lại Bước 1 không hỏi trước* (ở `xac-nhan-4` thì có hỏi). Lời mở đầu "Bạn cập nhật thiết kế giúp
+  mình" có thể hiểu là đã yêu cầu rõ (`foundations.md` 9.3 ý 1). Cả hai cách đều hợp lệ.
+
+Kiểm: 389 unit test đạt. Hai ví dụ 0 FAIL, 0 WARN.
+
+**Tổng kết đợt phủ:** C2, C3, C6 đã chạy hai lần trên bản mới (`xac-nhan-4`, `xac-nhan-5`). Cả hai lần đều
+7/7, 0 FAIL, mọi sơ đồ sạch. Những lỗi tìm thấy đã sửa, và các bản sửa ảnh hưởng hành vi đã được chạy thật
+xác nhận.

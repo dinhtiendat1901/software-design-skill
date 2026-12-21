@@ -1503,7 +1503,7 @@ def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
                 rep.fail(11, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
             if NOTE_LINE_RE.match(line):
                 continue  # dòng ghi chú tiến độ nhắc lại câu đang hỏi, không phải nội dung
-            if s1.ASSUMPTION_RE.search(line):
+            if s1.has_assumption(line):
                 rep.warn(11, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
             if s1.KEPT_ASSUMPTION_RE.search(line):
                 rep.info(11, f"{name}:{no}", s1.KEPT_MSG)

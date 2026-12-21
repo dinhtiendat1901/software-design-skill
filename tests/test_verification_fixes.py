@@ -1,5 +1,5 @@
-"""Test cho các sửa đổi sau đợt xác nhận xac-nhan-1, xac-nhan-2 và xac-nhan-4
-(notes/ket-qua-dem-2026-12-21.md, mục 7, 8 và 10).
+"""Test cho các sửa đổi sau đợt xác nhận xac-nhan-1, -2, -4 và -5
+(notes/ket-qua-dem-2026-12-21.md, mục 7, 8, 10 và 11).
 
 Sơ đồ bối cảnh tách đôi (biên ngoài đông) không còn sinh cảnh báo giả, và Bước 3 được chia sơ đồ khối
 theo cùng các nhóm đó. Chạy không giao diện, render_check.py chụp được ảnh từng sơ đồ (--shots) để xem
@@ -178,6 +178,31 @@ class ClippedLabelTest(unittest.TestCase):
         self.assertLessEqual(len(labels[0]), 42)
 
 
+class QuotedAssumptionLabelTest(Base):
+    """xac-nhan-5, C6: ô Việc còn dở ghi "Xác nhận 4 `[Giả định]` của …" bị báo "còn [Giả định]", skill phải
+    viết lại câu để né cảnh báo giả."""
+
+    LEFTOVER = "còn [Giả định]"
+
+    def test_label_in_backticks_is_a_mention(self):
+        self.assertFalse(s1.has_assumption("| 2 | `PAYMENT` | Xác nhận 4 `[Giả định]` của `RECURRING_RUN` |"))
+        self.assertTrue(s1.has_assumption("| `DAY_OF_MONTH` | Ngày chạy 1–28 [Giả định] |"))
+        self.assertTrue(s1.has_assumption("Nhãn `x` rồi [Giả định] thật"))
+
+    def test_checker_skips_the_mention(self):
+        path = self.dir / "open-questions.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nGhi chú: nhãn `[Giả định]` là chỗ Claude phải đoán.\n",
+                        encoding="utf-8")
+        rep, _ = s1.run(self.dir)
+        self.assertFalse(any(self.LEFTOVER in m for m in self.msgs(rep, "WARN")))
+
+    def test_checker_still_flags_a_real_label(self):
+        path = self.dir / "open-questions.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nKhách trả cọc 50% [Giả định]\n", encoding="utf-8")
+        rep, _ = s1.run(self.dir)
+        self.assertTrue(any(self.LEFTOVER in m for m in self.msgs(rep, "WARN")))
+
+
 class ShellEditRuleTest(unittest.TestCase):
     """xac-nhan-4: cả C2, C3, C6 sửa tài liệu bằng sed -i, cat >> hay python heredoc; phiên thật phải xin
     quyền mỗi lần và người dùng không thấy diff."""
@@ -185,6 +210,11 @@ class ShellEditRuleTest(unittest.TestCase):
     def test_foundations_prefers_edit_tools(self):
         text = (ROOT / "references" / "foundations.md").read_text(encoding="utf-8")
         self.assertIn("Sửa tài liệu bằng công cụ sửa và ghi file (Edit, Write)", text)
+
+    def test_own_scripts_print_utf8(self):
+        """xac-nhan-5, C3: script đổi tên tự viết dừng ở lệnh print đầu tiên vì console Windows dùng cp1252."""
+        text = (ROOT / "references" / "foundations.md").read_text(encoding="utf-8")
+        self.assertIn('`sys.stdout.reconfigure(encoding="utf-8")`', text)
 
 
 if __name__ == "__main__":

@@ -132,3 +132,9 @@ hai cách xem, và bảng Phạm vi đã liệt kê đủ việc.
 thì người dùng vẫn đọc được trước khi duyệt.
 9.5. **Đợt chạy lại gồm C1, C2, C3, C6.** *Khác:* chỉ C2, C3, C6 như đợt phủ. Vì: lỗi nhãn bị cắt chỉ hiện ở
 hồ sơ Gọn; C1 rẻ nhất (khoảng 30 USD quy đổi) mà vẫn có sơ đồ bối cảnh hẹp.
+9.6. **Nhãn `[Giả định]` trong dấu nháy ngược không tính là giả định còn sót.** *Khác:* chỉ bỏ qua thêm ô
+Việc còn dở của bảng tiến độ. Vì: dấu nháy ngược là cách viết tên nhãn ở mọi file, không riêng bảng tiến
+độ; giả định thật thì luôn viết trần theo mục 3.6.
+9.7. **Không chạy thật lại sau hai sửa cuối.** *Khác:* chạy lại C3, C6 (khoảng 390 USD quy đổi, 50 phút).
+Vì: sửa script kiểm đã có unit test và chấm lại; câu dặn UTF-8 chỉ được thử khi kịch bản tình cờ đổi tên
+hàng loạt, nên một đợt chạy chưa chắc đã chạm tới nó.

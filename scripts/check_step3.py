@@ -802,7 +802,7 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
                     pending.setdefault((name, sub), []).append(no)
                 else:
                     rep.add(level, 9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền ({sub}): {m.group(0)}")
-            if s1.ASSUMPTION_RE.search(line):
+            if s1.has_assumption(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
             if s1.KEPT_ASSUMPTION_RE.search(line):
                 rep.info(9, f"{name}:{no}", s1.KEPT_MSG)

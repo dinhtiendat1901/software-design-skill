@@ -86,6 +86,15 @@ GLOSSARY_KINDS = {"Actor", "External System", "Entity (Seed)", "Domain Concept"}
 OQ_ID_RE = re.compile(r"^OQ-\d{2,}$")
 PLACEHOLDER_RE = re.compile(r"\{\{[^}\n]*\}\}")
 ASSUMPTION_RE = re.compile(r"\[Giả định\]", re.IGNORECASE)
+CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+
+
+def has_assumption(line: str) -> bool:
+    """Dòng còn nhãn [Giả định] thật. Nhãn trong dấu nháy ngược là nhắc tới tên nhãn (vd. ô Việc còn dở
+    "Xác nhận 4 `[Giả định]` của …", xac-nhan-5 C6), không phải giả định còn sót."""
+    return bool(ASSUMPTION_RE.search(CODE_SPAN_RE.sub("", line)))
+
+
 # Giả định người dùng đã chọn để lại ở cổng duyệt (foundations.md mục 3.6): không còn phải hỏi, chỉ liệt kê.
 KEPT_ASSUMPTION_RE = re.compile(r"\[Giả định — người dùng để lại\]", re.IGNORECASE)
 KEPT_MSG = "giả định người dùng đã để lại — nêu ở cổng duyệt; Bước 4 ghi vào mục Bàn giao lập trình"
@@ -665,7 +674,7 @@ def check_common(texts: dict[str, str], rep: Report) -> None:
         for no, line in enumerate(text.splitlines(), 1):
             for m in PLACEHOLDER_RE.finditer(line):
                 rep.fail(9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
-            if ASSUMPTION_RE.search(line):
+            if has_assumption(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
             if KEPT_ASSUMPTION_RE.search(line):
                 rep.info(9, f"{name}:{no}", KEPT_MSG)
