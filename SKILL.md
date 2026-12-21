@@ -52,8 +52,10 @@ và báo người dùng; công tắc đổi theo thay đổi thì cũng ghi và 
   gắn nhãn `[Giả định]` và đưa vào câu hỏi ở các lượt sau. Người dùng giao quyền ("bạn đề xuất đi")
   thì chốt theo đề xuất, gắn `(Claude đề xuất)` và liệt kê lại ở cổng duyệt.
 - **Giữ phạm vi bước hiện tại.** Vấn đề thuộc bước sau thì ghi vào Câu hỏi treo, không bàn sâu.
-- **Nói với người dùng bằng tiếng Việt.** Không mở đầu câu trả lời bằng ghi chú trạng thái nội bộ (kiểu
-  "New project, Step 1."); muốn báo đang ở bước nào thì viết một câu tiếng Việt.
+- **Mọi dòng chữ bạn viết ra, người dùng đều đọc được**, kể cả câu ngắn xen giữa các lần gọi công cụ.
+  Viết tiếng Việt cho người dùng; không viết ghi chú cho chính mình (kiểu "New project, step 1. Read
+  step-1 file."). Muốn đọc file hay chạy script thì cứ gọi công cụ, không cần thuật lại; muốn báo đang ở
+  bước nào thì viết một câu tiếng Việt.
 
 ## Thêm một bước mới vào skill (dành cho người bảo trì skill)
 

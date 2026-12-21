@@ -113,6 +113,13 @@ def all_scenarios() -> dict[str, Scenario]:
     return out
 
 
+def queue_spec(meta: dict) -> str:
+    """Hàng đợi của một đợt đã ghi trong run.json: "queue" là chuỗi lệnh gõ (giữ thứ tự, lặp -r);
+    đợt cũ không có thì nối danh sách "scenarios"."""
+    queue = meta.get("queue") or meta["scenarios"]
+    return queue if isinstance(queue, str) else ",".join(queue)
+
+
 def pick(spec: str | None) -> list[Scenario]:
     """Hàng đợi kịch bản theo thứ tự. Mã lặp lại được: lần thứ k (k ≥ 2) mang hậu tố -r<k>."""
     every = all_scenarios()
@@ -873,7 +880,7 @@ async def main_async(args: argparse.Namespace) -> int:
         for k in ("skill_model", "sim_model"):
             setattr(args, k, meta[k])
         args.cost_mode = meta.get("cost_mode", args.cost_mode)
-        scenarios = pick(",".join(meta.get("queue") or meta["scenarios"]))
+        scenarios = pick(queue_spec(meta))
     else:
         spec = args.scenarios or ",".join(all_scenarios())
         if args.cycles > 1:  # lặp cả hàng đợi: lần k mang hậu tố -r<k>; dừng bằng hạn chót, chốt chặn hay STOP
@@ -992,7 +999,7 @@ def main(argv: list[str]) -> int:
         meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         run = Run(run_dir, args.weekly_stop, None)
         grades = []
-        for sc in pick(",".join(meta.get("queue") or meta["scenarios"])):
+        for sc in pick(queue_spec(meta)):
             r = ScenarioRunner(sc, run, args, Path(meta["work_root"]))
             if r.state_file.exists():
                 r.state = json.loads(r.state_file.read_text(encoding="utf-8"))

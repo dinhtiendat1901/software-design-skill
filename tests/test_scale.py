@@ -393,7 +393,7 @@ class SubsystemTest(unittest.TestCase):
     def test_split_below_threshold_warns(self) -> None:
         found = self.step3(split=False)
         self.assertEqual(len(found), 1, found)
-        self.assertIn("chỉ hạng Mở rộng", found[0])
+        self.assertIn("chỉ chia khi hạng Mở rộng", found[0])
 
     def test_redrawn_element_must_match(self) -> None:
         path = self.d / "03-architecture.md"

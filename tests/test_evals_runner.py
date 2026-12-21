@@ -218,6 +218,14 @@ class ScenarioTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run.pick("c9")
 
+    def test_queue_spec_reads_string_or_list(self):
+        # run.json ghi "queue" là chuỗi lệnh gõ; đợt không có thì dùng danh sách "scenarios".
+        self.assertEqual(run.queue_spec({"queue": "c1,c3,c3", "scenarios": ["x"]}), "c1,c3,c3")
+        self.assertEqual(run.queue_spec({"queue": "", "scenarios": ["c1-gon-so-chi-tieu", "c4-gon-lon-len"]}),
+                         "c1-gon-so-chi-tieu,c4-gon-lon-len")
+        self.assertEqual([s.id for s in run.pick(run.queue_spec({"queue": "c1,c4"}))],
+                         ["c1-gon-so-chi-tieu", "c4-gon-lon-len"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -88,3 +88,16 @@ nhận tin…). Thêm vào `step-2` mục 4.1 cạnh luật "báo cáo chỉ đ�
 6.3. Người dùng khó ở C3: chỉ đính chính cọc 30% khi đã sang Bước 2.
 6.4. **Không tự chạy lại kịch bản để xác nhận bản sửa** (tốn hạn mức gói; bạn tự khởi động, theo cách làm đã
 thống nhất). Lệnh đề xuất ở cuối `notes/ket-qua-dem-2026-12-21.md`.
+
+## 7. Sau đợt xác nhận `xac-nhan-1` (2026-12-21 chiều)
+
+7.1. **Biên ngoài đông thì chia sơ đồ** (quá 4 tác nhân hay 4 hệ thống ngoài): Bước 1 hỏi tách ngay, Bước 3
+chia sơ đồ khối theo cùng nhóm, không hỏi lại. *Khác:* giữ một sơ đồ, nới số khối một hàng lên 5–6. Vì:
+màn 1280 px chỉ đủ 4 khối một hàng (đã đo ở đợt trước); C5 dò 70 bố cục vẫn không sạch.
+7.2. **Câu hỏi phạm vi gợi 3–5 việc thường có** của hệ thống cùng loại. *Khác:* thêm một câu hỏi riêng
+"còn tính năng nào?" ở cuối Bước 1. Vì: câu hỏi mở dễ được trả lời "hết rồi"; gợi ý cụ thể giúp người dùng
+nhớ ra.
+7.3. **Gợn sóng do quy tắc mới của chính vùng đó thì không hỏi gộp**, ghi `(Claude đề xuất)`, nêu ở cổng.
+*Khác:* vẫn bắt hỏi. Vì: không có vùng thứ hai để gộp, câu hỏi vô nghĩa; C3 đã tự làm đúng như vậy.
+7.4. **C5 chấm "hạng khớp số đo"** thay vì đòi Mở rộng. *Khác:* sửa dữ kiện C5 cho chắc chắn từ 9 vùng. Vì:
+số vùng là lựa chọn mô hình hóa hợp lệ; ép 9 vùng là ép skill vẽ thêm vùng.

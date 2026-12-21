@@ -315,6 +315,7 @@ def check_c4(blocks: list[Block], glossary: dict, rep: Report) -> None:
         return
     if len(c4) > 1:
         rep.warn(1, CONTEXT_FILE, f"có {len(c4)} sơ đồ C4Context — chỉ tách khi người dùng đã đồng ý")
+    used_display: set[str] = set()
     for block in c4:
         start = first_content_index(block)
         raw = "\n".join(line for _, line in block.lines)
@@ -322,10 +323,16 @@ def check_c4(blocks: list[Block], glossary: dict, rep: Report) -> None:
             rep.warn(1, f"{CONTEXT_FILE}:{block.lines[0][0]}", "4 khối một hàng mà thiếu dòng đầu "
                      "%%{init: {\"c4\": {\"diagramMarginX\": 20, \"c4ShapeMargin\": 40}}}%% — màn 1280 px sẽ xếp lại hình")
         elements = parse_c4(Block(block.kind, block.lines[start:]), rep)
-        check_c4_elements(elements, glossary, rep)
+        used_display |= check_c4_elements(elements, glossary, rep)
+    # Bối cảnh tách nhiều sơ đồ (người dùng đã đồng ý): mỗi tác nhân, hệ thống ngoài có mặt trên ít nhất
+    # một sơ đồ là đủ, nên đối chiếu Từ điển với hợp các sơ đồ, không với từng sơ đồ.
+    for display, row in glossary.get("by_display", {}).items():
+        if ({"Actor", "External System"} & set(row["kinds"])) and display not in used_display:
+            rep.warn(6, f"{GLOSSARY_FILE}:{row['line']}",
+                     f"\"{display}\" là Actor/External System nhưng không có trên C4Context")
 
 
-def check_c4_elements(elements: list[C4Element], glossary: dict, rep: Report) -> None:
+def check_c4_elements(elements: list[C4Element], glossary: dict, rep: Report) -> set[str]:
     at = lambda el: f"{CONTEXT_FILE}:{el.line}"  # noqa: E731
     aliases: dict[str, C4Element] = {}
     for el in elements:
@@ -407,10 +414,7 @@ def check_c4_elements(elements: list[C4Element], glossary: dict, rep: Report) ->
         want = "Actor" if el.func in PERSON else "External System"
         if want not in row["kinds"]:
             rep.warn(6, at(el), f"\"{label}\" trong Từ điển có Phân loại {row['kind_raw']} — nên có {want}")
-    for display, row in by_display.items():
-        if ({"Actor", "External System"} & set(row["kinds"])) and display not in used_display:
-            rep.warn(6, f"{GLOSSARY_FILE}:{row['line']}",
-                     f"\"{display}\" là Actor/External System nhưng không có trên C4Context")
+    return used_display
 
 
 # ---------------------------------------------------------------- erDiagram

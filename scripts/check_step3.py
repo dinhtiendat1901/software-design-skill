@@ -25,6 +25,7 @@ import check_step1 as s1  # noqa: E402
 import check_step2 as s2  # noqa: E402
 
 ARCH_FILE = "03-architecture.md"
+CROWDED_EDGE = 4  # khối tối đa một hàng C4 (mục 7, ý 4)
 ADR_FILE = "adr.md"
 STATE_FILE = s1.STATE_FILE
 OQ_FILE = s1.OQ_FILE
@@ -136,6 +137,7 @@ class Ctx:
     edges_1b: list[tuple[str, str]] = field(default_factory=list)
     step1_persons: dict[str, int] = field(default_factory=dict)  # nhãn → dòng
     step1_exts: dict[str, int] = field(default_factory=dict)
+    step1_diagrams: int = 0  # số sơ đồ C4Context của Bước 1 (> 1: bối cảnh đã tách theo nhóm)
     containers: dict[str, C4El] = field(default_factory=dict)  # alias → phần tử
     residency: dict[str, set[str]] = field(default_factory=dict)  # mã vùng → tên container
     adr_text: str = ""
@@ -238,6 +240,7 @@ def load_step1(ctx: Ctx, text: str) -> None:
     for block in s1.mermaid_blocks(text):
         if block.kind != "C4Context":
             continue
+        ctx.step1_diagrams += 1
         for el in c4_elements(block, CONTEXT_FILE, Report(), 2):
             if el.func in s1.PERSON:
                 ctx.step1_persons.setdefault(el.label, el.line)
@@ -315,9 +318,14 @@ def check_c4(ctx: Ctx, text: str) -> None:
         return
     import scale
     split = scale.expanded_splits(ctx.directory)[1]
-    if len(blocks) > 1 and not split:
-        rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — chỉ hạng Mở rộng (≥ 8 container ứng dụng) mới chia "
-                 "sơ đồ khối theo hệ thống con; dưới ngưỡng đó vẽ một sơ đồ cho cả hệ thống")
+    # Biên ngoài đông (mục 7, đoạn "Biên ngoài đông"): một hàng chỉ chứa 4 khối, nên quá 4 tác nhân hay
+    # 4 hệ thống ngoài thì một sơ đồ không vẽ sạch được; chia theo nhóm như sơ đồ bối cảnh.
+    crowded = (ctx.step1_diagrams > 1 or len(ctx.step1_persons) > CROWDED_EDGE
+               or len(ctx.step1_exts) > CROWDED_EDGE)
+    if len(blocks) > 1 and not split and not crowded:
+        rep.warn(2, ARCH_FILE, f"có {len(blocks)} sơ đồ C4Container — chỉ chia khi hạng Mở rộng (≥ 8 container ứng "
+                 "dụng, chia theo hệ thống con) hay biên ngoài đông (quá 4 tác nhân hay 4 hệ thống ngoài, chia theo "
+                 "nhóm như sơ đồ bối cảnh); còn lại vẽ một sơ đồ cho cả hệ thống")
     at = lambda el: f"{ARCH_FILE}:{el.line}"  # noqa: E731
     # Hạng Mở rộng: mỗi hệ thống con một sơ đồ; phần tử vẽ lại ở sơ đồ khác phải khai báo y hệt.
     els: list[C4El] = []

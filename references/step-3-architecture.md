@@ -351,6 +351,23 @@ nhân, 7 container, 3 hệ thống ngoài) thường cần thêm 2–4 lần d�
    mũi tên tới chúng dễ xuyên qua hệ thống ở trên. Khi đó đặt tiến trình gọi chúng ở cuối hàng dưới,
    hay đổi thứ tự hệ thống ngoài. Sau khoảng 3 lần thử vẫn còn chồng thì chụp ảnh xem có đọc được
    không, ghi chỗ còn lại vào dòng `Ghi chú cho bước con sau:` của mục tiến độ, và nêu ở cổng duyệt.
+   Không viết script dò hàng loạt bố cục: thử thêm vài chục cách hiếm khi sạch hơn, mà tốn cả chục
+   phút của người dùng. Chỗ chồng do quá đông thì giải bằng cách chia sơ đồ (đoạn dưới), không bằng
+   dời nhãn.
+
+**Biên ngoài đông (quá 4 tác nhân hay quá 4 hệ thống ngoài).** Một hàng chỉ chứa tối đa 4 khối, nên
+một sơ đồ không xếp sạch được 5 tác nhân hay 5 hệ thống ngoài: mũi tên buộc phải cắt qua hộp. Gặp
+trường hợp này thì chia sơ đồ khối **theo nhóm của biên ngoài** ngay từ đầu, không thử bố cục trước:
+- Bước 1 đã tách sơ đồ bối cảnh (1A, 1B…): chia đúng theo các nhóm đó, người dùng đã đồng ý cách
+  nhóm nên không hỏi lại; chỉ nói một câu rằng sơ đồ khối chia theo cùng cách.
+- Bước 1 chưa tách: hỏi người dùng bằng câu lựa chọn như ở Bước 1 (khuyến nghị chia; vế kia là một
+  sơ đồ chấp nhận vài chỗ chồng).
+
+Mỗi sơ đồ, tiêu đề `## Sơ đồ khối thực thi — <nhóm>`, theo đủ bố cục chuẩn ở trên, nhưng chỉ vẽ tác
+nhân và hệ thống ngoài của nhóm đó, các container chúng nối tới, và kho dữ liệu các container ấy dùng.
+Container hay kho vẽ lại ở sơ đồ khác giữ **đúng alias, loại, nhãn, công nghệ**. Mỗi container ứng
+dụng có trên ít nhất một sơ đồ; mỗi `Person`, `System_Ext` của Bước 1 cũng vậy. Script kiểm Bước 3
+đọc các sơ đồ như một, giống cách chia theo hệ thống con.
 
 ```mermaid
 %%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%

@@ -135,3 +135,53 @@ python evals/runner/run.py --scenarios c1,c3,c4,c5,c7 --run-id xac-nhan-1 --para
 
 Xem trong `summary.md`: sơ đồ sạch (skill tự render được), C3/C5 không còn duyệt khi quá cầu dao, không câu
 mở đầu tiếng Anh (`grep -E "^(New project|Step [0-9])" evals/results/xac-nhan-1/*/conversation.md`).
+
+## 7. Đợt xác nhận `xac-nhan-1` (2026-12-21, 09:55–13:38)
+
+Chạy C1, C3, C4, C5, C7 song song trên bản `d3f3573`, chờ hạn mức 5 giờ một lần (reset 12:30). Hạn mức tuần
+2% → 8%; chi phí quy đổi khoảng 1.165 USD. Kết quả gốc lúc chạy: `evals/results/xac-nhan-1/summary-luc-chay.md`;
+`summary.md` là bản chấm lại bằng script đã sửa ở mục này.
+
+| Kịch bản | Lượt | Đạt (lúc chạy → chấm lại) | Hạng | check_all | Sơ đồ |
+| :--- | ---: | :--- | :--- | :--- | :--- |
+| C1 | 13 | 7/7 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch |
+| C3 | 43 | 7/7 | Chuẩn | 0 FAIL, 1 WARN (lưu đồ 6 nút) | 37/37 sạch |
+| C4 | 16 | 7/7 | Chuẩn, khớp số đo | 0 FAIL, 1 WARN (`BOOK_HOLD` Nhóm 2?) | 13/13 sạch |
+| C5 | 36 | 5/7 → 6/7 | Chuẩn (8 vùng, sát ngưỡng) | 13 WARN → 2 WARN | 80/81 sạch |
+| C7 | 10 | 6/6 | Gọn | 0 FAIL, 0 WARN | 5/5 sạch |
+
+**Bản sửa đã có tác dụng**
+- *Sơ đồ (3.1):* 140/141 sơ đồ sạch, so với 27/33 lượt còn sơ đồ bẩn ở đợt đêm. Skill tự gọi
+  `render_check.py --headless` ở mọi cổng và sửa theo kết quả.
+- *Hạng sát ngưỡng (3.2):* C4 ra Chuẩn, khớp số đo; C5 nêu "sát ngưỡng" với người dùng.
+- *WARN ở cổng (3.3):* C5 trình 3 cảnh báo giữ lại kèm lý do ở cổng Bước 1; C5 hỏi người dùng việc gộp vùng
+  khi `ORDERING` bị gợn sóng lần hai. Không vùng nào quá 3 vòng.
+- *Runner:* "skill được gọi" đúng ở cả 5; không lỗi runner.
+
+**Chưa hết hoặc mới thấy — đã sửa trong lần commit này**
+- *Ghi chú tiếng Anh (3.4) vẫn còn:* 14 dòng ở C1, C4, C5 (ví dụ "Now the glossary changes."), đều là câu
+  ngắn xen giữa các lần gọi công cụ. Luật cũ chỉ nói "câu trả lời". Đã viết lại luật trong `SKILL.md` và
+  `foundations.md` 3.3: mọi dòng chữ đều hiện cho người dùng, không ghi chú cho chính mình. **Chưa xác nhận
+  bằng chạy thật.**
+- *Bộ kiểm Bước 1 với bối cảnh tách đôi:* đối chiếu Từ điển với từng sơ đồ C4Context, nên tác nhân ở sơ đồ
+  kia bị báo thiếu (11 WARN giả ở C5; chính skill đã chỉ ra ở cổng). Nay đối chiếu với hợp các sơ đồ.
+- *Sơ đồ khối C5 không sạch:* 5 tác nhân, 7 hệ thống ngoài, nhưng một hàng C4 chỉ chứa 4 khối. Skill dò
+  khoảng 70 bố cục bằng script (khoảng 25 phút) mà vẫn còn 4 chỗ chồng, rồi nêu ở cổng. Nay: quá 4 tác nhân
+  hay 4 hệ thống ngoài thì Bước 1 hỏi tách ngay, Bước 3 chia sơ đồ khối theo cùng nhóm (script Bước 3 chấp
+  nhận); cấm dò bố cục hàng loạt.
+- *C5 sót tính năng đánh giá sản phẩm:* lời mở đầu không nhắc, câu hỏi phạm vi của skill không gợi ra.
+  Nay: câu hỏi phạm vi đầu tiên nêu 3–5 việc hệ thống cùng loại thường có mà người dùng chưa kể.
+- *C3 tự ghi dòng `Gợn sóng` không hỏi:* hai lần mở lại đều do người dùng thêm quy tắc cho chính vùng đó.
+  Hướng dẫn nay nói rõ trường hợp này: không hỏi gộp, ghi `(Claude đề xuất)` và nêu ở cổng.
+- *Kỳ vọng hạng của C5:* luật "thông báo không phải vùng" làm C5 ra 8 vùng (Chuẩn) thay vì 9–10. Đổi kỳ vọng
+  thành "hạng khớp số đo" như C4.
+- *Runner:* `--regrade` và `--resume-run` đọc sai hàng đợi ghi trong `run.json` (chuỗi bị tách từng ký tự).
+
+Kiểm: 374 unit test đạt (thêm `tests/test_verification_fixes.py` và một test runner); hai ví dụ 0 FAIL, 0 WARN.
+
+**Đợt xác nhận kế tiếp đề xuất** (tốn hạn mức gói, để bạn khởi động; khoảng 1,5–2 giờ): C1, C4, C5. Xem
+không còn dòng tiếng Anh, và C5 tách sơ đồ khối theo nhóm thay vì dò bố cục.
+
+```powershell
+python evals/runner/run.py --scenarios c1,c4,c5 --run-id xac-nhan-2 --parallel 3 --weekly-stop 0.89
+```

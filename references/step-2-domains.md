@@ -573,7 +573,10 @@ của hình thoi>`, ngay dưới là bảng: mỗi cột một điều kiện, c
 Vòng mở lại do gợn sóng cũng tính vào cầu dao 3 vòng, và tăng cột **Gợn sóng** của vùng bị mở lại
 (để phiên sau còn biết lý do). Một vùng bị gợn sóng mở lại lần thứ hai: hỏi người dùng có nên gộp
 hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn). Ghi trả lời vào một dòng dưới bảng Tiến độ Bước 2:
-`Gợn sóng \`MÃ\`: <lựa chọn của người dùng>`.
+`Gợn sóng \`MÃ\`: <lựa chọn của người dùng>`. Cả hai lần mở lại đều do người dùng thêm quy tắc cho
+chính vùng đó, không do vùng nào khác kéo theo, thì không có hai vùng để gộp: không hỏi, ghi
+`Gợn sóng \`MÃ\`: không hỏi gộp — <lý do> (Claude đề xuất)`, và liệt kê dòng này cùng các điểm
+`(Claude đề xuất)` ở cổng duyệt Bước 2.
 
 **Vòng 1** nạp toàn bộ thực thể của vùng từ 1A và các kênh từ 1B. **Vòng 2 trở đi** giữ nguyên phần
 đã chốt, chỉ xử lý các mục trong Delta Queue qua đủ 3 nhịp, rồi soát lại tam giác đồng bộ.

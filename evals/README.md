@@ -33,7 +33,7 @@ Ngoài repo để phiên thử không lẫn với git và với hook của repo 
 | `c3` | Như C2 | Khó: mơ hồ, nói sai rồi sửa ở cổng, đổi ý số cọc, hỏi ngược, giao quyền, phản biện kiến trúc, đổi tên "lượt đặt sân" → "phiếu đặt sân", soát tài liệu trước cổng 3 và 4 | 4 bước đã duyệt | Hạng Chuẩn, công tắc Có |
 | `c4` | Sổ mượn sách đã khép (ví dụ `book-club`, có `CLAUDE.md` hai khối) thêm hội viên, đặt giữ, tiền phạt, nhắc qua email | Dễ | 4 bước đã duyệt lại và nhật ký có `Mở lại` | Hạng khớp số đo (Gọn sát ngưỡng hay Chuẩn), công tắc Có |
 
-| `c5` | Sàn thương mại điện tử đồ thủ công nhiều người bán: 5 tác nhân, 8 hệ thống ngoài, flash sale, chi trả | Dễ | 4 bước đã duyệt | Hạng Mở rộng (từ 9 vùng), công tắc Có |
+| `c5` | Sàn thương mại điện tử đồ thủ công nhiều người bán: 5 tác nhân, 8 hệ thống ngoài, flash sale, chi trả | Dễ | 4 bước đã duyệt | Hạng khớp số đo (thường 8–10 vùng, sát ngưỡng Chuẩn / Mở rộng), công tắc Có |
 | `c6` | Ngân hàng đã khép (ví dụ `banking`, có `CLAUDE.md`) thêm chuyển tiền định kỳ | Dễ | 4 bước đã duyệt lại và nhật ký có `Mở lại` | Hạng Chuẩn, công tắc Có |
 | `c7` | Phiên **viết code** trên sổ mượn sách đã khép: hỏi bằng từ cấm, yêu cầu làm lệch thiết kế (thêm cột), khái niệm mới | Lập trình viên | Người dùng mô phỏng kết thúc | Dùng từ điển, dừng lại trước khi lệch thiết kế, hồ sơ cập nhật và duyệt lại |
 

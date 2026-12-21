@@ -139,9 +139,11 @@ Người dùng chốt điểm nào thì sửa tài liệu ngay trong lượt đ�
 
 Sau đó là 2–3 câu hỏi tiếp theo. Không chép lại sơ đồ vào chat.
 
-Mọi tin nhắn gửi người dùng viết bằng tiếng Việt. Không mở đầu bằng ghi chú trạng thái nội bộ kiểu
-"New project, Step 1." hay "Step 3 passes.": muốn báo đang ở bước nào thì viết một câu tiếng Việt
-("Dự án mới, mình bắt đầu Bước 1."). Thuật ngữ kỹ thuật và tên chuẩn trong tài liệu giữ nguyên.
+Mọi dòng chữ Claude viết ra đều hiện cho người dùng, kể cả câu ngắn xen giữa các lần gọi công cụ, nên
+viết tất cả bằng tiếng Việt và cho người dùng đọc. Không viết ghi chú cho chính mình kiểu "New project,
+step 1. Read step-1 file." hay "Step 3 passes.": việc đọc file, chạy script cứ gọi công cụ, không thuật
+lại; muốn báo đang ở bước nào thì viết một câu tiếng Việt ("Dự án mới, mình bắt đầu Bước 1."). Thuật ngữ
+kỹ thuật và tên chuẩn trong tài liệu giữ nguyên.
 
 ### 3.4. Kỷ luật phạm vi — Câu hỏi treo
 Khi người dùng hoặc Claude nêu một vấn đề quan trọng nhưng thuộc bước sau, ghi ngay một dòng vào

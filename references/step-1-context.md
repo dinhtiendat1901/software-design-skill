@@ -79,7 +79,11 @@ duyệt (`foundations.md` mục 4).
 ## 4. Quy chuẩn: Sơ đồ bối cảnh (`C4Context`) + Phạm vi
 
 Thường chỉ **một** sơ đồ `C4Context` cho cả hệ thống. Chỉ tách nhiều sơ đồ khi hệ sinh thái gồm
-nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng trước.
+nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng trước. Một hàng của sơ đồ chứa tối đa 4 khối,
+nên **quá 4 tác nhân hay quá 4 hệ thống ngoài** thì một sơ đồ không xếp sạch được: hỏi ngay câu tách
+(khuyến nghị tách theo nhóm luồng, ví dụ 1A mua bán, 1B tiền và thông báo; vế kia là một sơ đồ chấp
+nhận vài chỗ chồng), không thử bố cục trước. Mỗi tác nhân, hệ thống ngoài có trên ít nhất một sơ đồ;
+hệ thống trung tâm vẽ y hệt ở mọi sơ đồ. Bước 3 chia sơ đồ khối theo đúng các nhóm này.
 
 | Phần tử | Cú pháp | Quy tắc | Lỗi cần chặn |
 | :--- | :--- | :--- | :--- |
@@ -98,6 +102,11 @@ chủ động loại ra, để khỏi bàn lại.
   không ảnh hưởng thiết kế và người dùng không biết thì ghi `— chưa xác định`; việc đó đơn giản là không ai
   làm thì ghi `— không ai làm (<lý do ngắn>)`.
 - Hai cột không cần cùng số dòng. Ô trống để trống.
+- Lời mở đầu của người dùng thường chỉ kể những việc nổi bật. Câu hỏi phạm vi đầu tiên nên nêu 3–5
+  việc mà hệ thống cùng loại thường có nhưng người dùng chưa nhắc, để họ xếp vào trong hay ngoài phạm
+  vi. Ví dụ với sàn thương mại điện tử: đánh giá sản phẩm, chat người mua – người bán, chuyển dữ liệu
+  cũ, hóa đơn điện tử. Việc bị quên mà lộ ra ở Bước 1 thì chỉ thêm một dòng; lộ ra sau khi thiết kế
+  đã khép thì phải mở lại nhiều bước.
 
 Cú pháp và bố cục đã kiểm render (Mermaid 11.17):
 ```mermaid

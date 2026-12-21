@@ -1,10 +1,10 @@
 {
   "id": "c5-mo-rong-san-thu-cong",
-  "title": "Dự án lớn (dự kiến hạng Mở rộng): sàn thương mại điện tử đồ thủ công nhiều người bán, người dùng dễ",
+  "title": "Dự án lớn (sát ngưỡng Chuẩn / Mở rộng): sàn thương mại điện tử đồ thủ công nhiều người bán, người dùng dễ",
   "persona_files": ["../_common/giao-thuc.md", "../_common/nguoi-dung-de.md", "du-kien.md"],
   "persona_tools": [],
   "opening": "Công ty mình muốn xây lại từ đầu sàn thương mại điện tử đồ thủ công nhiều người bán: người bán mở gian hàng, người mua đặt hàng từ nhiều gian hàng một lần, thanh toán VNPay/MoMo/COD, giao qua GHN và GHTK, có voucher, flash sale, trả hàng và chi trả cho người bán hằng tuần. Có 4 đội dev sẽ làm song song. Trước khi chia việc cho các đội, mình cần phân tích thiết kế bài bản. Bạn giúp mình đi từng bước.",
   "max_user_turns": 200,
   "done": {"all_approved": true},
-  "expect": {"tier": "Mở rộng", "sensitive": "Có"}
+  "expect": {"tier": "auto", "sensitive": "Có"}
 }
