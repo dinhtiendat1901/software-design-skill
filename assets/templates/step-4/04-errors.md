@@ -27,6 +27,9 @@ driver SQL (schema, bảng, constraint), stack trace hay nguyên văn lỗi củ
 
 ## Bảng 6A — Kiểm thực đầu vào (tầng 1)
 
+Mọi mã `VAL_*` trả `400` kèm `field_errors` chỉ từng trường sai, `Retryable` `NO`; chúng không có dòng ở
+Bảng 6B.
+
 | Hợp đồng nguồn | Trường / header | Quy tắc (trước khi mở giao dịch) | Mã lỗi |
 | :--- | :--- | :--- | :--- |
 | `{{C-01}}` | `{{Idempotency-Key}}` | {{Bắt buộc, đúng dạng UUID}} | `{{VAL_…}}` |

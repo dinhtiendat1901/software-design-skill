@@ -4,6 +4,11 @@ dist/
 # Render checks and other throwaway output
 scratch/
 
+# Test suite (evals/): Python env with Playwright, headless Chromium, run results
+evals/.venv/
+evals/.browsers/
+evals/results/
+
 # Tooling caches
 __pycache__/
 *.pyc

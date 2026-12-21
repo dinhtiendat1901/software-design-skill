@@ -796,6 +796,8 @@ def check_common(ctx: Ctx, texts: dict[str, str], state_text: str) -> None:
                     rep.add(level, 9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền ({sub}): {m.group(0)}")
             if s1.ASSUMPTION_RE.search(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if s1.KEPT_ASSUMPTION_RE.search(line):
+                rep.info(9, f"{name}:{no}", s1.KEPT_MSG)
             if s1.PROPOSAL_RE.search(line):
                 if approved:
                     rep.warn(9, f"{name}:{no}", "Bước 3 đã duyệt nhưng còn nhãn (Claude đề xuất) — bỏ nhãn, ghi điểm "

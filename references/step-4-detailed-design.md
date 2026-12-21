@@ -487,7 +487,10 @@ erDiagram
   bảng làm sơ đồ thu nhỏ khó đọc (trang render báo tỉ lệ dưới 0,5) thì tách các bảng Nhóm 3 đứng riêng
   sang khối thứ hai, tiêu đề `## Schema \`<schema>\` — bảng Nhóm 3`. Khối gồm nhiều bảng không quan hệ
   (Mermaid xếp chúng thành một hàng ngang) thì thêm dòng `direction LR` ngay dưới `erDiagram` để chúng
-  xếp dọc. Khối có quan hệ mà vẫn quá rộng cũng thử `direction LR` trước khi tách.
+  xếp dọc. Khối có quan hệ mà vẫn quá rộng cũng thử `direction LR` trước khi tách. Vẫn quá rộng thì
+  tách theo cụm bảng quan hệ chặt, mỗi cụm một khối dưới tiêu đề `## Schema \`<schema>\` — <tên cụm>`
+  (script gộp mọi khối của cùng schema). Quan hệ sang bảng ở cụm khác không vẽ đường: chú thích cột
+  khóa ngoại đã ghi bảng đích (`"FK → <bảng>"`).
 - **Thuộc tính:** `<kiểu> <cột> [PK|FK|UK] "<ràng buộc, chú thích>"`. Kiểu không ngoặc, không dấu phẩy,
   theo hệ quản trị:
 
@@ -509,7 +512,8 @@ erDiagram
   mở đầu `Nhóm 1: <THỰC THỂ>`, `Nhóm 2: <THỰC THỂ>` (tên chuẩn của Chặng 2) hay `Nhóm 3: <MẦM>`. Nhờ vậy
   mỗi thực thể Chặng 2 khớp đúng một bảng. Bảng chỉ ghi thêm ghi thêm chữ `chỉ ghi thêm`.
 - **Khóa ngoại** chỉ trong cùng schema; nhãn quan hệ là tên cột khóa ngoại kèm `(FK)`. Tham chiếu sang
-  schema khác là cột thường có `Ref: <schema>.<bảng> (No FK)`.
+  schema khác là cột thường có `Ref: <schema>.<bảng> (No FK)`. Ngược lại, tham chiếu tới bảng **cùng**
+  schema luôn là khóa ngoại thật (`FK`), không ghi `Ref:` (hạng Gọn chung schema `main` cũng vậy).
 - `status`: `varchar_N` + `CHECK IN (…)` liệt kê đúng tập trạng thái của vòng đời Bước 2.
 - Ngay dưới mỗi sơ đồ, không cần bảng giải thích cột: chú thích đã đủ (trừ bảng Ràng buộc ghép nếu có).
 
@@ -555,7 +559,9 @@ erDiagram
   ở mọi biên. Script nhận trường tiền theo tên (`amount`, `price`, `fee`, `fare`, `balance`, `total`,
   `cost`, đuôi `_amount`, `_price`…).
 - Mỗi phương thức của `*Port` ghi việc hay thanh toán trả kiểu kết quả có `UNKNOWN_TIMEOUT`; không trả
-  `boolean`. Biên 2 không có kiểu tên `*Entity`, `*Repository`, `Session`, `EntityManager`.
+  `boolean`. Phương thức không ghi gì ở đối tác (kiểm chữ ký thông báo đối tác gửi tới, tính toán tại chỗ)
+  được trả kiểu không có `UNKNOWN_TIMEOUT` khi có ghi chú `// Không ghi ở đối tác: <lý do>` ngay trên dòng
+  đó; tra cứu qua mạng thì vẫn nên có nhánh `UNKNOWN_TIMEOUT`. Biên 2 không có kiểu tên `*Entity`, `*Repository`, `Session`, `EntityManager`.
 - Hợp đồng Loại `Lệnh ghi` có header `Idempotency-Key`, hay dòng `// Không Idempotency-Key: <lý do>`
   (chỉ khi Giao dịch nhạy cảm `Có`).
 
@@ -733,8 +739,10 @@ trống mẫu), đang làm thì WARN, đã chốt (hay `--gate`) thì FAIL. Vài
 WARN: tên bảng `snake_case`, số cột `sequenceDiagram`, chỉ mục trên bảng chỉ ghi thêm. Script chạy lại
 script kiểm Bước 3 (và qua đó Bước 2): tài liệu trước phải vẫn đạt; WARN còn lại của Bước 2, 3 hiện
 thành INFO. Cú pháp Mermaid do script render kiểm. Cách đọc kết quả và dùng script render: như
-`step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`); sơ đồ `small` (quá rộng)
-thì tách hay rút nhãn trước cổng duyệt.
+`step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`; không có công cụ trình
+duyệt thì thay `--serve 0` bằng `--headless`); sơ đồ `small` (quá rộng) thì tách hay rút nhãn trước cổng
+duyệt: `erDiagram` theo mục 8, `sequenceDiagram` bớt cột (gộp hai `participant` cùng tầng) hay tách thành
+hai luồng nối nhau.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |

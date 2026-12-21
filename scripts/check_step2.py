@@ -49,6 +49,8 @@ NO_STATE_RE = re.compile(r"Không vẽ vòng đời:\s*`?([A-Z][A-Z0-9_]*)`?")
 NO_REL_RE = re.compile(r"Không có quan hệ:\s*`?([A-Z][A-Z0-9_]*)`?")
 NOTE_LINE_RE = re.compile(r"^\s*(Đang chờ người dùng|Ghi chú cho bước con sau):")
 WAITING_LINE_RE = re.compile(r"^\s*Đang chờ người dùng:", re.MULTILINE)
+# Lựa chọn của người dùng ở cầu dao 3 vòng / gợn sóng lần hai (step-2 mục 10), ghi dưới bảng tiến độ.
+DECISION_LINE_RE = re.compile(r"^\s*(Cầu dao|Gợn sóng)\s+`?([A-Z][A-Z0-9_]*)`?[^:\n]*:\s*(\S.*)$", re.MULTILINE)
 TIME_LABEL_RE = re.compile(r"^\s*(Hết|Quá)\b")
 DT_RE = re.compile(r"\bDT-([A-Z][A-Z0-9_]*)-(\d{2,})\b")
 INV_RE = re.compile(r"^INV-(?P<code>[A-Z][A-Z0-9_]*)-\d{2,}$")
@@ -541,6 +543,7 @@ class Ctx:
     tier1: dict[str, dict] = field(default_factory=dict)
     owner_1a: dict[str, str] = field(default_factory=dict)  # thực thể → mã vùng trên 1A
     progress: dict[str, dict] = field(default_factory=dict)
+    decisions: dict[tuple[str, str], str] = field(default_factory=dict)  # (Cầu dao|Gợn sóng, mã vùng) → lựa chọn
     map_status: str | None = None
     map_approved_before: bool = False  # nhật ký có dòng Duyệt bản đồ vùng hay Bước 2: đang mở lại, vùng đã có nội dung
     single: bool = False  # một vùng (mọi hạng): không có Sơ đồ 1A, 1B và điểm duyệt bản đồ vùng
@@ -655,6 +658,8 @@ def load_progress(ctx: Ctx, text: str) -> None:
         rep.fail(9, STATE_FILE, "thiếu bảng tiến độ Bước 2 (cột 'Mã vùng', 'Trạng thái', 'Vòng', 'Việc còn dở')")
         return
     ci = {k: col(t, k) for k in ("Thứ tự", "Mã vùng", "Vai trò", "Trạng thái", "Vòng", "Gợn sóng", "Việc còn dở")}
+    for dm in DECISION_LINE_RE.finditer(section(text, "Tiến độ Bước 2") or ""):
+        ctx.decisions[(dm.group(1), dm.group(2))] = dm.group(3).strip()
     if not WAITING_LINE_RE.search(section(text, "Tiến độ Bước 2") or text):
         rep.warn(9, STATE_FILE, "thiếu dòng 'Đang chờ người dùng: …' dưới bảng tiến độ — phiên sau dựa vào nó để hỏi tiếp")
     for line, cells in t.rows:
@@ -1401,10 +1406,22 @@ def check_progress(ctx: Ctx) -> None:
         except ValueError:
             rounds = None
             rep.warn(9, at, f"{code}: cột Vòng phải là số (đang là '{p['rounds']}')")
-        if p["ripples"].isdigit() and int(p["ripples"]) >= 2 and status != "Đã khóa":
-            rep.warn(9, at, f"{code}: bị gợn sóng mở lại {p['ripples']} lần — hỏi người dùng có nên gộp vùng này với vùng gây gợn sóng không")
+        if p["ripples"].isdigit() and int(p["ripples"]) >= 2:
+            chosen = ctx.decisions.get(("Gợn sóng", code))
+            if chosen:
+                rep.info(9, at, f"{code}: gợn sóng {p['ripples']} lần — người dùng đã chọn: {chosen[:60]}")
+            elif status != "Đã khóa" or ctx.gate:
+                rep.add("FAIL" if ctx.gate else "WARN", 9, at,
+                        f"{code}: bị gợn sóng mở lại {p['ripples']} lần — hỏi người dùng có nên gộp vùng này với vùng gây "
+                        f"gợn sóng không, rồi ghi dòng 'Gợn sóng `{code}`: <lựa chọn>' dưới bảng tiến độ")
         if rounds is not None and rounds > 3:
-            rep.warn(9, at, f"{code}: đã {rounds} vòng — quá cầu dao 3 vòng, phải hỏi người dùng tách vùng hay thu phạm vi")
+            chosen = ctx.decisions.get(("Cầu dao", code))
+            if chosen:
+                rep.info(9, at, f"{code}: {rounds} vòng — người dùng đã chọn ở cầu dao: {chosen[:60]}")
+            else:
+                rep.add("FAIL" if ctx.gate else "WARN", 9, at,
+                        f"{code}: đã {rounds} vòng — quá cầu dao 3 vòng, phải hỏi người dùng tách vùng hay thu phạm vi, "
+                        f"rồi ghi dòng 'Cầu dao `{code}`: <lựa chọn>' dưới bảng tiến độ")
         delta_empty = p["delta"] in ("", "—", "-")
         if status == "Đã khóa" and not delta_empty:
             rep.fail(9, at, f"{code}: đã khóa nhưng còn việc dở: {p['delta'][:60]}")
@@ -1488,6 +1505,8 @@ def check_common(ctx: Ctx, texts: dict[str, str]) -> None:
                 continue  # dòng ghi chú tiến độ nhắc lại câu đang hỏi, không phải nội dung
             if s1.ASSUMPTION_RE.search(line):
                 rep.warn(11, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if s1.KEPT_ASSUMPTION_RE.search(line):
+                rep.info(11, f"{name}:{no}", s1.KEPT_MSG)
             if s1.PROPOSAL_RE.search(line):
                 rep.info(11, f"{name}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở điểm duyệt")
 

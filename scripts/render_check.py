@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Render mọi khối Mermaid trong thư mục tài liệu thiết kế và dò lỗi hiển thị.
 
-Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE] [--serve PORT]
+Dùng:   python render_check.py [thư mục tài liệu] [--only MẪU]... [--out FILE] [--serve PORT | --headless [--json FILE]]
         --serve 0: tự chọn cổng trống; đọc cổng thật từ dòng "Mở http://…" in ra.
+        --headless: không cần trình duyệt của Claude — tự mở Chromium không giao diện bằng Playwright, in danh
+                sách sơ đồ lỗi rồi thoát (0: mọi sơ đồ sạch và không quá rộng; 1: có sơ đồ cần sửa; 2: không
+                chạy được). Python đang chạy không có Playwright thì dùng Python ở biến môi trường
+                SOFTWARE_DESIGN_RENDER_PYTHON nếu có; không có thì báo cách cài (pip install playwright,
+                python -m playwright install chromium) và thoát mã 2.
         --only: chỉ render file khớp mẫu (đường dẫn tương đối, vd. "02-domains.md", "domains/*");
                 Bước 2 dùng để bỏ qua sơ đồ của bước đã duyệt.
         (mặc định thư mục: docs/design; FILE: <thư mục tạm>/software-design-render/<mã>/index.html)
@@ -31,13 +36,17 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import functools
 import hashlib
 import http.server
 import json
+import os
 import re
 import socket
+import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -435,17 +444,87 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--serve", type=int, metavar="PORT",
                     help="phục vụ thư mục chứa trang qua http://127.0.0.1:PORT/ (chặn tới khi dừng); "
                          "0 = tự chọn cổng trống")
+    ap.add_argument("--headless", action="store_true",
+                    help="render bằng Chromium không giao diện (Playwright), in kết quả rồi thoát")
+    ap.add_argument("--json", type=Path, default=None, help="cùng --headless: ghi kết quả đầy đủ ra file này")
     args = ap.parse_args(argv[1:])
     directory = Path(args.directory)
     if not directory.is_dir():
         print(f"Không thấy thư mục {directory}")
         return 2
     out = args.out or default_out(directory)
+    if args.headless:
+        return headless(argv, directory, out, args.only, args.json)
     count = build(directory, out, args.only)
     print(f"{count} khối Mermaid → {out}")
     if args.serve is not None:
         return serve(directory, out, args.serve, args.only)
     return 0
+
+
+def problems_of(r: dict) -> list[str]:
+    """Các lỗi của một sơ đồ, theo thứ tự nặng tới nhẹ (rỗng khi sơ đồ sạch và đọc được)."""
+    out = []
+    if not r.get("ok"):
+        out.append("lỗi cú pháp: " + str(r.get("error") or "không render được")[:200])
+    if r.get("missing"):
+        out.append("thiếu nhãn: " + ", ".join(map(str, r["missing"]))[:200])
+    if r.get("overlaps"):
+        more = f" (và {len(r['overlaps']) - 3} chỗ nữa)" if len(r["overlaps"]) > 3 else ""
+        out.append("chồng/xuyên: " + "; ".join(map(str, r["overlaps"][:3])) + more)
+    if r.get("small"):
+        out.append(f"quá rộng: đọc ở khung 1000 px chữ còn {r.get('scale')} cỡ — tách nhỏ, bớt cột hay rút chú thích")
+    if r.get("hidden"):
+        out.append("render lúc trang ẩn, kết quả không đáng tin")
+    return out
+
+
+def headless(argv: list[str], directory: Path, out: Path, only: list[str] | None, json_path: Path | None) -> int:
+    """Render bằng Chromium không giao diện của Playwright; dùng khi phiên không có công cụ trình duyệt."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        alt = os.environ.get("SOFTWARE_DESIGN_RENDER_PYTHON")
+        if alt and Path(alt).exists() and Path(alt).resolve() != Path(sys.executable).resolve():
+            return subprocess.run([alt, str(Path(__file__).resolve()), *argv[1:]]).returncode
+        print("Không render được: Python này chưa có Playwright. Cài bằng `pip install playwright` rồi "
+              "`python -m playwright install chromium`, hoặc đặt SOFTWARE_DESIGN_RENDER_PYTHON trỏ tới Python đã có "
+              "Playwright. Không cài được thì dùng --serve với công cụ trình duyệt, hay nhắc người dùng tự xem sơ đồ.")
+        return 2
+    count = build(directory, out, only)
+    handler = functools.partial(_QuietHandler, directory=str(out.parent))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/{out.name}")
+                page.wait_for_selector('body[data-done="1"]', timeout=240_000, state="attached")
+                results = page.evaluate("window.__renderResults") or []
+            finally:
+                browser.close()
+    except Exception as exc:  # noqa: BLE001 — thiếu Chromium, mất mạng (Mermaid tải từ CDN)…
+        print(f"Không render được: {type(exc).__name__}: {str(exc)[:300]}")
+        return 2
+    finally:
+        httpd.shutdown()
+    bad = [(r, problems_of(r)) for r in results]
+    bad = [(r, p) for r, p in bad if p]
+    print(f"{count} khối Mermaid: {sum(1 for r in results if r.get('ok'))} render được, "
+          f"{sum(1 for r in results if r.get('clean'))} sạch, {sum(1 for r in results if r.get('small'))} quá rộng")
+    for r, probs in bad:
+        print(f"- {r.get('source')} ({r.get('kind')}): " + " | ".join(probs))
+    if json_path:
+        json_path.write_text(json.dumps({"directory": str(directory), "results": results}, ensure_ascii=False,
+                                        indent=1), encoding="utf-8")
+    return 1 if bad else 0
+
+
+class _QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):  # không in log truy cập
+        pass
 
 
 def default_out(directory: Path) -> Path:

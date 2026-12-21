@@ -21,7 +21,7 @@ erDiagram
 
     books {
         integer book_id PK "Nhóm 1: BOOK"
-        text book_code UK "NOT NULL"
+        text book_code UK "NOT NULL, CHECK length <= 20"
         text title "NOT NULL, CHECK length <= 200"
         text author "NOT NULL, CHECK length <= 120"
         text created_at "NOT NULL"
@@ -41,7 +41,7 @@ erDiagram
 | :--- | :--- | :--- |
 | `INV-LENDING-01` | Chỉ mục duy nhất một phần `uq_open_loan_per_book (book_id) WHERE returned_at IS NULL` | 04-data.md: main.loans |
 | `INV-LENDING-02` | `UK book_code` | 04-data.md: main.books |
-| `INV-LENDING-03` | `UPDATE loans SET returned_at = ? WHERE loan_id = ? AND returned_at IS NULL`; 0 dòng là đã trả | 04-contracts.md: C-03 |
+| `INV-LENDING-03` | Đọc lượt mượn theo `loan_id` (không có → `DOM_LOAN_NOT_FOUND`), rồi `UPDATE loans SET returned_at = ? WHERE loan_id = ? AND returned_at IS NULL`; 0 dòng là đã trả | 04-contracts.md: C-03 |
 
 ## Chỉ mục vật lý (Mục 2B — chốt ở 4.3)
 

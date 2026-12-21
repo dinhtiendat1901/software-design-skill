@@ -1,0 +1,10 @@
+{
+  "id": "c2-chuan-dat-san",
+  "title": "Dự án Chuẩn có tiền: đặt sân cầu lông 2 cơ sở, người dùng dễ",
+  "persona_files": ["../_common/giao-thuc.md", "../_common/nguoi-dung-de.md", "../_facts/dat-san-cau-long.md"],
+  "persona_tools": [],
+  "opening": "Mình có 2 cơ sở sân cầu lông, muốn làm hệ thống cho khách đặt sân online, trả cọc qua VNPay, nhân viên quầy check-in. Giờ khách đặt qua điện thoại hay bị trùng lịch lắm. Trước khi cho dev code, mình muốn phân tích thiết kế bài bản từ đầu. Bạn giúp mình nhé.",
+  "max_user_turns": 110,
+  "done": {"all_approved": true},
+  "expect": {"tier": "Chuẩn", "sensitive": "Có"}
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Kiểm cả hồ sơ thiết kế một lượt: chạy script kiểm của mọi bước đã bắt đầu (skill software-design).
 
-Dùng:   python check_all.py [thư mục tài liệu]   (mặc định: docs/design)
+Dùng:   python check_all.py [thư mục tài liệu] [--verbose]   (mặc định: docs/design)
+        --verbose, -v: in đủ mọi FAIL và cả nội dung từng WARN (mặc định chỉ in số WARN).
         -h, --help: in trợ giúp này.
 Đọc trạng thái các bước trong README.md. Bước 'Đã duyệt', 'Chờ duyệt', 'Cần rà lại' chạy với --gate
 (tài liệu đã khép phải sạch); bước 'Đang làm' chạy chế độ thường; bước 'Chưa bắt đầu' bỏ qua.
@@ -73,6 +74,7 @@ def main(argv: list[str]) -> int:
         return 0
     args = [a for a in argv[1:] if not a.startswith("-")]
     directory = Path(args[0]) if args else Path("docs/design")
+    verbose = "--verbose" in flags or "-v" in flags
     rows, code = run(directory)
     if code == 2:
         print(f"Không đọc được bảng trạng thái các bước trong {directory / s1.STATE_FILE}")
@@ -86,6 +88,9 @@ def main(argv: list[str]) -> int:
         print(f"       FAIL {scale.upgrade_message(prof, rec, why)}")
     elif verdict == "hạ":
         print(f"       INFO số đo hợp hạng {rec}; chỉ hạ hạng khi người dùng muốn")
+    near = scale.near_boundary(measures, rec)
+    if near and verdict in ("khớp", "chưa ghi"):
+        print(f"       INFO sát ngưỡng: {'; '.join(near)}")
     print()
     for step, status, mode, rep in rows:
         if rep is None:
@@ -95,10 +100,14 @@ def main(argv: list[str]) -> int:
         fails = [i for i in own if i.level == "FAIL"]
         warns = sum(1 for i in own if i.level == "WARN")
         print(f"Bước {step}: {status} — {mode}: {len(fails)} FAIL, {warns} WARN")
-        for issue in fails[:MAX_LINES]:
+        shown = fails if verbose else fails[:MAX_LINES]
+        for issue in shown:
             print(f"       FAIL {issue.where}  {issue.msg}")
-        if len(fails) > MAX_LINES:
-            print(f"       … và {len(fails) - MAX_LINES} FAIL nữa — chạy check_step{step}.py để xem đủ")
+        if len(fails) > len(shown):
+            print(f"       … và {len(fails) - len(shown)} FAIL nữa — chạy check_step{step}.py hay thêm --verbose để xem đủ")
+        if verbose:
+            for issue in (i for i in own if i.level == "WARN"):
+                print(f"       WARN {issue.where}  {issue.msg}")
     print("\nKết quả: " + ("có FAIL — hồ sơ chưa khớp" if code else "không có FAIL"))
     return code
 

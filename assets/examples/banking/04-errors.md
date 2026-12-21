@@ -52,6 +52,9 @@ hay trong Background Worker, không trả cho client.
 | `DOM_ACCOUNT_NOT_ACTIVE` | Tầng 2 — `INV-LEDGER-05` (Luồng 2) | `422` | `NO` | Rollback TX 2; lệnh `FAILED`, bản ghi chống trùng `FAILED` |
 | `DOM_INSUFFICIENT_FUNDS` | Tầng 2 — `INV-LEDGER-01` (Luồng 2) | `422` | `NO` | Rollback TX 2, nhả khóa dòng tài khoản; lệnh `FAILED`, bản ghi chống trùng `FAILED` |
 | `DOM_ORDER_NOT_FUNDS_HELD` | Tầng 2 — `INV-PAYMENT-02` (Luồng 2) | `409` | `NO` | Không gửi; giải tỏa khoản giữ vừa tạo |
+| `DOM_TRANSFER_ORDER_NOT_FOUND` | Tầng 2 — `transfer_order_id` không có, hay lệnh không thuộc khách đang gọi (`C-02`, `C-03`, `C-04`) | `404` | `NO` | Không đổi |
+| `DOM_ACCOUNT_NOT_FOUND` | Tầng 2 — `account_id` không có, hay tài khoản không thuộc khách đang gọi (`C-05`) | `404` | `NO` | Không đổi |
+| `DOM_DISCREPANCY_CASE_NOT_FOUND` | Tầng 2 — `case_id` không có trong `discrepancy_cases` (`C-07`) | `404` | `NO` | Không đổi |
 | `DOM_ORDER_NOT_CANCELLABLE` | Tầng 2 — `INV-PAYMENT-03` (`C-03`) | `409` | `NO` | Không đổi |
 | `DOM_ORDER_ALREADY_CLOSED` | Tầng 2 — `INV-PAYMENT-04` (Luồng 5) | Nội bộ | `NO` | Không đổi; kết quả đến muộn ghi vào `external_call_logs` |
 | `DOM_HOLD_PENDING_RECON` | Tầng 2 — `INV-LEDGER-02` (`C-11`) | Nội bộ | `NO` | Khoản giữ giữ nguyên `EXPIRED_PENDING_RECON` |

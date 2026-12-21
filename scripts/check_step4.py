@@ -51,6 +51,8 @@ MONEY_TOKENS = {"amount", "amounts", "balance", "balances", "price", "prices", "
                 "cost", "costs", "money", "deposit", "deposits", "refund", "refunds", "payout", "subtotal"}
 TS_NUMBER_FIELD_RE = re.compile(r"(?:^\s*|[{;,(]\s*)(?P<f>[A-Za-z_]\w*)\??\s*:\s*(?P<t>number|float|double)\b")
 TS_METHOD_RE = re.compile(r"^\s*(?P<m>[a-z]\w*)\s*\([^)]*\)\s*:\s*(?:Promise\s*<\s*)?(?P<t>[A-Za-z_]\w*)", re.MULTILINE)
+NO_PARTNER_WRITE_RE = re.compile(r"//\s*Không ghi ở đối tác\s*:", re.IGNORECASE)
+PATH_PARAM_RE = re.compile(r"\{[a-z][a-z0-9_]*\}")  # tham số đường dẫn, vd. {loan_id}
 TX_LABEL_RE = re.compile(r"\bTX\s*\d*\s*\((?P<inner>[^)]*)\)")
 ADR_CODE_RE = re.compile(r"\bADR-\d{2,}\b")
 ERROR_CODE_RE = re.compile(r"\b(?:VAL|DOM|TECH|EXT)_[A-Z0-9]+(?:_[A-Z0-9]+)*\b")
@@ -794,6 +796,13 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
         hooks[cid] = ERROR_CODE_RE.findall(cells[hc] if hc is not None and hc < len(cells) else "")
         rows.append((cid, bound, kind, cells[chc] if chc is not None and chc < len(cells) else "", line))
         seg = segs.get(cid, "")
+        name = s2.cell(cells, nc) if nc is not None else ""
+        if bound == "1A" and PATH_PARAM_RE.search(name) and not any(h.endswith("_NOT_FOUND") for h in hooks[cid]):
+            rep.warn(4, at, f"{cid}: đường dẫn có tham số {PATH_PARAM_RE.search(name).group(0)} nhưng Error Hooks không có mã "
+                     "*_NOT_FOUND — khi không tìm thấy thì trả mã gì?")
+        if kind == "Đọc" and bound == "1A" and not seg:
+            rep.warn(4, at, f"{cid}: hợp đồng đọc chưa có DTO phản hồi (dòng '// [{cid}] …' trong khối typescript) — "
+                     "người viết code phải đoán tên và kiểu trường")
         if kind != "Đọc" and not seg:
             rep.add(lv, 4, at, f"{cid}: chưa có khối chữ ký (dòng '// [{cid}] …' trong khối typescript, hay '_comment' trong khối json)")
             continue
@@ -805,7 +814,14 @@ def check_contracts(ctx: Ctx, text: str) -> dict[str, list[str]]:
                 if rtype == "boolean":
                     rep.fail(4, at, f"{cid}: {m.group('m')}() của cổng đối tác trả boolean — trả kiểu kết quả ACK_* / NACK_* / UNKNOWN_TIMEOUT")
                 elif rtype in type_defs and "UNKNOWN_TIMEOUT" not in type_defs[rtype]:
-                    rep.warn(4, at, f"{cid}: {m.group('m')}() trả {rtype} không có nhánh UNKNOWN_TIMEOUT — chỉ được khi lời gọi không ghi gì ở đối tác")
+                    start = seg.rfind("\n", 0, m.start())
+                    prev = seg.rfind("\n", 0, max(start, 0))
+                    around = seg[max(prev, 0):seg.find("\n", m.end()) if "\n" in seg[m.end():] else len(seg)]
+                    if NO_PARTNER_WRITE_RE.search(around):
+                        rep.info(4, at, f"{cid}: {m.group('m')}() không có nhánh UNKNOWN_TIMEOUT — đã ghi chú không ghi ở đối tác")
+                    else:
+                        rep.warn(4, at, f"{cid}: {m.group('m')}() trả {rtype} không có nhánh UNKNOWN_TIMEOUT — chỉ được khi lời gọi "
+                                 "không ghi gì ở đối tác; khi đó ghi chú '// Không ghi ở đối tác: <lý do>' ngay trên dòng đó")
         if kind == "Lệnh ghi" and seg and "Idempotency-Key" not in seg and ctx.sensitive:
             rep.add(lv, 4, at, f"{cid}: lệnh ghi thiếu header Idempotency-Key — thêm vào chữ ký, hay ghi '// Không Idempotency-Key: <lý do>'")
         if bound == "2" and seg:
@@ -1249,6 +1265,8 @@ def check_common(ctx: Ctx, texts: dict[str, str], oq_text: str = "", adr_text: s
                     rep.add(level, 11, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền ({sub}): {m.group(0)}")
             if s1.ASSUMPTION_RE.search(line):
                 rep.warn(11, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if s1.KEPT_ASSUMPTION_RE.search(line):
+                rep.info(11, f"{name}:{no}", s1.KEPT_MSG)
             if s1.PROPOSAL_RE.search(line):
                 if approved:
                     rep.warn(11, f"{name}:{no}", "Bước 4 đã duyệt nhưng còn nhãn (Claude đề xuất) — bỏ nhãn, ghi vào Ghi chú của dòng Duyệt")

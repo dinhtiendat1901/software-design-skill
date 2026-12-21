@@ -82,8 +82,11 @@ GLOSSARY_KINDS = {"Actor", "External System", "Entity (Seed)", "Domain Concept"}
 OQ_ID_RE = re.compile(r"^OQ-\d{2,}$")
 PLACEHOLDER_RE = re.compile(r"\{\{[^}\n]*\}\}")
 ASSUMPTION_RE = re.compile(r"\[Giả định\]", re.IGNORECASE)
+# Giả định người dùng đã chọn để lại ở cổng duyệt (foundations.md mục 3.6): không còn phải hỏi, chỉ liệt kê.
+KEPT_ASSUMPTION_RE = re.compile(r"\[Giả định — người dùng để lại\]", re.IGNORECASE)
+KEPT_MSG = "giả định người dùng đã để lại — nêu ở cổng duyệt; Bước 4 ghi vào mục Bàn giao lập trình"
 PROPOSAL_RE = re.compile(r"\(Claude đề xuất\)", re.IGNORECASE)
-TAG_RE = re.compile(r"\s*(\[Giả định\]|\(Claude đề xuất\))\s*", re.IGNORECASE)
+TAG_RE = re.compile(r"\s*(\[Giả định(?: — người dùng để lại)?\]|\(Claude đề xuất\))\s*", re.IGNORECASE)
 DOMAIN_CONCEPT_MAX = 8
 STATUS_RE = re.compile(r"^(Chưa bắt đầu|Đang làm|Chờ duyệt|Đã duyệt \(\d{4}-\d{2}-\d{2}\)|Cần rà lại)$")
 # Ghi chú trỏ tới do bước sau thêm vào ô Định nghĩa (luật nền mục 5): không tính vào số câu.
@@ -418,6 +421,7 @@ def to_upper_snake(name: str) -> str:
 
 
 COMPACT = False  # hạng Gọn (Hồ sơ quy mô): run() đặt lại mỗi lần chạy
+EXPANDED = False  # hạng Mở rộng: Chặng 1 của hệ thống lớn thường 10–20 thực thể
 
 
 def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
@@ -494,8 +498,10 @@ def check_er(blocks: list[Block], glossary: dict, rep: Report) -> None:
         bad = [n for n in ascii_names if not UPPER_SNAKE_RE.match(n)]
         rep.fail(3, CONTEXT_FILE, "tên thực thể phải thống nhất UPPER_SNAKE_CASE (hoặc PascalCase): "
                  + ", ".join(bad[:6]))
-    if len(names) > 10:
-        rep.warn(3, CONTEXT_FILE, f"{len(names)} thực thể — Chặng 1 thường 5–10, xem có thực thể nào chưa phải hạt nhân")
+    upper = 20 if EXPANDED else 10
+    if len(names) > upper:
+        usual = "10–20 ở hạng Mở rộng" if EXPANDED else "5–10"
+        rep.warn(3, CONTEXT_FILE, f"{len(names)} thực thể — Chặng 1 thường {usual}, xem có thực thể nào chưa phải hạt nhân")
     elif len(names) < 3 and not COMPACT:
         rep.warn(3, CONTEXT_FILE, f"chỉ {len(names)} thực thể — Chặng 1 thường 5–10 (dự án hạng Gọn thì bình thường)")
     for name, no in entities.items():
@@ -646,6 +652,8 @@ def check_common(texts: dict[str, str], rep: Report) -> None:
                 rep.fail(9, f"{name}:{no}", f"chỗ trống của file mẫu chưa điền: {m.group(0)}")
             if ASSUMPTION_RE.search(line):
                 rep.warn(9, f"{name}:{no}", "còn [Giả định] — hỏi người dùng hoặc được họ chấp nhận để lại")
+            if KEPT_ASSUMPTION_RE.search(line):
+                rep.info(9, f"{name}:{no}", KEPT_MSG)
             if PROPOSAL_RE.search(line):
                 rep.info(9, f"{name}:{no}", "điểm chốt theo đề xuất của Claude — liệt kê ở cổng duyệt")
 
@@ -705,9 +713,10 @@ def run(directory: Path, gate: bool = False) -> tuple[Report, int]:
     if rep.missing:
         return rep, 2
     texts = {n: p.read_text(encoding="utf-8") for n, p in paths.items()}
-    global COMPACT
+    global COMPACT, EXPANDED
     import scale
     COMPACT = scale.read_profile(directory).effective_tier == "Gọn"
+    EXPANDED = scale.read_profile(directory).effective_tier == "Mở rộng"
     glossary = load_glossary(texts[GLOSSARY_FILE], rep)
     blocks = mermaid_blocks(texts[CONTEXT_FILE])
     check_c4(blocks, glossary, rep)

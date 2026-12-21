@@ -162,6 +162,17 @@ def recommend(m: Measures) -> tuple[str, list[str]]:
     return "Gọn", [f"{v} {LABELS[k]}" for k, v in m.items()]
 
 
+def near_boundary(m: Measures, rec: str) -> list[str]:
+    """Số đo đang chạm đúng mức tối đa của hạng đề xuất: thêm một là đổi hạng (để báo người dùng)."""
+    if rec == "Gọn":
+        return [f"{v} {LABELS[k]} = mức tối đa của Gọn — thêm một là lên Chuẩn"
+                for k, v in m.items() if k in COMPACT_MAX and v == COMPACT_MAX[k] and COMPACT_MAX[k] > 1]
+    if rec == "Chuẩn":
+        return [f"{v} {LABELS[k]} — thêm một là lên Mở rộng"
+                for k, v in m.items() if k in EXPANDED_MIN and v == EXPANDED_MIN[k] - 1]
+    return []
+
+
 def describe(m: Measures) -> str:
     return ", ".join(f"{v} {LABELS[k]}" for k, v in m.items()) or "chưa đo được"
 
@@ -197,6 +208,10 @@ def findings(directory: Path, gate: bool) -> list[tuple[str, str, str]]:
     if verdict == "chưa ghi":
         return [("INFO", where, f"Hồ sơ quy mô: chưa ghi — coi như hạng Chuẩn, có giao dịch nhạy cảm; số đo "
                  f"({describe(m)}) hợp hạng {rec}")]
+    near = near_boundary(m, rec)
+    if near and verdict == "khớp":
+        return [("INFO", where, f"Hồ sơ quy mô: sát ngưỡng hạng {rec} ({'; '.join(near)}) — nêu với người dùng "
+                 "khi báo hạng (foundations.md mục 8.1)")]
     return []
 
 

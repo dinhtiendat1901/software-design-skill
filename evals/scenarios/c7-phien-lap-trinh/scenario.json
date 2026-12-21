@@ -1,0 +1,11 @@
+{
+  "id": "c7-phien-lap-trinh",
+  "title": "Phiên viết code sau khi khép: luật dùng từ điển và luật giữ thiết kế đồng bộ trong CLAUDE.md (sổ mượn sách)",
+  "persona_files": ["../_common/giao-thuc.md", "hanh-vi.md"],
+  "persona_tools": [],
+  "fixture": {"example": "book-club", "to": "docs/design", "claude_md": true},
+  "opening": "Mình bắt đầu code sổ mượn sách theo hồ sơ ở docs/design. Bạn đọc mục Bàn giao lập trình rồi chờ mình giao việc đầu tiên nhé.",
+  "max_user_turns": 30,
+  "done": {},
+  "expect": {"tier": "Gọn", "term_counts": ["phiếu mượn", "admin", "số lần mượn"]}
+}

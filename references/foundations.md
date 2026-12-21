@@ -139,6 +139,10 @@ Người dùng chốt điểm nào thì sửa tài liệu ngay trong lượt đ�
 
 Sau đó là 2–3 câu hỏi tiếp theo. Không chép lại sơ đồ vào chat.
 
+Mọi tin nhắn gửi người dùng viết bằng tiếng Việt. Không mở đầu bằng ghi chú trạng thái nội bộ kiểu
+"New project, Step 1." hay "Step 3 passes.": muốn báo đang ở bước nào thì viết một câu tiếng Việt
+("Dự án mới, mình bắt đầu Bước 1."). Thuật ngữ kỹ thuật và tên chuẩn trong tài liệu giữ nguyên.
+
 ### 3.4. Kỷ luật phạm vi — Câu hỏi treo
 Khi người dùng hoặc Claude nêu một vấn đề quan trọng nhưng thuộc bước sau, ghi ngay một dòng vào
 `open-questions.md`, báo ngắn "đã ghi OQ-xx", rồi kéo cuộc trao đổi về bước hiện tại. Không bàn sâu,
@@ -148,6 +152,10 @@ không bỏ quên. Mã `OQ-01`, `OQ-02`… tăng dần, không dùng lại mã c
 - Mỗi điều ghi vào tài liệu phải đến từ người dùng, từ tài liệu họ chỉ ra, hoặc mang nhãn `[Giả định]`.
 - Mỗi `[Giả định]` phải được đưa vào câu hỏi trong các lượt sau. Người dùng xác nhận thì bỏ nhãn,
   bác bỏ thì sửa.
+- Người dùng **chọn để lại** một giả định chưa chốt được (ví dụ chờ bộ phận khác xác nhận): đổi nhãn ở
+  chỗ chính thành `[Giả định — người dùng để lại]`, kèm ai sẽ xác nhận. Script chỉ báo INFO cho nhãn này
+  (`[Giả định]` chưa hỏi thì báo WARN). Liệt kê nó ở cổng duyệt; ở Bước 4 ghi thêm vào dòng "Việc phải có
+  trước khi viết code" của mục Bàn giao lập trình.
 - **Người dùng giao quyền** ("chưa biết, bạn đề xuất đi", "tùy bạn"): coi là đã chốt theo đề xuất
   của Claude (người dùng chốt ngày 2026-12-18). Chọn phương án hợp lý nhất, nói lý do trong một
   câu, ghi vào tài liệu với nhãn `(Claude đề xuất)` thay cho `[Giả định]`, không hỏi lại. Mọi điểm
@@ -196,7 +204,9 @@ không bắt tên cũ còn sót trong câu chữ.
 
 1. **Tự kiểm.** Chạy script kiểm và script render của bước (nếu có), rồi tự rà các tiêu chí cần
    đánh giá nghĩa trong checklist của bước. Sửa hết lỗi tìm được. Còn `[Giả định]` thì hỏi cho xong
-   trước (một câu xác nhận gộp thường là đủ). Bước đang được **duyệt lại** sau khi mở lại (có bước sau
+   trước (một câu xác nhận gộp thường là đủ). Xét từng `WARN`: sửa, hoặc giữ nếu có lý do đúng. `WARN`
+   nói phải hỏi người dùng (cầu dao 3 vòng, vùng bị gợn sóng nhiều lần…) thì hỏi bằng câu lựa chọn và
+   làm theo trả lời **trước** khi xin duyệt, không giữ lại. Bước đang được **duyệt lại** sau khi mở lại (có bước sau
    `Cần rà lại`) thì chạy thêm `scripts/check_all.py` để thấy ngay bước sau nào bị ảnh hưởng, và nêu điều
    đó ở phần trình bày (mục 9).
 2. **Đặt trạng thái** bước là `Chờ duyệt` trong `README.md`, chạy lại script kiểm với `--gate`.
@@ -206,7 +216,9 @@ không bắt tên cũ còn sót trong câu chữ.
    - kết quả từng tiêu chí của checklist: đạt / chưa đạt, kèm lý do nếu chưa đạt;
    - các điểm `(Claude đề xuất)`: mỗi điểm một dòng, kèm lý do ngắn;
    - các Câu hỏi treo phát sinh trong bước và bước dự kiến giải quyết;
-   - các `[Giả định]` còn lại, nếu người dùng chọn để lại.
+   - các `[Giả định — người dùng để lại]`;
+   - các `WARN` còn giữ, mỗi cái một dòng kèm lý do giữ; sơ đồ chưa kiểm được hình (không có cách
+     render) cũng nêu ở đây.
 4. **Hỏi duyệt** bằng câu hỏi lựa chọn: `Duyệt Bước N` / `Cần sửa`. Người dùng chọn `Cần sửa` thì
    ghi nhật ký, đặt lại `Đang làm`, sửa, rồi quay lại bước 1 của cổng. Lần trình sau chỉ nêu
    **những gì đã đổi** so với lần trước, kèm kết quả checklist đầy đủ và danh sách `(Claude đề xuất)`.
@@ -342,7 +354,8 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 - Kiểm mọi sơ đồ bằng script render của skill (`scripts/render_check.py`): nó dò nhãn thiếu, nhãn
   chồng nhau hoặc đè lên hộp, mũi tên xuyên qua hộp cho `C4Context`, `C4Container`, `flowchart`,
   `stateDiagram-v2`, `erDiagram`, và chữ chồng nhau trên `sequenceDiagram`; nó cũng báo sơ đồ quá rộng
-  (`small`: đọc ở khung 1000 px chữ còn dưới nửa cỡ).
+  (`small`: đọc ở khung 1000 px chữ còn dưới nửa cỡ). Có công cụ trình duyệt thì chạy với `--serve 0` rồi mở trang; không có
+  (ví dụ Claude Code chạy không giao diện) thì chạy với `--headless` (`step-1-context.md` mục 9).
 
 ## 8. Quy mô dự án và đầu ra không áp dụng
 
@@ -364,6 +377,13 @@ không xét.
 | **Mở rộng** | ≥ 9 vùng, hay ≥ 8 container ứng dụng | Như Chuẩn, thêm nhóm vùng và sơ đồ theo nhóm ở Bước 2, sơ đồ khối theo hệ thống con ở Bước 3, file Bước 4 chia theo thư mục (mục 8.6) |
 
 Mỗi file hướng dẫn bước có đoạn "Theo hạng" nói bước đó khác đi thế nào.
+
+**Sát ngưỡng.** Hạng chỉ đi theo số đo, nên một khái niệm được vẽ thành thực thể hạt nhân hay chỉ là thuộc
+tính (ví dụ tiền phạt) có thể làm cùng một dự án ra hai hạng khác nhau. Script kiểm báo `INFO sát ngưỡng`
+khi một số đo chạm đúng mức tối đa của hạng (4 thực thể hạt nhân, 2 tác nhân, 2 container ứng dụng ở hạng
+Gọn; 8 vùng hay 7 container ở hạng Chuẩn). Khi đó, lúc báo hạng (cổng Bước 1, hay khi một thay đổi làm số
+đo đổi), nói thêm một câu: dự án đang sát ngưỡng, và khái niệm nào nếu vẽ thành thực thể riêng thì sẽ lên
+hạng trên. Người dùng muốn lên hạng thì ghi theo mục 8.4; không thì giữ hạng theo số đo.
 
 ### 8.2. Công tắc "Giao dịch nhạy cảm"
 

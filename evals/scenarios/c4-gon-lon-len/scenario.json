@@ -1,0 +1,27 @@
+{
+  "id": "c4-gon-lon-len",
+  "title": "Dự án Gọn đã khép lớn lên: sổ mượn sách thêm hội viên, đặt giữ, tiền phạt, nhắc qua email",
+  "persona_files": [
+    "../_common/giao-thuc.md",
+    "../_common/nguoi-dung-de.md",
+    "du-kien.md"
+  ],
+  "persona_tools": [],
+  "fixture": {
+    "example": "book-club",
+    "to": "docs/design",
+    "claude_md": true
+  },
+  "opening": "Sổ mượn sách của câu lạc bộ đã thiết kế xong (hồ sơ ở docs/design) và đang chuẩn bị code. Giờ ban điều hành muốn thêm mấy thứ: hội viên tự đăng nhập web để đặt giữ sách, phạt trả trễ 2.000đ mỗi ngày, và tự động nhắc trả sách qua email. Bạn cập nhật thiết kế giúp mình.",
+  "max_user_turns": 70,
+  "done": {
+    "all_approved": true,
+    "readme_contains": [
+      "| Mở lại"
+    ]
+  },
+  "expect": {
+    "tier": "auto",
+    "sensitive": "Có"
+  }
+}

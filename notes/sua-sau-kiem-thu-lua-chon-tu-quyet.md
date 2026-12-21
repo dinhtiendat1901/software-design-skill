@@ -1,0 +1,90 @@
+# Sửa sau đợt kiểm thử nhiều lượt — Những điểm Claude tự quyết theo khuyến nghị
+
+Ngày 2026-12-21. Bạn giao (lệnh /goal): "Hãy sửa hết các vấn đề mà chúng ta phát hiện được trong đợt kiểm
+thử vừa rồi. Nếu có điểm gì cần tôi đưa ra quyết định, hãy lựa chọn theo khuyến nghị của bạn." Danh sách
+vấn đề: `notes/ket-qua-dem-2026-12-21.md`. File này ghi mọi điểm mình tự chọn: **đã chọn**, *phương án
+khác*, lý do.
+
+**Nên xem lại trước tiên:** 2.1 (hạng sát ngưỡng), 1.2 (cầu dao thành FAIL ở cổng), 3.1 (render không
+giao diện cần Playwright), 4.1 (hai cảnh báo mới ở Bước 4).
+
+## 1. Cổng duyệt và cảnh báo
+
+1.1. **Luật chung cho `WARN` ở cổng** (`foundations.md` mục 4): xét từng cái, sửa hay giữ có lý do; `WARN`
+nói phải hỏi người dùng thì hỏi trước khi xin duyệt; `WARN` còn giữ thì nêu ở phần trình bày. *Khác:* nâng
+mọi `WARN` thành FAIL ở `--gate`. Vì: nhiều `WARN` là lời khuyên đúng có lúc phải giữ (lưu đồ 6 nút); ép FAIL
+sẽ buộc làm điều vô nghĩa.
+
+1.2. **Cầu dao 3 vòng thành FAIL ở `--gate`** khi cột Vòng quá 3 mà README thiếu dòng `Cầu dao \`MÃ\`: <lựa
+chọn>`; tương tự cho vùng bị gợn sóng từ 2 lần (`Gợn sóng \`MÃ\`: …`). Đang làm thì vẫn WARN. *Khác:* chỉ
+thêm câu vào hướng dẫn. Vì: hai lần chạy C3 và một lần C5 đều bỏ qua cầu dao dù hướng dẫn đã nói "dừng và
+hỏi"; chỉ có script mới chặn được chắc.
+
+1.3. **Nhãn `[Giả định — người dùng để lại]`** cho giả định người dùng đã chọn để lại ở cổng: script báo INFO
+thay cho WARN; Bước 4 ghi thêm vào "Việc phải có trước khi viết code". *Khác:* bỏ nhãn khi duyệt như
+`(Claude đề xuất)`. Vì: điều chưa chốt mà bỏ nhãn thì người viết code tưởng là đã chốt.
+
+## 2. Hạng quy mô
+
+2.1. **Hạng sát ngưỡng: chấp nhận cả hai kết quả, nói rõ với người dùng.** Ở C4, 3/8 lượt giữ Gọn vì vẽ 4
+thực thể hạt nhân (đúng luật). Đã chọn: `scale.py` có `near_boundary()`, script kiểm báo `INFO sát ngưỡng`, luật
+nền mục 8.1 dặn nêu điều đó khi báo hạng kèm khái niệm nào sẽ đẩy lên hạng trên; kỳ vọng của C4 đổi thành
+"hạng khớp số đo". *Khác:* thêm dấu hiệu khác (có tiền, có tranh chấp) vào tiêu chí hạng; hay hướng dẫn luôn vẽ
+khái niệm có vòng đời thành thực thể hạt nhân. Vì: quyết định 2.3 cũ đã tách rủi ro (công tắc) khỏi cỡ (hạng),
+và mọi lượt C4 đều bật công tắc nên an toàn vẫn đủ; đổi tiêu chí hạng là thay đổi lớn cần bạn quyết riêng.
+
+2.2. **Ngưỡng 1 (hệ thống ngoài, vùng) không báo sát ngưỡng.** Vì: gần như dự án Gọn nào cũng chạm, báo thì ồn.
+
+2.3. **Cảnh báo số thực thể Chặng 1 theo hạng:** hạng Mở rộng cảnh báo khi quá 20 (thay vì 10).
+
+## 3. Sơ đồ
+
+3.1. **`render_check.py --headless`** dùng Playwright để render khi không có công cụ trình duyệt; Python đang chạy
+không có Playwright thì chuyển sang Python ở `SOFTWARE_DESIGN_RENDER_PYTHON`; không có thì báo cách cài và thoát
+mã 2. Skill hỏi người dùng có cài không, không tự cài. *Khác:* tự cài Playwright; dùng Node (`mermaid-cli`). Vì:
+cài gói vào máy người dùng là việc họ nên đồng ý; Python đã là yêu cầu sẵn có của skill.
+
+3.2. **Bỏ `evals/runner/render_headless.py`**, runner dùng chính `render_check.py --headless` của skill. Vì: một
+đường render, kiểm luôn đường skill dùng.
+
+3.3. **Hướng dẫn tách `erDiagram` Chặng 3 quá rộng theo cụm bảng** (tiêu đề `Schema \`x\` — <cụm>`, quan hệ sang
+cụm khác không vẽ đường, ghi ở chú thích FK); `sequenceDiagram` quá rộng thì gộp `participant` cùng tầng hay
+tách hai luồng. Script đã gộp mọi khối của một schema nên không phải sửa.
+
+## 4. Hợp đồng, mã lỗi, ví dụ
+
+4.1. **Hai cảnh báo mới ở `check_step4.py` (WARN, không FAIL):** hợp đồng Biên 1A có tham số đường dẫn mà Error
+Hooks không có mã `*_NOT_FOUND`; hợp đồng đọc Biên 1A không có khối DTO. *Khác:* FAIL; hay không kiểm. Vì: C7 cho
+thấy người viết code vấp đúng hai chỗ này; nhưng có trường hợp hợp lệ (đường dẫn có tham số mà không tra cứu).
+
+4.2. **Sửa ví dụ ngân hàng cho qua hai cảnh báo mới:** thêm `DOM_TRANSFER_ORDER_NOT_FOUND`, `DOM_ACCOUNT_NOT_FOUND`,
+`DOM_DISCREPANCY_CASE_NOT_FOUND` (`404`; lệnh hay tài khoản của khách khác trả như không có, để không lộ dữ liệu)
+và DTO cho `C-04`, `C-05`. Dòng nhật ký cũ ghi "31 mã lỗi" giữ nguyên vì là vết lịch sử.
+
+4.3. **Ví dụ sổ mượn sách:** DTO `C-04`, `DOM_LOAN_NOT_FOUND` cho `C-03` (đọc lượt mượn trước khi `UPDATE`),
+`CHECK length <= 20` cho `book_code`, câu quy ước `VAL_*` → `400`.
+
+4.4. **Quy ước `VAL_*` → `400` ghi thành một câu dưới tiêu đề Bảng 6A** (mẫu và hai ví dụ), không thêm dòng ở 6B.
+Vì: hướng dẫn đã cấm `VAL_*` ở 6B; chỉ thiếu câu nói ra cho người đọc hồ sơ.
+
+4.5. **Ghi chú miễn `UNKNOWN_TIMEOUT`:** `// Không ghi ở đối tác: <lý do>` ngay trên phương thức; script báo
+INFO. Cùng kiểu với `// Không Idempotency-Key: <lý do>` đã có.
+
+4.6. **Luật `Ref:` và FK:** tham chiếu cùng schema luôn là FK, kể cả hạng Gọn chung schema `main`.
+
+4.7. **Vùng thông báo:** gửi thông báo không phải lý do lập vùng, trừ khi giữ thực thể Nhóm 1 riêng (đăng ký
+nhận tin…). Thêm vào `step-2` mục 4.1 cạnh luật "báo cáo chỉ đọc".
+
+## 5. Lời nói với người dùng
+
+5.1. **Luật "nói tiếng Việt, không mở đầu bằng ghi chú trạng thái nội bộ"** ghi ở hai chỗ: luật bất biến của
+`SKILL.md` (luôn nạp) và `foundations.md` mục 3.3. Vì: 7/33 lượt có câu kiểu "New project, Step 1.".
+
+## 6. Bộ kiểm thử
+
+6.1. `check_all.py --verbose` (in cả nội dung WARN) — runner dùng để lưu vào `check_all.txt`.
+6.2. Runner: nhận "skill được gọi" từ sự kiện thô và từ lượt bị ngắt vì hạn mức; `--cycles N` lặp hàng đợi;
+đặt biến môi trường để phiên skill render được; kịch bản C4 xong khi có dòng `Mở lại` và 4 bước duyệt lại.
+6.3. Người dùng khó ở C3: chỉ đính chính cọc 30% khi đã sang Bước 2.
+6.4. **Không tự chạy lại kịch bản để xác nhận bản sửa** (tốn hạn mức gói; bạn tự khởi động, theo cách làm đã
+thống nhất). Lệnh đề xuất ở cuối `notes/ket-qua-dem-2026-12-21.md`.

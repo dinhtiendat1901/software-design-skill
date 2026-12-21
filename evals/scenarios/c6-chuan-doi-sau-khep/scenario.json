@@ -1,0 +1,30 @@
+{
+  "id": "c6-chuan-doi-sau-khep",
+  "title": "Dự án Chuẩn đã khép đổi thiết kế: ngân hàng thêm chuyển tiền định kỳ, người dùng dễ",
+  "persona_files": [
+    "../_common/giao-thuc.md",
+    "../_common/nguoi-dung-de.md",
+    "du-kien.md"
+  ],
+  "persona_tools": [],
+  "fixture": {
+    "example": "banking",
+    "to": "docs/design",
+    "claude_md": true
+  },
+  "opening": "Hệ thống Thanh toán & Sổ cái đã thiết kế xong (hồ sơ ở docs/design) và các đội đang code. Giờ bên nghiệp vụ muốn thêm chuyển tiền định kỳ: khách đặt lịch chuyển cố định mỗi tháng vào một ngày, hệ thống tự chạy. Bạn cập nhật thiết kế giúp mình.",
+  "max_user_turns": 70,
+  "done": {
+    "all_approved": true,
+    "readme_contains": [
+      "| Mở lại"
+    ]
+  },
+  "expect": {
+    "tier": "Chuẩn",
+    "sensitive": "Có",
+    "term_counts": [
+      "định kỳ"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "c1-gon-so-chi-tieu",
+  "title": "Dự án Gọn mới: sổ chi tiêu cá nhân, người dùng dễ",
+  "persona_files": ["../_common/giao-thuc.md", "../_common/nguoi-dung-de.md", "du-kien.md"],
+  "persona_tools": [],
+  "opening": "Mình muốn làm một ứng dụng sổ chi tiêu cá nhân nho nhỏ để tự dùng: ghi các khoản chi theo danh mục và xem tổng mỗi tháng. Trước khi code, mình muốn phân tích thiết kế cho đàng hoàng. Bạn giúp mình đi từng bước nhé.",
+  "max_user_turns": 40,
+  "done": {"all_approved": true},
+  "expect": {"tier": "Gọn", "sensitive": "Không"}
+}

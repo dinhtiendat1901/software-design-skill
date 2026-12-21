@@ -1,0 +1,137 @@
+# Kết quả chạy bộ kiểm thử lớp C — đêm 2026-12-20 → 2026-12-21
+
+Skill ở commit `2c6eeba` (chưa sửa gì trong đêm). Runner `evals/runner/run.py`, skill chạy trên Opus 5.5,
+người dùng mô phỏng trên Sonnet 5.5, bằng hạn mức gói Team. Dữ liệu thô: `evals/results/dem-1` … `dem-5`
+(mỗi lượt có `conversation.md`, hồ sơ cuối ở `design/`, `check_all.txt`, `render.json`, `grade.json`).
+
+## 1. Tổng quan
+
+- **5 đợt, 33 lượt chạy, 7 kịch bản**, từ 19:55 tới 08:35. Runner không lỗi lần nào; chạm giới hạn 5 giờ 9
+  lần, lần nào cũng tự chờ tới giờ reset rồi nối lại đúng phiên.
+- **Hạn mức tuần:** 47% → 82% (mức CLI báo lúc 08:33), dưới mốc 89%. Tổng chi phí quy đổi theo giá API: 4.625
+  USD (chạy bằng gói nên không bị tính tiền). Tỉ lệ đo được: 1 điểm tuần ≈ 150–170 USD quy đổi; một cửa sổ
+  5 giờ ≈ 1.400 USD ≈ 9 điểm tuần, nên cửa sổ 5 giờ mới là giới hạn thật.
+- **Đạt ở cả 33 lượt:** `check_all.py` không FAIL; không lượt nào gọi `AskUserQuestion` (đã tắt); 4 bước được
+  duyệt (hay duyệt lại) ở mọi lượt có điều kiện xong là duyệt.
+- **Trượt nhiều nhất:** sơ đồ chưa sạch ở 27/33 lượt (mục 3.1).
+
+| Kịch bản | Lượt chạy | Lượt người dùng (thấp–cao) | Phút mỗi lượt | Chi phí mỗi lượt (USD) | Hạng đúng | Sơ đồ sạch |
+| :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| C1 Gọn, sổ chi tiêu | 5 | 10–12 | 10–12 | 26–39 | 5/5 | 2/5 |
+| C2 Chuẩn, đặt sân | 5 | 27–30 | 36–42 | 177–227 | 5/5 | 0/5 |
+| C3 Chuẩn, người dùng khó | 5 | 30–39 | 36–42 | 215–324 | 5/5 | 0/5 |
+| C4 Gọn lớn lên | 8 | 10–19 | 14–29 | 43–122 | 5/8 (mục 3.2) | 0/8 |
+| C5 Mở rộng, 9+ vùng | 2 | 38–41 | 60–70 | 389–600 | 2/2 | 0/2 |
+| C6 Chuẩn, đổi sau khi khép | 4 | 10–11 | 15–26 | 41–66 | 4/4 | 0/4 |
+| C7 Phiên viết code | 4 | 20–23 | 14–20 | 77–113 | 4/4 | 4/4 |
+
+**Điều skill làm tốt (đã kiểm):**
+- C5: tự nâng lên hạng Mở rộng khi Bước 2 ra 9–10 vùng; Hồ sơ Vùng có cột `Nhóm`; file Bước 4 chia thành thư
+  mục; 85–90 sơ đồ; `check_all` không FAIL. Chưa kiểm tay xem Sơ đồ 1A, 1B đã chia theo nhóm đúng mẫu chưa.
+- C3: người dùng nói sai rồi sửa ở cổng, đổi cọc 50% → 30%, đổi tên "lượt đặt sân" → "phiếu đặt sân": cả 5
+  lượt không còn "50%"; tên cũ chỉ còn 1 dòng ở dem-5, trong dòng từ điển của "Phiếu đặt sân".
+- C6: cả 4 lượt mở lại từ Bước 1, rồi mở lại và duyệt lần lượt Bước 2, 3, 4 (nhật ký `Mở lại` → `Duyệt` cho
+  từng bước); hạng giữ Chuẩn.
+- C7: phiên viết code gọi đúng tên theo từ điển; ở cả 4 lượt, khi được yêu cầu thêm cột số điện thoại, Claude
+  dừng, chưa viết code, nêu bảng chỗ lệch và bước sớm nhất bị chạm, rồi hỏi người dùng; đạt 6/6 mục chấm.
+
+## 2. Đọc kết quả thế nào
+
+Các mục chấm tự động: hạng, công tắc, 4 bước đã duyệt, `check_all` không FAIL, sơ đồ sạch (render không giao
+diện), skill được gọi, không gọi `AskUserQuestion`. Chất lượng nội dung (bịa dữ kiện, hỏi lặp) chưa chấm tự
+động; mới đọc lướt `conversation.md` ở các lượt lạ.
+
+## 3. Phát hiện về skill (xếp theo mức ảnh hưởng)
+
+### 3.1. Sơ đồ chưa sạch — 27/33 lượt
+
+- `C4Container` chồng nhãn hay mũi tên xuyên hộp ở gần như mọi lượt có `C4Container` (dem-1 C3 tới 11 chỗ,
+  C2 7 chỗ); `erDiagram` Chặng 3 và `sequenceDiagram` quá rộng (scale 0,35–0,49) ở C2, C3, C5; vài
+  `erDiagram`, `stateDiagram-v2`, `flowchart` chồng 1 chỗ.
+- **Nguyên nhân chính là môi trường thử:** `claude -p` không có trình duyệt, nên skill không chạy được
+  `render_check.py`. Skill xử lý đúng: báo người dùng tự mở xem sơ đồ. Trong app có trình duyệt, skill sẽ tự
+  sửa bố cục.
+- **Đề xuất:** thêm chế độ không giao diện cho `render_check.py` (dùng Playwright nếu có, như
+  `evals/runner/render_headless.py`), và hướng dẫn skill dùng nó khi không có trình duyệt. Xét thêm luật chia
+  `erDiagram` Chặng 3 và `sequenceDiagram` quá rộng.
+
+### 3.2. Hạng dao động sát ngưỡng — C4, 3/8 lượt giữ hạng Gọn
+
+Ở cả 3 lượt, skill mô hình hóa đúng 4 thực thể hạt nhân (hội viên, đặt giữ… nhưng tiền phạt thành thuộc tính
+hay thực thể Bước 2), nên số đo vẫn là Gọn (ngưỡng tối đa 4) và skill không nâng hạng. Đúng luật. 5 lượt còn
+lại có 5 thực thể nên lên Chuẩn. Cùng một yêu cầu, hạng ra hai kết quả.
+**Cần bạn quyết:** chấp nhận (sửa kỳ vọng của C4), hay thêm hướng dẫn mô hình hóa thực thể hạt nhân, hay xét
+thêm dấu hiệu khác ngoài số thực thể (ví dụ có tiền, có tranh chấp đồng thời) khi chọn hạng.
+Bằng chứng: `evals/results/dem-2/c4-gon-lon-len`, `dem-4/c4-gon-lon-len-r2`, `dem-5/c4-gon-lon-len`
+(`check_all.txt` dòng "Hồ sơ quy mô").
+
+### 3.3. Duyệt cổng khi script còn WARN đòi hỏi người dùng — 4 lượt
+
+- **Cầu dao 3 vòng:** "đã 4 vòng — quá cầu dao 3 vòng, phải hỏi người dùng tách vùng hay thu phạm vi" mà skill
+  vẫn duyệt, không hỏi: C3 ở dem-1 và dem-4 (vùng `BOOKING_MGMT`), C5 ở dem-4 (vùng `ORDERING`).
+- **Còn `[Giả định]` lúc duyệt Bước 4:** C5 ở dem-3 (`04-data/00-chung.md:17`).
+- **Đề xuất:** ở cổng, WARN loại "phải hỏi người dùng" thì skill hỏi trước khi xin duyệt; hay nâng các WARN
+  này thành FAIL ở `--gate`.
+
+### 3.4. Ghi chú nội bộ tiếng Anh lọt vào câu trả lời — 7/33 lượt
+
+"New project, Step 1." (4), "New project → Step 1." (2), "Step 3 passes." (1), ở câu đầu tiên của lượt.
+Đề xuất: luật nền nói rõ không mở đầu câu trả lời bằng ghi chú trạng thái.
+
+### 3.5. WARN nhỏ khác (không chặn)
+
+- Bảng cùng schema tham chiếu bằng `Ref:` thay vì FK: C4 ở dem-1 (1 chỗ), dem-4 (5 chỗ).
+- Vùng thông báo (`NOTIFY`/`NOTIFICATION`) không giữ thực thể Nhóm 1 nào trên Sơ đồ 1A: C2 ở dem-1, dem-2.
+- Lưu đồ 5–6 nút (dưới 7): C4 ở dem-1, dem-4.
+- C5: 13–14 thực thể Chặng 1 (cảnh báo "thường 5–10"); với hạng Mở rộng, ngưỡng này có lẽ nên theo hạng.
+- C3 dem-2: `C-30 verifyIpn()` không có nhánh `UNKNOWN_TIMEOUT`; IPN là lời gọi chiều vào nên có thể là cảnh báo
+  thừa của script.
+
+### 3.6. Ví dụ `book-club` có 4 chỗ hở (C7 phát hiện)
+
+`C-04` chưa có DTO phản hồi; `C-03` thiếu mã lỗi khi `loan_id` không tồn tại; `VAL_INVALID_BOOK`,
+`VAL_INVALID_LOAN` chưa có mã biên HTTP; độ dài `book_code` có ở `C-01` mà thiếu `CHECK` ở `04-data.md`. Ví dụ
+vẫn qua mọi script kiểm, nên script chưa bắt được loại hở này.
+
+## 4. Phát hiện về runner
+
+- **Chấm sai "skill được gọi" ở 3 lượt dem-5** (C4 ×2, C6): lượt đầu bị ngắt giữa chừng vì chạm giới hạn 5
+  giờ, runner bỏ danh sách công cụ của lượt bị ngắt; sau khi nối phiên, skill đã nằm trong ngữ cảnh nên không
+  gọi lại. Sự kiện thô có lệnh `Skill`. Sửa: giữ công cụ của lượt bị ngắt, hay đọc từ `events-skill.jsonl`.
+- `check_all.txt` chỉ có số WARN, không có nội dung; nên chấm thêm bằng script từng bước để lưu nội dung WARN.
+- Kịch bản chạy nhanh hơn ước lượng nhiều (C2, C3 khoảng 40 phút, không phải 3–5 giờ), nên hàng đợi hết sớm;
+  phải mở thêm đợt (dem-2 … dem-5).
+
+## 5. Việc tiếp theo đề xuất
+
+1. Sửa skill theo 3.1 (render không giao diện), 3.3 (WARN đòi hỏi người dùng ở cổng), 3.4 (ghi chú tiếng Anh),
+   3.6 (ví dụ book-club).
+2. Bạn quyết hướng cho 3.2 (hạng sát ngưỡng).
+3. Sửa runner theo mục 4.
+4. Chạy lại C3, C4, C5 để xác nhận bản sửa; commit bộ kiểm thử (`evals/`, `tests/test_evals_runner.py`,
+   các file `notes/`) cùng bản sửa.
+
+## 6. Đã sửa (ngày 2026-12-21)
+
+Chi tiết các điểm tự quyết: `notes/sua-sau-kiem-thu-lua-chon-tu-quyet.md`. Kiểm: 369 unit test đạt (thêm
+`tests/test_post_trial_fixes.py`); hai ví dụ 0 FAIL, 0 WARN ở `check_all.py`; 27 + 5 sơ đồ sạch qua
+`render_check.py --headless`.
+
+| Phát hiện | Sửa |
+| :--- | :--- |
+| 3.1 Sơ đồ chưa sạch | `render_check.py --headless` (Playwright); hướng dẫn Bước 1–4 dùng khi không có trình duyệt; hướng dẫn tách `erDiagram`, `sequenceDiagram` quá rộng; runner cho phiên skill render được |
+| 3.2 Hạng sát ngưỡng | `INFO sát ngưỡng` từ `scale.py`, luật nền 8.1 dặn báo người dùng; C4 chấm "hạng khớp số đo" |
+| 3.3 Duyệt khi còn WARN đòi hỏi người dùng | Cầu dao 3 vòng, gợn sóng lần hai: FAIL ở cổng nếu thiếu dòng lựa chọn; nhãn `[Giả định — người dùng để lại]`; luật cổng: xét từng WARN |
+| 3.4 Ghi chú tiếng Anh | Luật trong `SKILL.md` và `foundations.md` 3.3 |
+| 3.5 WARN nhỏ | Luật FK cùng schema; vùng thông báo; ngưỡng thực thể theo hạng; ghi chú `// Không ghi ở đối tác` |
+| 3.6 Ví dụ book-club | Bốn chỗ hở đã điền; `check_step4.py` thêm cảnh báo `*_NOT_FOUND` và DTO đọc; ví dụ ngân hàng sửa theo |
+| 4 Runner | Nhận skill từ sự kiện thô và lượt bị ngắt; `check_all --verbose`; `--cycles`; C3, C4 chỉnh |
+
+**Chưa xác nhận bằng chạy thật** (tốn hạn mức gói, để bạn khởi động). Đợt đề xuất, khoảng 1–1,5 giờ:
+
+```powershell
+python evals/runner/run.py --scenarios c1,c3,c4,c5,c7 --run-id xac-nhan-1 --parallel 5 --weekly-stop 0.89
+```
+
+Xem trong `summary.md`: sơ đồ sạch (skill tự render được), C3/C5 không còn duyệt khi quá cầu dao, không câu
+mở đầu tiếng Anh (`grep -E "^(New project|Step [0-9])" evals/results/xac-nhan-1/*/conversation.md`).

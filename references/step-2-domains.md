@@ -199,6 +199,11 @@ sự thật khi hỏi về quy định đang áp dụng ("Hiện ngân hàng gi�
 Formula` ở vùng giữ dữ liệu gốc. Chỉ lập vùng báo cáo khi người dùng coi việc phân tích là một năng
 lực nghiệp vụ riêng có quy tắc của nó; cách tổng hợp dữ liệu kỹ thuật để Bước 3.
 
+**Gửi thông báo** (SMS, email, Zalo, push) cũng vậy: không phải lý do lập vùng riêng. Vùng nào quyết định
+"khi nào báo, báo gì" thì giữ việc đó (ô Trách nhiệm, làn hệ thống ngoài trên lưu đồ); cách gửi (hàng
+đợi, cổng đối tác, thử lại) để Bước 3. Chỉ lập vùng thông báo khi nó giữ thực thể Nhóm 1 có quy tắc riêng
+(ví dụ đăng ký nhận tin có đồng ý và hủy đăng ký); vùng không giữ thực thể Nhóm 1 nào thì script báo WARN.
+
 ### 4.2. Bốn bước phân rã
 
 1. **Điểm bàn giao (Pivotal Milestones).** Từ các luồng trên `C4Context`, tìm mốc kết thúc một giai
@@ -567,7 +572,8 @@ của hình thoi>`, ngay dưới là bảng: mỗi cột một điều kiện, c
 
 Vòng mở lại do gợn sóng cũng tính vào cầu dao 3 vòng, và tăng cột **Gợn sóng** của vùng bị mở lại
 (để phiên sau còn biết lý do). Một vùng bị gợn sóng mở lại lần thứ hai: hỏi người dùng có nên gộp
-hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn).
+hai vùng đó không (dấu hiệu bẫy hỏi–đáp vòng tròn). Ghi trả lời vào một dòng dưới bảng Tiến độ Bước 2:
+`Gợn sóng \`MÃ\`: <lựa chọn của người dùng>`.
 
 **Vòng 1** nạp toàn bộ thực thể của vùng từ 1A và các kênh từ 1B. **Vòng 2 trở đi** giữ nguyên phần
 đã chốt, chỉ xử lý các mục trong Delta Queue qua đủ 3 nhịp, rồi soát lại tam giác đồng bộ.
@@ -588,6 +594,10 @@ vòng thứ 4 (thực thể hay luồng mới): dừng và hỏi người dùng 
   siêu vùng thành hai;
 - *Khóa phạm vi phiên bản đầu*: các mục còn lại ghi vào Câu hỏi treo với chặng `Sau phiên bản đầu`,
   rồi khóa vùng.
+
+Hỏi xong thì ghi trả lời vào một dòng dưới bảng Tiến độ Bước 2: `Cầu dao \`MÃ\`: <lựa chọn của người
+dùng>`. Người dùng muốn làm tiếp vòng 4 thì vẫn ghi dòng này. Cột **Vòng** quá 3 mà thiếu dòng đó thì
+script kiểm báo FAIL ở cổng duyệt: vòng thứ 4 không được chạy khi người dùng chưa chọn.
 
 ## 11. Câu hỏi treo ở Bước 2
 
@@ -631,7 +641,8 @@ python "<skill>/scripts/render_check.py" docs/design --only 02-domains.md --only
 ```
 
 Script render ở Bước 2 chỉ kiểm sơ đồ của Bước 2 (`--only`); sơ đồ của Bước 1 đã duyệt, không sửa.
-Chạy nền rồi đợi script in dòng `Mở http://127.0.0.1:…`, và mở đúng địa chỉ trên dòng đó.
+Chạy nền rồi đợi script in dòng `Mở http://127.0.0.1:…`, và mở đúng địa chỉ trên dòng đó. Không có
+công cụ trình duyệt thì thay `--serve 0` bằng `--headless` (`step-1-context.md` mục 9).
 
 Cách đọc kết quả và cách dùng script render: như `step-1-context.md` mục 9. Script kiểm chặt dần
 theo tiến độ:

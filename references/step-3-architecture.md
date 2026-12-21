@@ -498,7 +498,8 @@ python "<skill>/scripts/render_check.py" docs/design --only 03-architecture.md -
 Script kiểm chặt dần theo mục tiến độ: phần của một bước con chưa làm thì không bị báo (kể cả chỗ
 trống mẫu), đang làm thì WARN, đã chốt (hay `--gate`) thì FAIL. Script cũng chạy lại script kiểm Bước
 2: tài liệu Bước 2 phải vẫn đạt; WARN còn lại của Bước 2 hiện thành INFO. Cách đọc kết quả và dùng
-script render: như `step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`).
+script render: như `step-1-context.md` mục 9 (chạy nền, mở đúng địa chỉ trên dòng `Mở http://…`;
+không có công cụ trình duyệt thì thay `--serve 0` bằng `--headless`).
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |

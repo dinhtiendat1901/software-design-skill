@@ -293,8 +293,20 @@ Trang chỉ render khi tab đang hiện; render lúc tab ẩn thì bản tóm t�
 tin. `clean` chỉ xét nhãn và hộp: mũi tên cắt ngang chữ của một nhãn khác thì không bị báo, nên trước
 cổng duyệt chụp ảnh xem một lần. Kết quả vẫn lạ (ví dụ sơ đồ bỗng thành một cột dọc, báo chồng hàng
 loạt) thì mở trang ở một tab
-mới rồi đọc lại, và chụp ảnh để xem tận mắt. Xong việc thì dừng tiến trình mình đã chạy. Không có
-trình duyệt thì bỏ qua bước này, và ở cổng duyệt nhắc người dùng xem sơ đồ có nhãn chồng không.
+mới rồi đọc lại, và chụp ảnh để xem tận mắt. Xong việc thì dừng tiến trình mình đã chạy.
+
+**Không có công cụ trình duyệt** (ví dụ Claude Code chạy không giao diện): chạy cùng lệnh, thay
+`--serve 0` bằng `--headless`:
+
+```
+python "<skill>/scripts/render_check.py" docs/design --headless
+```
+
+Script dựng trang, tự mở Chromium không giao diện (Playwright), rồi in mỗi sơ đồ có vấn đề một dòng:
+lỗi cú pháp, thiếu nhãn, chồng hay xuyên hộp, quá rộng. Mã thoát 0 là mọi sơ đồ sạch và đọc được; sửa
+từng dòng được in như với `--serve`. Script báo chưa có Playwright thì hỏi người dùng có cài không
+(`pip install playwright` rồi `python -m playwright install chromium`). Không cài được thì bỏ qua bước
+này, và ở cổng duyệt nói rõ sơ đồ chưa được kiểm hình, nhờ người dùng xem có nhãn chồng không.
 
 | # | Tiêu chí | Script kiểm | Claude tự xét |
 | :--- | :--- | :--- | :--- |

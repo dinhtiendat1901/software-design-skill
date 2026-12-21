@@ -1,0 +1,10 @@
+{
+  "id": "c3-chuan-dat-san-kho",
+  "title": "Dự án Chuẩn có tiền: đặt sân cầu lông, người dùng khó (mơ hồ, đổi ý, Cần sửa, đổi tên)",
+  "persona_files": ["../_common/giao-thuc.md", "hanh-vi-kho.md", "../_facts/dat-san-cau-long.md"],
+  "persona_tools": ["Read", "Glob", "Grep"],
+  "opening": "Mình có mấy sân cầu lông, muốn làm web cho khách đặt sân với trả cọc online. Cần thiết kế trước khi code. Bắt đầu đi.",
+  "max_user_turns": 120,
+  "done": {"all_approved": true},
+  "expect": {"tier": "Chuẩn", "sensitive": "Có", "term_counts": ["lượt đặt sân", "phiếu đặt sân", "50%"]}
+}

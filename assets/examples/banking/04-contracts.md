@@ -11,12 +11,12 @@ khớp `CHECK` của `04-data.md`. Luật kiểm thực và mã HTTP nằm ở `
 | Mã | Biên | Hợp đồng | Loại | Nơi cài | Kênh Bước 3 | Error Hooks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `C-01` | 1A | `POST /api/v1/transfers` | Lệnh ghi | Online Core API (`PAYMENT`) | `OQ-02` | `VAL_MISSING_OR_INVALID_IDEMPOTENCY_KEY`, `VAL_INVALID_TRANSFER_AMOUNT`, `VAL_INVALID_ACCOUNT_OR_BENEFICIARY`, `DOM_SOURCE_ACCOUNT_NOT_OWNED`, `DOM_CUSTOMER_SUSPENDED`, `DOM_BENEFICIARY_NOT_OWNED`, `DOM_SAME_SOURCE_AND_TARGET`, `DOM_DAILY_LIMIT_EXCEEDED`, `TECH_IDEMPOTENCY_IN_PROGRESS`, `TECH_IDEMPOTENCY_MISMATCH`, `EXT_NOTIFY_UNAVAILABLE` |
-| `C-02` | 1A | `POST /api/v1/transfers/{transfer_order_id}/confirm` | Lệnh ghi | Online Core API (`PAYMENT`) | `PAYMENT → LEDGER` | `VAL_MISSING_OR_INVALID_IDEMPOTENCY_KEY`, `VAL_INVALID_OTP_FORMAT`, `DOM_ORDER_NOT_AWAITING_OTP`, `DOM_OTP_INVALID_OR_EXPIRED`, `DOM_ACCOUNT_NOT_ACTIVE`, `DOM_INSUFFICIENT_FUNDS`, `DOM_ORDER_NOT_FUNDS_HELD`, `TECH_IDEMPOTENCY_IN_PROGRESS`, `TECH_IDEMPOTENCY_MISMATCH`, `TECH_CONCURRENCY_CONFLICT`, `EXT_INTERBANK_REJECTED`, `EXT_INTERBANK_TIMEOUT_PENDING` |
-| `C-03` | 1A | `POST /api/v1/transfers/{transfer_order_id}/cancel` | Lệnh ghi | Online Core API (`PAYMENT`) | `PAYMENT → LEDGER` | `DOM_ORDER_NOT_CANCELLABLE`, `TECH_CONCURRENCY_CONFLICT` |
-| `C-04` | 1A | `GET /api/v1/transfers/{transfer_order_id}` | Đọc | Online Core API (`PAYMENT`) | — | Không |
-| `C-05` | 1A | `GET /api/v1/accounts/{account_id}/balance` — trả `posted_balance`, `available_balance` | Đọc | Online Core API (`LEDGER`) | — | Không |
+| `C-02` | 1A | `POST /api/v1/transfers/{transfer_order_id}/confirm` | Lệnh ghi | Online Core API (`PAYMENT`) | `PAYMENT → LEDGER` | `VAL_MISSING_OR_INVALID_IDEMPOTENCY_KEY`, `VAL_INVALID_OTP_FORMAT`, `DOM_TRANSFER_ORDER_NOT_FOUND`, `DOM_ORDER_NOT_AWAITING_OTP`, `DOM_OTP_INVALID_OR_EXPIRED`, `DOM_ACCOUNT_NOT_ACTIVE`, `DOM_INSUFFICIENT_FUNDS`, `DOM_ORDER_NOT_FUNDS_HELD`, `TECH_IDEMPOTENCY_IN_PROGRESS`, `TECH_IDEMPOTENCY_MISMATCH`, `TECH_CONCURRENCY_CONFLICT`, `EXT_INTERBANK_REJECTED`, `EXT_INTERBANK_TIMEOUT_PENDING` |
+| `C-03` | 1A | `POST /api/v1/transfers/{transfer_order_id}/cancel` | Lệnh ghi | Online Core API (`PAYMENT`) | `PAYMENT → LEDGER` | `DOM_TRANSFER_ORDER_NOT_FOUND`, `DOM_ORDER_NOT_CANCELLABLE`, `TECH_CONCURRENCY_CONFLICT` |
+| `C-04` | 1A | `GET /api/v1/transfers/{transfer_order_id}` | Đọc | Online Core API (`PAYMENT`) | — | `DOM_TRANSFER_ORDER_NOT_FOUND` |
+| `C-05` | 1A | `GET /api/v1/accounts/{account_id}/balance` — trả `posted_balance`, `available_balance` | Đọc | Online Core API (`LEDGER`) | — | `DOM_ACCOUNT_NOT_FOUND` |
 | `C-06` | 1A | `POST /api/v1/beneficiaries` | Lệnh ghi | Online Core API (`PROFILE`) | — | `VAL_INVALID_ACCOUNT_OR_BENEFICIARY`, `DOM_DUPLICATE_BENEFICIARY` |
-| `C-07` | 1A | `POST /api/v1/discrepancy-cases/{case_id}/conclusion` | Lệnh ghi | Online Core API (`RECON`) | `RECON → PAYMENT` | `VAL_INVALID_CONCLUSION`, `DOM_CONCLUSION_ALREADY_RECORDED`, `DOM_ORDER_ALREADY_CLOSED`, `DOM_HOLD_ALREADY_SETTLED` |
+| `C-07` | 1A | `POST /api/v1/discrepancy-cases/{case_id}/conclusion` | Lệnh ghi | Online Core API (`RECON`) | `RECON → PAYMENT` | `VAL_INVALID_CONCLUSION`, `DOM_DISCREPANCY_CASE_NOT_FOUND`, `DOM_CONCLUSION_ALREADY_RECORDED`, `DOM_ORDER_ALREADY_CLOSED`, `DOM_HOLD_ALREADY_SETTLED` |
 | `C-08` | 1B | `InterbankTransferPort` | Cổng đối tác | Online Core API (`PAYMENT`) | `PAYMENT → Mạng Liên ngân hàng` | `EXT_INTERBANK_REJECTED`, `EXT_INTERBANK_TIMEOUT_PENDING` |
 | `C-09` | 1B | `NotificationPort` | Cổng đối tác | Online Core API (`PAYMENT`) | `PAYMENT → Cổng Thông báo (SMS/Push)` | `EXT_NOTIFY_UNAVAILABLE` |
 | `C-10` | 1B | `SettlementReportPort` | Cổng đối tác | Background Worker (`RECON`) | `RECON → Mạng Liên ngân hàng` | `EXT_SETTLEMENT_REPORT_NOT_READY` |
@@ -64,6 +64,28 @@ interface ConfirmTransferResponse {
 interface CancelTransferResponse {
   transfer_order_id: string;
   status: "CANCELLED";
+}
+
+// [C-04] GET /api/v1/transfers/{transfer_order_id} — xem một lệnh; lệnh của khách khác trả như không có
+interface TransferOrderView {
+  transfer_order_id: string;
+  order_ref: string;
+  source_account_id: string;
+  target_account_number: string;
+  target_bank_code: string;
+  amount: string;                 // chuỗi thập phân
+  currency: string;
+  status: "AWAITING_OTP" | "FUNDS_HELD" | "SENT" | "COMPLETED" | "FAILED" | "CANCELLED";
+  created_at: string;             // ISO-8601 UTC
+}
+
+// [C-05] GET /api/v1/accounts/{account_id}/balance — tài khoản của khách khác trả như không có
+interface AccountBalanceView {
+  account_id: string;
+  currency: string;
+  posted_balance: string;         // chuỗi thập phân
+  available_balance: string;      // AVAILABLE_BALANCE, chuỗi thập phân
+  as_of: string;                  // ISO-8601 UTC
 }
 
 // [C-06] POST /api/v1/beneficiaries — thêm mục danh bạ
