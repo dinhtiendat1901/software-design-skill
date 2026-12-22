@@ -121,7 +121,7 @@ vùng được nhiều vùng khác gọi tới (mũi tên đi vào trên 1B) là
 mà nhiều vùng khác tham chiếu làm trước; vẫn hòa thì vùng có nhiều thực thể Nhóm 1 hơn. Mỗi vùng chạy vòng lặp 3 nhịp tới khi `Delta Queue`
 rỗng. Cập nhật mục tiến độ mỗi khi đổi nhịp, đổi vòng hay thêm/bớt việc dở.
 
-**e. Khóa sổ vùng — xác nhận nhẹ** (người dùng chốt ngày 2026-12-18). Khi vùng đạt Zero-Delta:
+**e. Khóa sổ vùng — xác nhận nhẹ.** Khi vùng đạt Zero-Delta:
 1. chạy script kiểm, sửa hết FAIL của vùng đó;
 2. đặt trạng thái vùng `Chờ xác nhận khóa`;
 3. tóm tắt vùng trong vài dòng: số thực thể (Nhóm 1/2), quy trình, vòng đời, bất biến, câu hỏi treo
@@ -130,15 +130,22 @@ rỗng. Cập nhật mục tiến độ mỗi khi đổi nhịp, đổi vòng ha
      (script in danh sách các trạng thái đó ở mức INFO);
    - mỗi tác nhân hay hệ thống ngoài có làn trên lưu đồ của vùng: việc nó làm ở đó đã có trong nhãn
      `Rel` của Bước 1 chưa; chưa có thì ghi Câu hỏi treo (đoạn "Tài liệu Bước 1 cần đổi" bên dưới);
-4. hỏi một câu lựa chọn: `Khóa vùng <MÃ>` / `Còn chỗ cần sửa`. Câu này được gộp vào câu xác nhận
-   cuối Nhịp 3 (phương án `Đúng hết — khóa vùng`) để đỡ một lượt chỉ làm thủ tục.
+4. hỏi người dùng có khóa không: `Khóa vùng <MÃ>` / `Còn chỗ cần sửa`. Nên gộp vào câu xác nhận cuối
+   Nhịp 3 (phương án `Đúng hết — khóa vùng`) hay một câu hỏi khác cùng lượt, để đỡ một lượt chỉ làm
+   thủ tục. Một câu hỏi được khóa nhiều vùng. Tin nhắn hỏi khóa phải ghi tên từng vùng sẽ khóa; vùng
+   khóa lại sau khi bị mở lại thì ghi thêm điều vừa đổi ở vùng đó. Câu hỏi khóa cũng tính vào giới
+   hạn 3 câu mỗi lượt (`foundations.md` mục 3.2), kể cả khi viết thành lời nhắn kèm. Lượt đã đủ 3 câu
+   thì để vùng ở `Chờ xác nhận khóa`, hỏi ở lượt sau; trong lúc chờ vẫn dựng nháp vùng kế tiếp.
 
 Đây **không** phải cổng duyệt: không ghi nhật ký, không bỏ nhãn `(Claude đề xuất)`.
 - Chọn `Khóa vùng`: đặt `Đã khóa`, sang vùng kế tiếp.
 - Chọn `Còn chỗ cần sửa`: ghi điều cần sửa vào Delta Queue, tăng Vòng thêm 1, đặt
   `Đang làm — Nhịp <n>` với n là nhịp chứa phần phải sửa (thực thể: 1; lưu đồ, vòng đời: 2; Từ
-  điển, bất biến: 3). Sửa xong thì quay lại bước 1 ở trên.
-- Nhiều vùng cùng chờ khóa (sau một gợn sóng): hỏi trong một lượt, mỗi vùng một câu.
+  điển, bất biến: 3). Sửa xong thì quay lại bước 1 ở trên. Câu hỏi khóa nhiều vùng thì chỉ vùng cần
+  sửa ở lại, các vùng kia vẫn khóa.
+
+**Không hỏi khóa khi cổng duyệt cuối Bước 2 (đoạn f) tới ngay trong lượt này:** duyệt bước tính luôn là
+khóa vùng. Bỏ qua việc 2 và 4, đặt thẳng `Đã khóa` rồi trình cổng.
 
 **Tách phiên.** Bước 2 dài, mỗi phiên mới phải đọc lại skill và tài liệu. Sau khi khóa lần đầu một
 vùng `Core`, và sau mỗi hai vùng khóa xong, thêm **một dòng** gợi ý mở phiên mới vào tin nhắn (không
@@ -151,9 +158,9 @@ còn dở, dòng `Đang chờ người dùng`. Tin nhắn đầu tiên nói tron
 sẽ làm gì tiếp, rồi hỏi lại các câu đang chờ (nếu có) hoặc vào việc ngay.
 
 **f. Cổng duyệt cuối Bước 2.** Khi mọi vùng `Đã khóa`: thủ tục `foundations.md` mục 4 với
-`--gate`. Phần trình bày thêm: mỗi vùng một dòng tóm tắt; các thay đổi trên 1A/1B từ lúc duyệt
-bản đồ vùng; câu hỏi treo đã đóng; câu hỏi chuyển sang Bước 3–4. Bước 3 chưa có đặc tả thì báo như
-`foundations.md` mục 4.6.
+`--gate`. Phần trình bày thêm: mỗi vùng một dòng tóm tắt, vùng khóa thẳng mà chưa hỏi (đoạn e) thì
+ghi thêm điều vừa đổi; các thay đổi trên 1A/1B từ lúc duyệt bản đồ vùng; câu hỏi treo đã đóng; câu
+hỏi chuyển sang Bước 3–4.
 
 **Mở lại bản đồ vùng.** Cần tách hay gộp vùng sau khi Mục 1 đã duyệt (cầu dao 3 vòng ở mục 10,
 hoặc người dùng yêu cầu): đặt `Bản đồ vùng (Mục 1): Đang làm`, ghi nhật ký `Mở lại` với Bước
@@ -336,7 +343,7 @@ các bước chuyển phức tạp. **Năm tín hiệu lộ ra thực thể Nhó
    (`ORDER_STATUS_HISTORY`);
 5. vùng phải tự giữ bản ghi về sự kiện của vùng khác để tính quy tắc của mình (không đọc thẳng dữ
    liệu vùng đó) → thực thể ghi nhận (`NO_SHOW_STRIKE` ở vùng chuyên cần, ghi mỗi lần lịch hẹn bị
-   đánh dấu Không đến). Tín hiệu này bổ sung so với đặc tả gốc.
+   đánh dấu Không đến).
 
 **Nhịp 3 — Bồi đắp và khóa sổ.** Bồi `erDiagram` (thêm Nhóm 2, khóa giá trị `enum status`, thêm
 thuộc tính phục vụ điều kiện chắn như `expires_at`), hoàn thiện Từ điển Vùng, Bảng Bất biến, Bảng
@@ -352,18 +359,18 @@ Hết Nhịp 3, xét `Delta Queue` (mục 10).
 
 Mỗi vùng có dữ liệu **một** `erDiagram`, chỉ gồm thực thể của vùng và tham chiếu tới vùng khác.
 
-**Bốn phép tái cấu trúc thực thể Bước 1:**
+**Các phép tái cấu trúc thực thể Bước 1:**
 - *Giữ và làm giàu:* thực thể đúng bản chất, thêm thuộc tính logic chính.
 - *Tách trạng thái và sự kiện:* tách dữ liệu hiện hành khỏi lịch sử biến động không đổi được
   (`BALANCE` → `ACCOUNT.posted_balance` + `LEDGER_ENTRY`).
 - *Hóa giải nhiều-nhiều:* `}o--o{` thành thực thể kết hợp có thuộc tính riêng (`ORDER_ITEM`).
 - *Hạ cấp:* bỏ hộp thực thể chỉ là một thuộc tính hay một công thức, đưa về Từ điển Vùng dạng
   `Derived Formula` (`AVAILABLE_BALANCE`).
-- *Nâng cấp* (bổ sung so với đặc tả): một `Domain Concept` của Tầng 1 cần lưu dữ liệu và có vòng
+- *Nâng cấp*: một `Domain Concept` của Tầng 1 cần lưu dữ liệu và có vòng
   đời riêng (tiền cọc) thì thành thực thể, **giữ nguyên tên**. Dòng Tầng 2 phân loại `Entity`, Nguồn
   gốc ghi `Nâng từ khái niệm <TÊN> (Tầng 1)`; dòng Tầng 1 nhận ghi chú trỏ tới.
 
-- *Đổi quan hệ hay đổi chủ, giữ tên* (bổ sung so với đặc tả): thực thể giữ nguyên tên nhưng quan hệ
+- *Đổi quan hệ hay đổi chủ, giữ tên*: thực thể giữ nguyên tên nhưng quan hệ
   đã duyệt ở Bước 1 đổi (ghế nay thuộc sơ đồ ghế, không thuộc xe). Dòng Tầng 1 nhận ghi chú trỏ tới
   (`→ Bước 2: giữ tên, nay thuộc SEAT_LAYOUT thay vì VEHICLE`); không cần dòng Tầng 2.
 
@@ -604,8 +611,8 @@ script kiểm báo FAIL ở cổng duyệt: vòng thứ 4 không được chạy
 
 ## 11. Câu hỏi treo ở Bước 2
 
-Bảng có 5 cột: Mã, Vấn đề / Câu hỏi, Phát sinh từ đâu, Chặng giải quyết dự kiến, **Trạng thái**
-(người dùng chốt ngày 2026-12-18). Trạng thái là `Mở`, hoặc `Đã giải quyết — <ở đâu>`
+Bảng có 5 cột: Mã, Vấn đề / Câu hỏi, Phát sinh từ đâu, Chặng giải quyết dự kiến, **Trạng thái**.
+Trạng thái là `Mở`, hoặc `Đã giải quyết — <ở đâu>`
 (ví dụ `Đã giải quyết — domains/LEDGER.md: BALANCE_HOLD, INV-LEDGER-02`), hoặc `Hoãn — <lý do>` khi
 người dùng chọn để phiên bản sau (`foundations.md` mục 2).
 - Câu dự kiến giải quyết ở Bước 2 phải được đóng trước cổng duyệt cuối bước, hoặc dời sang bước
@@ -675,7 +682,7 @@ Script còn báo `[Giả định]` còn sót, `(Claude đề xuất)` (INFO), ch
 
 ## 14. Ví dụ đầy đủ
 
-`assets/examples/banking/` là bộ tài liệu đã qua Bước 1 và Bước 2 (hệ thống Thanh toán & Sổ cái):
+`assets/examples/banking/` là bộ tài liệu đã qua cả 4 bước (hệ thống Thanh toán & Sổ cái):
 bốn vùng `LEDGER`, `PAYMENT` (Core), `PROFILE`, `RECON` (Supporting), qua hết script kiểm. Xem
 `02-domains.md` và `domains/*.md` để biết mức chi tiết mong muốn. Không chép nội dung nghiệp vụ
 của ví dụ sang dự án khác.

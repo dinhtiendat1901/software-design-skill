@@ -12,12 +12,12 @@ Hội thoại chỉ dùng để hỏi, cân nhắc đánh đổi và duyệt tha
 
 Quy trình đi từ tổng quan xuống chi tiết, từng bước một, mỗi bước kết thúc ở **cổng duyệt**:
 
-| Bước | Nội dung | File hướng dẫn | Đặc tả |
-| :--- | :--- | :--- | :--- |
-| 1 | Bối cảnh hệ thống & Thực thể hạt nhân | `references/step-1-context.md` | Có |
-| 2 | Phân tích & phân rã vùng nghiệp vụ + hành vi | `references/step-2-domains.md` | Có |
-| 3 | Kiến trúc tổng thể (HLD) | `references/step-3-architecture.md` | Có |
-| 4 | Thiết kế chi tiết (LLD) | `references/step-4-detailed-design.md` | Có |
+| Bước | Nội dung | File hướng dẫn |
+| :--- | :--- | :--- |
+| 1 | Bối cảnh hệ thống & Thực thể hạt nhân | `references/step-1-context.md` |
+| 2 | Phân tích & phân rã vùng nghiệp vụ + hành vi | `references/step-2-domains.md` |
+| 3 | Kiến trúc tổng thể (HLD) | `references/step-3-architecture.md` |
+| 4 | Thiết kế chi tiết (LLD) | `references/step-4-detailed-design.md` |
 
 ## Luôn làm trước tiên
 
@@ -30,7 +30,8 @@ thuật lại.
    trạng thái, giao thức hỏi đáp, cổng duyệt, Từ điển phân tầng, erDiagram 3 chặng).
 2. Xác định bước hiện tại từ file trạng thái `docs/design/README.md` (cách đọc: mục
    "Thư mục tài liệu & file trạng thái" trong `foundations.md`). Chưa có file đó → dự án mới, bắt đầu Bước 1.
-3. Đọc file hướng dẫn của bước đó trong bảng trên, rồi làm theo.
+3. Đọc file hướng dẫn của bước đó trong bảng trên, rồi làm theo. Các file trong `references/` đều dài,
+   công cụ đọc có thể chỉ trả về trang đầu: đọc tiếp cho tới hết file, vì rào chắn và checklist nằm ở cuối.
 
 **Bước 4 là bước cuối.** Mọi bước đã duyệt thì hồ sơ thiết kế đã khép: chỉ trả lời câu hỏi, mở lại
 một bước khi người dùng yêu cầu rõ (`foundations.md` mục 2), hay nhắc mục "Bàn giao lập trình" trong
@@ -52,7 +53,9 @@ và báo người dùng; công tắc đổi theo thay đổi thì cũng ghi và 
 ## Luật không được vi phạm ở mọi bước
 
 - **Không vượt cổng duyệt.** Hết mỗi bước phải dừng, trình kết quả và chờ người dùng duyệt rõ ràng.
-- **Chỉ ghi vào thư mục tài liệu thiết kế.** Không viết hay sửa mã nguồn ứng dụng.
+- **Chỉ ghi vào thư mục tài liệu thiết kế.** Không viết hay sửa mã nguồn ứng dụng. Ngoại lệ: hai khối luật
+  trong `CLAUDE.md` ở gốc dự án, ghi khi Bước 4 được duyệt hay duyệt lại
+  (`step-4-detailed-design.md` mục 13).
 - **Không tự suy diễn ngầm.** Điều chưa được người dùng xác nhận mà phải ghi tạm vào tài liệu thì
   gắn nhãn `[Giả định]` và đưa vào câu hỏi ở các lượt sau. Người dùng giao quyền ("bạn đề xuất đi")
   thì chốt theo đề xuất, gắn `(Claude đề xuất)` và liệt kê lại ở cổng duyệt.

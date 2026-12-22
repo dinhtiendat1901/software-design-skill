@@ -36,13 +36,13 @@ gọi bằng lời thường):
 - **Mục 4** — `sequenceDiagram` kỹ thuật có chọn lọc: biên giao dịch ngắn, khóa đồng thời.
 - **Mục 6** — Kiểm thực đầu vào, danh mục mã lỗi, ánh xạ ngoại lệ: **một tài liệu riêng**.
 
-**Không làm** (tin #74, #75): sơ đồ `C4Component` và `classDiagram` (lát cắt theo vùng đã có ở 1A/1B,
+**Không làm**: sơ đồ `C4Component` và `classDiagram` (lát cắt theo vùng đã có ở 1A/1B,
 bảng Cư trú và cổng module; lát cắt theo lớp thì giống nhau ở mọi vùng, Claude tự đọc được từ code);
 pseudocode (trùng công thức, Bảng Quyết định của Bước 2); test plan hành chính; OpenAPI YAML dài.
 
 ## 2. Đầu ra và nơi đặt
 
-| # | Đầu ra (tin #74) | Nơi đặt | Bắt buộc |
+| # | Đầu ra | Nơi đặt | Bắt buộc |
 | :--- | :--- | :--- | :--- |
 | 1 | `erDiagram` Chặng 3, mỗi schema một sơ đồ (Mục 2A) | `04-data.md` | Có, mỗi schema của bảng Cư trú |
 | 2 | Bảng chỉ mục vật lý & vòng đời bảng Nhóm 3 (Mục 2B) | `04-data.md` | Có |
@@ -52,9 +52,9 @@ pseudocode (trùng công thức, Bảng Quyết định của Bước 2); test p
 | 6 | Câu hỏi treo đóng sổ | `open-questions.md` | Có |
 
 Thêm: ADR ghi tiếp vào `adr.md` với cột Bước `4.x`; tiến độ ở mục "Tiến độ Bước 4" của `README.md`;
-khi được duyệt, mục "Bàn giao lập trình" trong `README.md` và khối "Luật dùng từ điển khi triển khai"
-trong `CLAUDE.md` ở gốc dự án (mục 13). Bốn file đầu ra, các mục và luật dùng từ điển do người dùng chốt
-ngày 2026-12-20. Mẫu: `assets/templates/step-4/` — `04-data.md`,
+khi được duyệt, mục "Bàn giao lập trình" trong `README.md` và hai khối "Luật dùng từ điển khi triển khai",
+"Luật giữ thiết kế đồng bộ khi triển khai" trong `CLAUDE.md` ở gốc dự án (mục 13).
+Mẫu: `assets/templates/step-4/` — `04-data.md`,
 `04-contracts.md`, `04-flows.md`, `04-errors.md`, `README-progress.md`, `README-handoff.md`,
 `CLAUDE-glossary-rule.md`, `CLAUDE-design-sync-rule.md`.
 
@@ -114,7 +114,7 @@ thành danh sách ngay dưới dòng đó.
 đã khóa ở Bước 2–3, chỉ còn 3 quy ước chung. Quy ước nào chưa biết thì dựng theo khuyến nghị và gắn
 `[Giả định]` ở bảng Quy ước vật lý chung.
 
-**b. Điểm dừng giữa bước** (người dùng chốt ngày 2026-12-20). Mỗi điểm là một câu hỏi lựa chọn;
+**b. Điểm dừng giữa bước.** Mỗi điểm là một câu hỏi lựa chọn;
 quyết định có phương án bị loại thật thì ghi ADR `4.x`; không ghi nhật ký cổng duyệt:
 - **4.1 — xác nhận nhanh 3 quy ước vật lý chung** (mục 4), chỉ hỏi quy ước chưa chốt từ trước.
 - **4.2 — hỏi khi cần** đối chiếu tài liệu API có thật của hệ thống ngoài (mục 5).
@@ -373,7 +373,6 @@ lời gọi `*Port`: đối tác chậm 5–30 giây sẽ treo kết nối và k
 | Sửa hồ sơ ít va chạm (chống mất cập nhật) | Khóa lạc quan, cột `version` | `UPDATE … SET version = version + 1 WHERE id = ? AND version = ?`; 0 dòng → lỗi xung đột | Thêm `int version "NOT NULL, DEFAULT 1"` vào bảng đó |
 | Nhiều Worker cùng quét hàng đợi hay khoản hết hạn | `FOR UPDATE SKIP LOCKED` + `LIMIT n` | Mỗi Worker bốc một lô khác nhau | Chỉ mục khớp điều kiện chờ và thứ tự quét |
 | Hai request trùng tới cùng lúc | Chèn có `UK`: `INSERT … ON CONFLICT DO NOTHING` (PostgreSQL, SQLite), `INSERT IGNORE` hay bắt lỗi trùng khóa (MySQL, MariaDB), `MERGE` (SQL Server) | Chèn bản ghi chống trùng đầu giao dịch đầu | Dựa trên `UK` đã khóa ở 4.1 |
-
 | Kiểm điều kiện ở schema khác rồi ghi (đặt lịch vào ca của bác sĩ, ca có thể bị hủy ngay sau khi đọc) | Đọc qua cổng module, không khóa xuyên schema; bên đổi điều kiện phát sự kiện, bên nhận rà lại các bản ghi tạo trong khoảng chạy đua (chờ quá thời gian tối đa của một giao dịch rồi mới quét) | Ghi chú trên luồng nhận sự kiện; tham số chờ ở Từ điển Tầng 3 | Không; hay chấp nhận khoảng hở, ghi ADR `4.3` |
 
 **SQLite** không có `SELECT … FOR UPDATE` hay `SKIP LOCKED`: giao dịch ghi mở bằng `BEGIN IMMEDIATE`
@@ -551,8 +550,8 @@ erDiagram
   `` `PAYMENT → Mạng Liên ngân hàng` ``). Mỗi kênh `In-Process` có ít nhất một hợp đồng Biên 2; mỗi hệ
   thống ngoài có ít nhất một hợp đồng Biên 1B; mỗi sự kiện Outbox có một hợp đồng Biên 3.
 - **Error Hooks:** mã lỗi cách nhau bằng dấu phẩy, hay `Không`.
-- Sau bảng là các khối chữ ký, ký pháp **kiểu TypeScript trung lập** cho mọi dự án (người dùng chốt
-  ngày 2026-12-20): ` ```typescript ` cho Biên 1, 2; ` ```json ` cho Biên 3. Khối `typescript` mở đầu
+- Sau bảng là các khối chữ ký, ký pháp **kiểu TypeScript trung lập** cho mọi dự án:
+  ` ```typescript ` cho Biên 1, 2; ` ```json ` cho Biên 3. Khối `typescript` mở đầu
   bằng dòng chú thích `// [C-01] …` trùng mã trên bảng; khối `json` có khóa `"_comment"` mở đầu bằng
   `[C-04]`. Một khối có thể chứa nhiều hợp đồng, mỗi hợp đồng một dòng `// [C-xx]`.
 - Tiền là `string` (JSON) hay `Decimal` / `int64` (Biên 2), không bao giờ `number`, `float`, `double`,
@@ -606,7 +605,7 @@ sequenceDiagram
   nhau kéo giãn cả sơ đồ. Mỗi mã lỗi nằm trọn một dòng, không ngắt giữa mã.
   Không dùng dấu `;` trong nhãn hay ghi chú (Mermaid coi là xuống dòng). Giao dịch một câu lệnh có thể
   ghi gọn trên nhãn mũi tên: `U->>PR: TX 3 (payment) — markPublished(event_id)`.
-- **Từ điển Tầng 3** ngay dưới sơ đồ (người dùng chốt ngày 2026-12-20):
+- **Từ điển Tầng 3** ngay dưới sơ đồ:
 
 | Thuật ngữ | Loại | Định nghĩa / giá trị | Trỏ về tầng trên |
 | :--- | :--- | :--- | :--- |
@@ -645,8 +644,8 @@ mã nào thì ghi `Không áp dụng: <lý do>` dưới tiêu đề của nó; v
 
 ## 13. Câu hỏi treo, đóng sổ và bàn giao lập trình
 
-**Trạng thái câu hỏi treo** thêm giá trị thứ ba `Hoãn — <lý do>` (người dùng chốt ngày 2026-12-20,
-tương ứng "Deferred Backlog"): việc người dùng chọn để phiên bản sau, nằm ngoài hồ sơ thiết kế này.
+**Trạng thái câu hỏi treo** thêm giá trị thứ ba `Hoãn — <lý do>`
+(tương ứng "Deferred Backlog"): việc người dùng chọn để phiên bản sau, nằm ngoài hồ sơ thiết kế này.
 - Câu chặng `Bước 4` được đóng ngay khi bước con giải nó được đặt `Đã chốt`: `Đã giải quyết — <file>:
   <phần tử>` (ví dụ `04-flows.md: Luồng 2`, `04-data.md: ledger.balance_holds`).
 - Câu đã đóng ở bước trước mà ghi "phần còn lại: `OQ-xx`" thì đã đủ; không phải sửa lại.
@@ -671,7 +670,7 @@ tương ứng "Deferred Backlog"): việc người dùng chọn để phiên b�
     mục 2 đòi yêu cầu rõ). Hỏi lại ngay trong lượt một câu đơn `Mở lại Bước N` / `Hoãn`, nêu hệ quả của
     `Hoãn`.
 
-**Bàn giao lập trình** (người dùng chốt ngày 2026-12-20). Ngay sau khi người dùng duyệt Bước 4, thêm
+**Bàn giao lập trình.** Ngay sau khi người dùng duyệt Bước 4, thêm
 mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md`:
 - thứ tự đọc hồ sơ khi viết code (`04-data.md` → `04-contracts.md` → `04-flows.md` → `04-errors.md`,
   rồi `adr.md`, `03-architecture.md`, file vùng khi cần nghĩa nghiệp vụ);
@@ -682,7 +681,7 @@ mục `## Bàn giao lập trình` vào `README.md` từ mẫu `README-handoff.md
 - dòng trỏ tới hai khối luật trong `CLAUDE.md` (dưới đây);
 - lời nhắc mở **phiên mới** để viết code (Phase Reset: ngữ cảnh sạch, chỉ nạp hồ sơ đã khóa).
 
-**Luật dùng từ điển khi triển khai** (người dùng chốt ngày 2026-12-20). Từ điển là từ vựng bắt buộc của
+**Luật dùng từ điển khi triển khai.** Từ điển là từ vựng bắt buộc của
 giai đoạn viết code. Cùng lúc với mục bàn giao, ghi khối luật từ mẫu `CLAUDE-glossary-rule.md` vào
 `CLAUDE.md` ở **gốc dự án** (Claude Code tự nạp file này ở mọi phiên, nên phiên viết code luôn theo luật),
 thay `{{docs/design}}` bằng đường dẫn thật của thư mục tài liệu:
@@ -701,7 +700,7 @@ Báo trong tin "Đã cập nhật": `CLAUDE.md: thêm luật dùng từ điển 
    không; chỉ ghi khi người dùng đồng ý.
 Luật không áp cho từ ngữ lập trình thông dụng (hàm, test, commit, migration).
 
-**Luật giữ thiết kế đồng bộ khi triển khai** (người dùng chốt ngày 2026-12-20). Cùng lúc, ghi khối thứ
+**Luật giữ thiết kế đồng bộ khi triển khai.** Cùng lúc, ghi khối thứ
 hai từ mẫu `CLAUDE-design-sync-rule.md` vào `CLAUDE.md` theo đúng cách trên (hai dòng đánh dấu
 `software-design:dong-bo`). Tóm tắt: hồ sơ là nguồn sự thật; trước khi viết code lệch hồ sơ (bảng, cột, API,
 sự kiện, mã lỗi, luồng, luật nghiệp vụ, kiến trúc, tính năng mới) thì dừng, nói rõ chỗ lệch, hỏi người
@@ -722,7 +721,7 @@ Trong Bước 4, **không được**:
 4. để khung giao dịch bao lời gọi mạng tới `System_Ext`;
 5. gộp tài liệu mã lỗi vào tài liệu hợp đồng;
 6. tạo hay sửa mã nguồn, chạy script migration trước khi người dùng duyệt cổng cuối Bước 4 — kể cả sau
-   khi duyệt, skill chỉ ghi mục bàn giao rồi dừng.
+   khi duyệt, skill chỉ ghi mục bàn giao và hai khối luật trong `CLAUDE.md` (mục 13) rồi dừng.
 
 ## 15. Checklist 10 tiêu chí, script kiểm & script render
 

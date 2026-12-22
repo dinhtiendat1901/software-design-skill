@@ -51,22 +51,22 @@ hay trong Background Worker, không trả cho client.
 | `DOM_OTP_INVALID_OR_EXPIRED` | Tầng 2 — [Guard] vòng đời `TRANSFER_ORDER`: OTP đúng trong `OTP_WINDOW` (Luồng 2) | `422` | `NO` | Lệnh giữ `AWAITING_OTP`; hết hạn thì Luồng 3 hủy |
 | `DOM_ACCOUNT_NOT_ACTIVE` | Tầng 2 — `INV-LEDGER-05` (Luồng 2) | `422` | `NO` | Rollback TX 2; lệnh `FAILED`, bản ghi chống trùng `FAILED` |
 | `DOM_INSUFFICIENT_FUNDS` | Tầng 2 — `INV-LEDGER-01` (Luồng 2) | `422` | `NO` | Rollback TX 2, nhả khóa dòng tài khoản; lệnh `FAILED`, bản ghi chống trùng `FAILED` |
-| `DOM_ORDER_NOT_FUNDS_HELD` | Tầng 2 — `INV-PAYMENT-02` (Luồng 2) | `409` | `NO` | Không gửi; giải tỏa khoản giữ vừa tạo |
+| `DOM_ORDER_NOT_FUNDS_HELD` | Tầng 2 — `INV-PAYMENT-02` (Luồng 2, Luồng 7) | `409` | `NO` | Không gửi; giải tỏa khoản giữ vừa tạo; bản ghi chống trùng `FAILED` |
 | `DOM_TRANSFER_ORDER_NOT_FOUND` | Tầng 2 — `transfer_order_id` không có, hay lệnh không thuộc khách đang gọi (`C-02`, `C-03`, `C-04`) | `404` | `NO` | Không đổi |
 | `DOM_ACCOUNT_NOT_FOUND` | Tầng 2 — `account_id` không có, hay tài khoản không thuộc khách đang gọi (`C-05`) | `404` | `NO` | Không đổi |
 | `DOM_DISCREPANCY_CASE_NOT_FOUND` | Tầng 2 — `case_id` không có trong `discrepancy_cases` (`C-07`) | `404` | `NO` | Không đổi |
 | `DOM_ORDER_NOT_CANCELLABLE` | Tầng 2 — `INV-PAYMENT-03` (`C-03`) | `409` | `NO` | Không đổi |
-| `DOM_ORDER_ALREADY_CLOSED` | Tầng 2 — `INV-PAYMENT-04` (Luồng 5) | Nội bộ | `NO` | Không đổi; kết quả đến muộn ghi vào `external_call_logs` |
+| `DOM_ORDER_ALREADY_CLOSED` | Tầng 2 — `INV-PAYMENT-04` (Luồng 5, Luồng 8) | Nội bộ | `NO` | Lệnh không đổi; kết quả đến muộn ghi vào `external_call_logs`; khoản giữ còn treo thì chốt hay giải tỏa khi kết luận khớp trạng thái lệnh |
 | `DOM_HOLD_PENDING_RECON` | Tầng 2 — `INV-LEDGER-02` (`C-11`) | Nội bộ | `NO` | Khoản giữ giữ nguyên `EXPIRED_PENDING_RECON` |
 | `DOM_LEDGER_ENTRY_IMMUTABLE` | Tầng 2 — `INV-LEDGER-03` (`C-11`) | Nội bộ | `NO` | Không đổi; sửa sai bằng bút toán đảo chiều |
 | `DOM_HOLD_ALREADY_SETTLED` | Tầng 2 — `INV-LEDGER-04` (Luồng 5) | Nội bộ | `NO` | Rollback; bút toán cũ giữ nguyên nhờ `UK hold_id` |
 | `DOM_BATCH_INCOMPLETE` | Tầng 2 — `INV-RECON-01` (Luồng 6) | Nội bộ | `YES_BACKOFF` | Phiên giữ `MATCHING` tới lần thử sau |
 | `DOM_BATCH_HAS_OPEN_CASES` | Tầng 2 — `INV-RECON-02` (Luồng 6) | Nội bộ | `YES_BACKOFF` | Phiên giữ `MATCHING` |
-| `DOM_CONCLUSION_ALREADY_RECORDED` | Tầng 2 — `INV-RECON-03` (Luồng 5) | `409` | `NO` | Không đổi kết luận đã ghi |
-| `TECH_IDEMPOTENCY_IN_PROGRESS` | Tầng 3 — trùng `UK` của `idempotency_records` khi lệnh gốc đang chạy (Luồng 1, Luồng 2) | `409` | `YES_SAME_KEY` | Lệnh gốc chạy tiếp; luồng trùng dừng ở TX 1 |
+| `DOM_CONCLUSION_ALREADY_RECORDED` | Tầng 2 — `INV-RECON-03` (Luồng 5) | `409` | `NO` | Không đổi kết luận đã ghi; lần ghi trước bị dở dang thì Luồng 8 chạy tiếp |
+| `TECH_IDEMPOTENCY_IN_PROGRESS` | Tầng 3 — trùng `UK` của `idempotency_records` khi lệnh gốc đang chạy (Luồng 1, Luồng 2) | `409` | `YES_SAME_KEY` | Lệnh gốc chạy tiếp; luồng trùng dừng ở TX 1; lệnh gốc của Luồng 2 bị dở dang thì Luồng 7 đóng |
 | `TECH_IDEMPOTENCY_MISMATCH` | Tầng 3 — cùng key nhưng khác `request_hash` (Luồng 1, Luồng 2) | `422` | `NO` | Bản ghi gốc giữ nguyên |
-| `TECH_CONCURRENCY_CONFLICT` | Tầng 3 — lệch `version` của `transfer_orders`, `beneficiaries` (Luồng 2) | `409` | `YES_BACKOFF` | Rollback sạch; client đọc lại trạng thái rồi quyết |
+| `TECH_CONCURRENCY_CONFLICT` | Tầng 3 — lệch `version` của `transfer_orders`, `beneficiaries` (Luồng 2) | `409` | `YES_BACKOFF` | Không ghi thay đổi; ở Luồng 2 thì giải tỏa khoản giữ, bản ghi chống trùng `FAILED`; client đọc lại trạng thái rồi quyết |
 | `EXT_NOTIFY_UNAVAILABLE` | Tầng 3 — `NotificationPort` trả `NACK_REJECTED` hay `UNKNOWN_TIMEOUT` (Luồng 1) | `503` | `YES_BACKOFF` | Lệnh ở `AWAITING_OTP`, tự hủy khi hết `OTP_WINDOW`; bản ghi chống trùng `FAILED` |
-| `EXT_INTERBANK_REJECTED` | Tầng 3 — `InterbankTransferPort` trả `NACK_REJECTED` (Luồng 2) | `422` | `NO` | Khoản giữ `RELEASED`; lệnh `FAILED`; bản ghi chống trùng `FAILED` |
+| `EXT_INTERBANK_REJECTED` | Tầng 3 — `InterbankTransferPort` trả `NACK_REJECTED` (Luồng 2, Luồng 7) | `422` | `NO` | Khoản giữ `RELEASED`; lệnh `FAILED`; bản ghi chống trùng `FAILED` |
 | `EXT_INTERBANK_TIMEOUT_PENDING` | Tầng 3 — `InterbankTransferPort` trả `UNKNOWN_TIMEOUT` (Luồng 2) | `202` | `YES_SAME_KEY` | **Giữ nguyên khoản giữ `HELD`** (`INV-LEDGER-02`); lệnh `SENT` chờ Luồng 3 và đối soát |
 | `EXT_SETTLEMENT_REPORT_NOT_READY` | Tầng 3 — `SettlementReportPort` trả `NACK_NOT_READY` hay `UNKNOWN_TIMEOUT` (Luồng 6) | Nội bộ | `YES_BACKOFF` | Phiên giữ `OPEN`, thử lại sau |

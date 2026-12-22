@@ -848,10 +848,10 @@ async def smoke(args: argparse.Namespace) -> int:
         v = [float(t.result.get("total_cost_usd") or 0) for t in (t1, t2, t3)]
         print(f"  total_cost_usd ba lượt (raw): {v[0]:.5f}, {v[1]:.5f}, {v[2]:.5f}")
         if v[0] > 0 and v[1] >= 1.6 * v[0]:
-            print("  → Có vẻ CỘNG DỒN theo tiến trình: dùng --cost-mode cumulative (mặc định)."
+            print("  → Có vẻ CỘNG DỒN theo tiến trình: dùng --cost-mode cumulative."
                   + (" Lượt 3 sau --resume cũng cộng cả lịch sử cũ." if v[2] >= v[1] else ""))
         else:
-            print("  → Có vẻ TÍNH RIÊNG TỪNG LƯỢT: dùng --cost-mode per-turn.")
+            print("  → Có vẻ TÍNH RIÊNG TỪNG LƯỢT: dùng --cost-mode per-turn (mặc định).")
         print("  (Chạy bằng gói thì không bị tính tiền; số này chỉ để so độ nặng và đặt chốt chặn.)")
     except Exception as exc:  # noqa: BLE001
         print(f"✗ Lỗi: {type(exc).__name__}: {exc} (xem {run_dir})")

@@ -16,7 +16,7 @@ evals/
   runner/fake_claude.py    claude giả để kiểm runner mà không tốn hạn mức (tests/test_evals_runner.py)
   scenarios/_common/       giao thức trả lời và cách cư xử của người dùng dễ
   scenarios/_facts/        bảng dữ kiện dùng chung (đặt sân cầu lông, cho C2 và C3)
-  scenarios/c1-…c4-…/      mỗi kịch bản: scenario.json + file dữ kiện, hành vi
+  scenarios/c1-…c7-…/      mỗi kịch bản: scenario.json + file dữ kiện, hành vi
   .venv/  .browsers/       Python có Playwright, Chromium không giao diện (git bỏ qua)
   results/<đợt>/           kết quả mỗi đợt (git bỏ qua)
 ```
@@ -41,7 +41,7 @@ Trần số lượt người dùng: C1 40, C2 110, C3 120, C4 70, C5 200, C6 70,
 
 ## Cách runner chạy một kịch bản
 
-1. Chép skill (như gói zip) vào `project/.claude/skills/software-design/`; C4 chép thêm hồ sơ mẫu.
+1. Chép skill (như gói zip) vào `project/.claude/skills/software-design/`; C4, C6, C7 chép thêm hồ sơ mẫu.
 2. Mở hai tiến trình `claude -p` ở chế độ luồng JSON, giữ sống suốt kịch bản:
    - **skill:** Opus 5.5, `--setting-sources project` (không nạp hook, plugin, cài đặt cá nhân),
      `--strict-mcp-config` (không MCP), `--permission-mode acceptEdits`, cho Bash chạy `python` và lệnh
@@ -86,7 +86,7 @@ python evals/runner/run.py --smoke
 python evals/runner/run.py --scenarios c1 --run-id dot1-c1 --deadline 2026-12-21T08:55
 ```
 
-- `--scenarios`: hàng đợi mã kịch bản, ví dụ `c1` hay `c1,c4,c3,c2,c3`; bỏ trống là cả bốn. Mã lặp lại
+- `--scenarios`: hàng đợi mã kịch bản, ví dụ `c1` hay `c1,c4,c3,c2,c3`; bỏ trống là cả bảy. Mã lặp lại
   được: lần thứ hai mang hậu tố `-r2`, lần thứ ba `-r3`.
 - `--parallel`: số kịch bản chạy cùng lúc (mặc định 4); mục sau trong hàng đợi chờ tới khi có ô trống.
 - `--cycles N`: lặp cả hàng đợi N lần (lần k mang hậu tố `-r<k>`). Đặt số lớn cùng `--deadline` để chạy
@@ -97,8 +97,8 @@ python evals/runner/run.py --scenarios c1 --run-id dot1-c1 --deadline 2026-12-21
 - `--budget N`: chốt chặn chi phí quy đổi (USD theo giá API) cho cả đợt, ghi vào file
   `evals/results/<đợt>/BUDGET`. Sửa file đó lúc đang chạy được; tổng chi phí chạm số này thì ngừng mở
   lượt mới.
-- `--cost-mode`: `cumulative` (mặc định) nếu `total_cost_usd` của CLI cộng dồn theo tiến trình,
-  `per-turn` nếu tính riêng từng lượt; `--smoke` cho biết.
+- `--cost-mode`: `per-turn` (mặc định) nếu `total_cost_usd` của CLI tính riêng từng lượt,
+  `cumulative` nếu cộng dồn theo tiến trình; `--smoke` cho biết.
 - `--weekly-stop 0.90`: ngừng mở lượt mới khi CLI báo hạn mức tuần từ 90%. Chỉ có tác dụng nếu CLI phát
   sự kiện hạn mức có mức dùng (`--smoke` cho biết). Không có thì theo dõi bằng tay.
 - `--skill-model`, `--sim-model`: mặc định `claude-opus-5-5`, `claude-sonnet-5-5`.
@@ -147,8 +147,8 @@ claude giả (có một lần chạm hạn mức).
 
 ## Giới hạn đã biết
 
-- Chưa chạy với Claude thật: định dạng luồng JSON, việc nạp skill qua `--setting-sources project` và
-  danh sách lệnh Bash được phép mới kiểm theo tài liệu và bằng claude giả. Chạy `--smoke` trước.
+- Runner đã chạy với Claude thật nhiều đợt (kết quả ở `notes/ket-qua-dem-2026-12-21.md`). Đổi phiên bản CLI
+  thì chạy `--smoke` trước: định dạng luồng JSON và cách tính `total_cost_usd` có thể đổi.
 - Phiên skill trong `claude -p` không có trình duyệt; runner đặt `SOFTWARE_DESIGN_RENDER_PYTHON` và
   `PLAYWRIGHT_BROWSERS_PATH` để skill tự render bằng `render_check.py --headless`. Runner cũng render lại lúc
   chấm bằng chính lệnh đó.

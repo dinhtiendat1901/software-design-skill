@@ -157,7 +157,8 @@ interface LedgerModuleFacade {
   getAccountSummary(account_id: UUID): { customer_id: UUID; currency: string; status: "ACTIVE" | "FROZEN" | "CLOSED" };
   placeBalanceHold(cmd: { account_id: UUID; transfer_order_id: UUID; amount: Decimal; currency: string }): { hold_id: UUID; expires_at: Instant };
   settleBalanceHold(cmd: { hold_id: UUID; transfer_order_id: UUID }): { entry_id: UUID; posted_at: Instant };
-  releaseBalanceHold(cmd: { hold_id: UUID; reason: string }): void;   // từ chối nếu EXPIRED_PENDING_RECON mà chưa có kết luận
+  releaseBalanceHold(cmd: { hold_id: UUID; reason: string }): void;   // từ chối nếu EXPIRED_PENDING_RECON mà chưa có kết luận; đã RELEASED thì không làm gì
+  findHoldByOrder(transfer_order_id: UUID): { hold_id: UUID; status: "HELD" | "SETTLED" | "RELEASED" | "EXPIRED_PENDING_RECON" } | null;   // chỉ đọc, cho Luồng 5, 7, 8
 }
 
 // [C-12] ProfileModuleFacade — chỉ đọc, giao dịch ngắn trong schema profile
@@ -171,7 +172,7 @@ interface ProfileModuleFacade {
 
 // [C-13] PaymentModuleFacade — vùng RECON gửi kết luận đối soát; giao dịch ngắn trong schema payment
 interface PaymentModuleFacade {
-  applyReconConclusion(cmd: { transfer_order_id: UUID; outcome: "CONFIRMED_COMPLETED" | "CONFIRMED_FAILED" }): { hold_id: UUID };
+  applyReconConclusion(cmd: { transfer_order_id: UUID; outcome: "CONFIRMED_COMPLETED" | "CONFIRMED_FAILED" }): { hold_id: UUID };   // lệnh đã đóng: DOM_ORDER_ALREADY_CLOSED kèm order_status
 }
 
 // [C-17] ReconEventHandler — bộ chuyển Outbox giao sự kiện trong tiến trình; lọc trùng theo deduplication_key

@@ -47,8 +47,8 @@ nào, schema nào; khối `_REF` không có khóa ngoại xuyên vùng; mẫu h�
 | 4 | Bảng ADR | `adr.md` | 1 bảng, ghi cuốn chiếu từ 3.1 tới 3.3 |
 | 5 | Câu hỏi treo cập nhật | `open-questions.md` | Đóng câu kiến trúc đã giải; bàn giao việc vật lý hóa cho Bước 4 |
 
-`adr.md` là file **dùng chung** như `glossary.md`: Bước 4 ghi tiếp vào cùng bảng (người dùng chốt
-ngày 2026-12-19). Mẫu: `assets/templates/step-3/` — `03-architecture.md`, `adr.md`,
+`adr.md` là file **dùng chung** như `glossary.md`: Bước 4 ghi tiếp vào cùng bảng.
+Mẫu: `assets/templates/step-3/` — `03-architecture.md`, `adr.md`,
 `README-progress.md` (mục tiến độ chèn vào `README.md`). Mẫu `adr.md` chỉ có dòng tiêu đề: mỗi
 quyết định thêm một dòng khi chốt.
 
@@ -88,7 +88,7 @@ chỉ chép `Person` và `System_Ext` của `01-context.md`; container, `Rel` v�
 nguyên (script bỏ qua dòng còn chỗ trống). Container và `Rel` điền ở 3.1 Phần 3 sau khi người dùng
 chọn; `ContainerDb` điền ở 3.2. Vẽ sẵn container của phương án khuyến nghị trước lúc chọn là chọn ngầm.
 
-**b. Ba điểm dừng giữa bước** (người dùng chốt ngày 2026-12-19). Mỗi điểm là **một câu hỏi lựa
+**b. Ba điểm dừng giữa bước.** Mỗi điểm là **một câu hỏi lựa
 chọn**, quyết định ghi ngay vào `adr.md`; không ghi nhật ký cổng duyệt, không bỏ nhãn
 `(Claude đề xuất)`:
 - **3.1 — điểm chọn bắt buộc.** Sau bảng đánh đổi phải dừng để người dùng chọn phương án. **Không
@@ -134,7 +134,7 @@ việc bàn giao cho Bước 4. Duyệt xong thì gợi ý mở phiên mới cho
 
 **d. Phát hiện phải tách một vùng của Bước 2** (ví dụ hai nhóm thực thể trong một vùng có đặc tính
 tải hay nhất quán đối lập): dừng và hỏi người dùng. Đồng ý thì **mở lại Bước 2** theo
-`foundations.md` mục 2 (người dùng chốt ngày 2026-12-19): ghi nhật ký `Mở lại` cho Bước 2, chỉ làm lại
+`foundations.md` mục 2: ghi nhật ký `Mở lại` cho Bước 2, chỉ làm lại
 vùng bị tách theo `step-2-domains.md`, qua lại cổng duyệt Bước 2, rồi quay về Bước 3 ở bước con đang
 dở. Bước 3 không tự sửa tài liệu Bước 2.
 
@@ -180,8 +180,9 @@ không cần hỏi.
 
 Trục 1 và phần đầu trục 3 là câu hỏi thu thập sự thật; trục 4 cũng vậy nếu doanh nghiệp đã có chuẩn
 công nghệ. Trục 2 và phần sau trục 3 là câu hỏi lựa chọn thiết kế (có khuyến nghị). Mỗi lượt tối đa 3 câu (`foundations.md` mục 3.2): thiếu
-cả 4 trục thì hỏi 3 trục ảnh hưởng nhất; trục còn lại gắn `[Giả định]` vào bảng đánh đổi và hỏi xác
-nhận cùng câu chọn phương án.
+cả 4 trục thì hỏi 3 trục ảnh hưởng nhất, mỗi trục **một câu** về điều ảnh hưởng nhất tới việc chọn
+phương án; trục còn lại và các chi tiết chưa hỏi gắn `[Giả định]` vào bảng đánh đổi và hỏi xác nhận
+cùng câu chọn phương án.
 
 **Phần 2 — Bảng đánh đổi và điểm chọn bắt buộc.**
 - **Chống vống kiến trúc:** người dùng chưa nêu yêu cầu tải phân tán cực đoan thì luôn đặt một
@@ -316,7 +317,7 @@ của 3.3 ghi `Không có ngã rẽ: <lý do>`. Đặt 3.3 `Đã chốt`.
 - Nhãn `Rel` ngắn (2–6 từ), chi tiết để ở ma trận Giao tiếp.
 
 **Bố cục chuẩn.** Mermaid tự xếp `C4Container` theo thứ tự khai báo, không cho kéo thả. Bố cục dưới
-đây cùng khung với sơ đồ 1A của Bước 1 (tác nhân hàng trên, hệ thống ở giữa, hệ thống ngoài hàng
+đây cùng khung với sơ đồ bối cảnh (`C4Context`) của Bước 1 (tác nhân hàng trên, hệ thống ở giữa, hệ thống ngoài hàng
 dưới). Sơ đồ mẫu, mẫu tệp và ví dụ banking sạch ngay ở bề ngang màn 1280 và 3840 px; sơ đồ lớn (4 tác
 nhân, 7 container, 3 hệ thống ngoài) thường cần thêm 2–4 lần dời nhãn theo ý 6:
 1. **Dòng đầu khối** là `%%{init: {"c4": {"diagramMarginX": 20, "c4ShapeMargin": 40}}}%%`, rồi mới tới
@@ -360,7 +361,7 @@ nhân, 7 container, 3 hệ thống ngoài) thường cần thêm 2–4 lần d�
 hàng có 4 hệ thống ngoài luôn có mũi tên cắt qua hộp hệ thống ngoài đầu hàng (`step-1-context.md`
 mục 4). Vì vậy một sơ đồ không xếp sạch được 5 tác nhân hay 4 hệ thống ngoài. Gặp trường hợp này thì
 chia sơ đồ khối **theo nhóm của biên ngoài** ngay từ đầu, không thử bố cục trước:
-- Bước 1 đã tách sơ đồ bối cảnh (1A, 1B…): chia đúng theo các nhóm đó, người dùng đã đồng ý cách
+- Bước 1 đã tách sơ đồ bối cảnh (Bối cảnh 1, 2…): chia đúng theo các nhóm đó, người dùng đã đồng ý cách
   nhóm nên không hỏi lại; chỉ nói một câu rằng sơ đồ khối chia theo cùng cách.
 - Bước 1 chưa tách: hỏi người dùng bằng câu lựa chọn như ở Bước 1 (khuyến nghị chia; vế kia là một
   sơ đồ chấp nhận vài chỗ chồng).
@@ -537,8 +538,8 @@ trống mẫu (khi bước con đang làm thì gộp một dòng mỗi mục), t
 
 ## 14. Ví dụ đầy đủ
 
-`assets/examples/banking/` đã qua Bước 1–3: `03-architecture.md` (API + Worker nền, một cụm PostgreSQL
-bốn schema) và `adr.md` (5 ADR). Không chép nội dung nghiệp vụ hay lựa chọn công nghệ của ví dụ sang
+`assets/examples/banking/` đã qua cả 4 bước. Phần của Bước 3 là `03-architecture.md` (API + Worker nền, một cụm PostgreSQL
+bốn schema) và `ADR-01` đến `ADR-05` trong `adr.md`. Không chép nội dung nghiệp vụ hay lựa chọn công nghệ của ví dụ sang
 dự án khác: ở dự án thật, công nghệ do người dùng chọn.
 
 `assets/examples/book-club/` là ví dụ **hạng Gọn** (sổ mượn sách câu lạc bộ: một tác nhân, một vùng, 2 bảng, SQLite, không có giao dịch nhạy cảm): bản đồ vùng `Không áp dụng`, 3.1 xác nhận một cấu hình, Bước 3 và 4 chung một cổng, các mục Bước 4 không cần thì ghi `Không áp dụng`.

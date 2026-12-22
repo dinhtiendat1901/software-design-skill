@@ -26,8 +26,8 @@ C4Context
     %% Nhãn so le: Person thứ 1,2,3,4 → -15, -45, -60, 0 (lặp lại); System_Ext thứ 1,3… -40, thứ 2,4… 0
     UpdateRelStyle(actor1, sys, $offsetY="-15")
     UpdateRelStyle(sys, ext1, $offsetY="-40")
-    %% N = max(3, số Person, số System_Ext), tối đa 4
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    %% Luôn 4 ô một hàng, kể cả khi sơ đồ ít hộp
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 ### Phạm vi

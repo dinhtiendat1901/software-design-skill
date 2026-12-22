@@ -53,7 +53,7 @@ erDiagram
 
 ## Schema `payment` — bảng Nhóm 3
 
-Bảng Nhóm 3 không có quan hệ, tách khỏi sơ đồ trên cho dễ đọc.
+Tách khỏi sơ đồ trên cho dễ đọc; khóa ngoại ghi ở chú thích cột.
 
 ```mermaid
 erDiagram
@@ -62,6 +62,7 @@ erDiagram
         uuid customer_id "NOT NULL"
         varchar_64 idempotency_key UK "NOT NULL, UK (customer_id, idempotency_key)"
         varchar_64 request_hash "NOT NULL, băm nội dung request"
+        uuid transfer_order_id FK "NULL, FK → transfer_orders, lệnh đang xác nhận"
         varchar_16 status "NOT NULL, CHECK IN (IN_PROGRESS, COMPLETED, FAILED)"
         int response_code "NULL"
         jsonb response_body "NULL, kết quả trả lại khi gửi trùng"
@@ -179,6 +180,7 @@ erDiagram
         varchar_24 discrepancy_type "NOT NULL, CHECK IN (MISSING_AT_PARTNER, MISSING_IN_LEDGER, AMOUNT_MISMATCH, NO_RESULT)"
         text resolution_note "NULL, ghi một lần"
         varchar_64 resolved_by "NULL"
+        timestamptz applied_at "NULL, lúc xử lý xong lệnh, khoản giữ"
         varchar_24 status "NOT NULL, CHECK IN (OPEN, ESCALATED, CONFIRMED_COMPLETED, CONFIRMED_FAILED)"
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
@@ -214,14 +216,14 @@ erDiagram
 | Mã luật | Cách bảo vệ | Ở đâu |
 | :--- | :--- | :--- |
 | `INV-LEDGER-01` | `CHECK posted_balance >= 0`; khóa dòng `accounts` `FOR UPDATE`, cộng khoản giữ hiệu lực trong giao dịch ngắn | 04-flows.md: Luồng 2 |
-| `INV-LEDGER-02` | Tổng khoản giữ tính cả `EXPIRED_PENDING_RECON`; Worker quét hết hạn không giải tỏa | 04-flows.md: Luồng 2, Luồng 3 |
+| `INV-LEDGER-02` | Tổng khoản giữ tính cả `EXPIRED_PENDING_RECON`; Worker quét hết hạn và bộ quét lệnh dở dang không giải tỏa | 04-flows.md: Luồng 2, Luồng 3, Luồng 7 |
 | `INV-LEDGER-03` | Bảng chỉ ghi thêm: không `updated_at`; quyền DB của ứng dụng trên bảng chỉ `INSERT`, `SELECT` | 04-data.md: ledger.ledger_entries |
-| `INV-LEDGER-04` | `UK ledger_entries.hold_id`; chốt khoản giữ và ghi bút toán trong một giao dịch | 04-flows.md: Luồng 2, Luồng 5 |
+| `INV-LEDGER-04` | `UK ledger_entries.hold_id`; chốt khoản giữ và ghi bút toán trong một giao dịch | 04-flows.md: Luồng 2, Luồng 5, Luồng 7, Luồng 8 |
 | `INV-LEDGER-05` | Kiểm `accounts.status = ACTIVE` sau khi khóa dòng | 04-flows.md: Luồng 2 |
 | `INV-PAYMENT-01` | Khóa tư vấn theo `customer_id` trong giao dịch tạo lệnh, cộng `DAILY_SPENT` rồi so `daily_limit` | 04-flows.md: Luồng 1 |
 | `INV-PAYMENT-02` | Cập nhật có điều kiện `status = FUNDS_HELD` và `version` trước khi gửi | 04-flows.md: Luồng 2 |
 | `INV-PAYMENT-03` | Hủy chỉ khi `status IN (AWAITING_OTP, FUNDS_HELD)`, cập nhật có điều kiện theo `version` | 04-flows.md: Luồng 2 |
-| `INV-PAYMENT-04` | Đóng lệnh bằng cập nhật có điều kiện `status = SENT`; lệnh đã đóng không đổi | 04-flows.md: Luồng 5 |
+| `INV-PAYMENT-04` | Đóng lệnh bằng cập nhật có điều kiện `status = SENT`; lệnh đã đóng không đổi | 04-flows.md: Luồng 5, Luồng 7, Luồng 8 |
 | `INV-PROFILE-01` | `FK beneficiaries.customer_id`; mọi truy vấn danh bạ lọc theo khách đang gọi | 04-data.md: profile.beneficiaries |
 | `INV-PROFILE-02` | `UK (customer_id, target_account_number, target_bank_code)` | 04-data.md: profile.beneficiaries |
 | `INV-RECON-01` | Gom sự kiện lệnh theo `business_date`; không đóng phiên khi còn lệnh chưa gom | 04-flows.md: Luồng 6 |
@@ -236,11 +238,14 @@ erDiagram
 | `payment.transfer_orders` | `idx_orders_otp_expiry (otp_expires_at) WHERE status = 'AWAITING_OTP'` | Một phần | Luồng 3: quét lệnh hết `OTP_WINDOW` |
 | `payment.outbox_events` | `idx_pay_outbox_pending (next_retry_at, created_at) WHERE status = 'PENDING'` | Một phần tổ hợp | Luồng 4: nhận lô Outbox |
 | `payment.idempotency_records` | `idx_idem_expires (expires_at)` | B-Tree | Dọn rác bảng Nhóm 3 |
+| `payment.idempotency_records` | `idx_idem_stuck_confirms (created_at) WHERE status = 'IN_PROGRESS' AND transfer_order_id IS NOT NULL` | Một phần | Luồng 7: quét lệnh xác nhận dở dang |
+| `payment.external_call_logs` | `idx_calls_by_order (transfer_order_id, called_at)` | Tổ hợp | Luồng 7: lần gọi đối tác cuối của lệnh |
 | `ledger.balance_holds` | `idx_holds_active_by_acc (account_id) WHERE status IN ('HELD', 'EXPIRED_PENDING_RECON')` | Một phần | Luồng 2: tổng khoản giữ hiệu lực |
 | `ledger.balance_holds` | `idx_holds_ttl_sweep (expires_at) WHERE status = 'HELD'` | Một phần | Luồng 3: quét khoản giữ hết `HOLD_TTL` |
 | `ledger.outbox_events` | `idx_led_outbox_pending (next_retry_at, created_at) WHERE status = 'PENDING'` | Một phần tổ hợp | Luồng 4: nhận lô Outbox |
 | `recon.received_events` | `idx_received_by_date (business_date, event_type)` | Tổ hợp | Luồng 6: gom sự kiện của ngày |
 | `recon.discrepancy_cases` | `idx_cases_open_by_batch (batch_id) WHERE status IN ('OPEN', 'ESCALATED')` | Một phần | Luồng 6: đếm hồ sơ còn mở |
+| `recon.discrepancy_cases` | `idx_cases_unapplied (updated_at) WHERE status IN ('CONFIRMED_COMPLETED', 'CONFIRMED_FAILED') AND applied_at IS NULL` | Một phần | Luồng 8: quét kết luận dở dang |
 
 ## Bảng Nhóm 3: định nghĩa & vòng đời (Mục 2B)
 

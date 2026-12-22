@@ -78,12 +78,14 @@ duyệt (`foundations.md` mục 4).
 
 ## 4. Quy chuẩn: Sơ đồ bối cảnh (`C4Context`) + Phạm vi
 
-Thường chỉ **một** sơ đồ `C4Context` cho cả hệ thống. Chỉ tách nhiều sơ đồ khi hệ sinh thái gồm
-nhiều hệ thống độc lập quá lớn, và phải hỏi người dùng trước. Theo bố cục chuẩn dưới đây, một sơ đồ
+Thường chỉ **một** sơ đồ `C4Context` cho cả hệ thống. Chỉ tách nhiều sơ đồ trong hai trường hợp, và phải
+hỏi người dùng trước: hệ sinh thái gồm nhiều hệ thống độc lập quá lớn, hay biên ngoài quá đông cho một
+sơ đồ. Theo bố cục chuẩn dưới đây, một sơ đồ
 xếp sạch được **tối đa 4 tác nhân và 3 hệ thống ngoài**. Hàng có 4 hệ thống ngoài thì luôn có mũi tên
 tới hệ thống xa nhất đi xuyên qua hộp hệ thống ngoài đầu hàng, dời nhãn hay đổi thứ tự cũng không hết.
 Vì vậy **quá 4 tác nhân hay quá 3 hệ thống ngoài** thì hỏi ngay câu tách, không thử bố cục trước:
-khuyến nghị tách theo nhóm luồng, ví dụ 1A mua bán, 1B tiền và thông báo; mỗi nhóm tối đa 4 tác nhân
+khuyến nghị tách theo nhóm luồng, ví dụ "Bối cảnh 1 — mua bán", "Bối cảnh 2 — tiền và thông báo" (nhãn 1A,
+1B dành cho bản đồ vùng của Bước 2); mỗi nhóm tối đa 4 tác nhân
 và 3 hệ thống ngoài. Vế kia là một sơ đồ chấp nhận vài chỗ chồng. Mỗi tác nhân, hệ thống ngoài có trên
 ít nhất một sơ đồ; hệ thống trung tâm vẽ y hệt ở mọi sơ đồ. Bước 3 chia sơ đồ khối theo đúng các nhóm
 này.
@@ -179,11 +181,11 @@ Bảng Markdown, không viết đoạn văn. Gồm các khái niệm gốc toàn
 2. mọi thực thể trên `erDiagram` Chặng 1, không sót cái nào (bắt buộc);
 3. khái niệm, quy tắc hay đại lượng nghiệp vụ toàn cục không thành thực thể nhưng đã xuất hiện khi
    bàn phạm vi (ví dụ *Kỳ đối soát*, *Hạn mức ngày*, *Đơn vị tiền tệ gốc*). Phân loại là
-   `Domain Concept`, **tối đa 8 dòng** (người dùng chốt ngày 2026-12-18). Chi tiết chỉ thuộc một
+   `Domain Concept`, **tối đa 8 dòng**. Chi tiết chỉ thuộc một
    vùng hay một luồng thì để các tầng sau.
 
 Dòng bắt buộc (mục 1–2) không bị giới hạn số lượng: nhiều tác nhân và thực thể thì Từ điển dài
-theo. Mức "5–15 dòng" của đặc tả gốc được thay bằng giới hạn trên cho `Domain Concept`.
+theo.
 
 **Một tên, một nghĩa.** Một tên hiển thị mà mang hai nghĩa (ví dụ "Hành khách" vừa là người đặt vé
 online, vừa là người ngồi trên xe) thì tách thành hai thuật ngữ với hai tên hiển thị khác nhau,
@@ -260,7 +262,7 @@ Trong Bước 1, **không được**:
   message queue, hạ tầng triển khai;
 - **viết hoặc sửa mã nguồn ứng dụng:** chỉ ghi vào thư mục tài liệu thiết kế;
 - **làm phình `erDiagram` Chặng 1:** thêm Nhóm 2, Nhóm 3, hay schema cột vật lý SQL/ORM;
-- **tự vượt cổng duyệt:** kể cả khi Bước 2 chưa có đặc tả, hết Bước 1 vẫn dừng chờ người dùng
+- **tự vượt cổng duyệt:** hết Bước 1 phải dừng chờ người dùng
   duyệt rõ ràng.
 
 Người dùng tự kéo sang các chủ đề trên thì ghi Câu hỏi treo, nói ngắn rằng sẽ bàn ở bước nào, rồi
@@ -346,8 +348,8 @@ Script kiểm còn báo các `[Giả định]` còn sót, chỗ trống `{{...}}
 ## 10. Ví dụ đầy đủ
 
 `assets/examples/banking/` là một bộ tài liệu hoàn chỉnh (hệ thống Thanh toán & Sổ cái), qua hết
-script kiểm. Phần của Bước 1 là `01-context.md`, `glossary.md`, `open-questions.md`; bộ này đã đi
-tiếp qua Bước 2, nên `glossary.md` có ghi chú trỏ tới và `open-questions.md` có câu đã đóng. Dùng
+script kiểm. Phần của Bước 1 là `01-context.md`, `glossary.md`, `open-questions.md`; bộ này đã qua
+cả 4 bước, nên `glossary.md` có ghi chú trỏ tới và `open-questions.md` có câu đã đóng. Dùng
 nó để xem mức chi tiết mong muốn. Không chép nội dung nghiệp vụ của ví
 dụ sang dự án khác.
 

@@ -56,7 +56,7 @@ Ghi chú cho bước con sau: —
 | :--- | :--- | :--- | :--- |
 | 4.1 | CSDL vật lý & `erDiagram` Chặng 3 | Đã chốt | `ADR-06`, `ADR-07`, `ADR-08` |
 | 4.2 | Hợp đồng 3 đường biên | Đã chốt | — |
-| 4.3 | Luồng kỹ thuật, khóa đồng thời, chỉ mục | Đã chốt | `ADR-09`, `ADR-10` |
+| 4.3 | Luồng kỹ thuật, khóa đồng thời, chỉ mục | Đã chốt | `ADR-09`, `ADR-10`, `ADR-11`, `ADR-12` |
 | 4.4 | Mã lỗi, khớp 3 chiều, đóng sổ | Đã chốt | — |
 
 Đang chờ người dùng: —
@@ -91,6 +91,8 @@ Ràng buộc ADR phải giữ khi viết code:
 | `ADR-08` | Đối soát chỉ đọc bảng `recon` (`received_events`, `settlement_lines`) |
 | `ADR-09` | Tạo lệnh lấy khóa tư vấn theo `customer_id` trước khi cộng `DAILY_SPENT` |
 | `ADR-10` | Bộ chuyển Outbox của mỗi vùng chỉ ghi `outbox_events` của vùng mình; phía nhận lọc trùng |
+| `ADR-11` | Xác nhận lệnh: đóng bản ghi chống trùng sau cùng; bộ quét chạy tiếp lệnh dở dang, không tự gửi lại sang liên ngân hàng |
+| `ADR-12` | Kết luận đối soát: ghi kết luận trước, `applied_at` sau cùng; bộ quét chạy tiếp hồ sơ dở dang |
 
 Câu hỏi treo đã Hoãn: `OQ-05` — nạp hồ sơ khách từ hệ thống quầy để phiên bản sau.
 
@@ -118,5 +120,5 @@ Hồ sơ này là nguồn sự thật: việc code lệch hồ sơ thì cập nh
 | 2026-12-18 | 2 | Duyệt | Đạt 10/10 tiêu chí; vùng `LEDGER` chạy 2 vòng (thêm `EXPIRED_PENDING_RECON` sau khi chốt `INV-LEDGER-02`) |
 | 2026-12-19 | 3 | Xin duyệt | Script kiểm 0 FAIL, 0 WARN; script render 0 nhãn chồng; 5 ADR; đóng `OQ-04`, dời `OQ-05` về Bước 1, thêm `OQ-06`, `OQ-07` cho Bước 4 |
 | 2026-12-19 | 3 | Duyệt | Đạt 8/8 tiêu chí; người dùng để `OQ-05` chờ, chưa mở lại Bước 1 |
-| 2026-12-20 | 4 | Xin duyệt | Script kiểm 0 FAIL, 0 WARN; script render 0 nhãn chồng; 4 schema, 17 hợp đồng, 6 luồng, 31 mã lỗi; ADR `ADR-06` tới `ADR-10`; đóng `OQ-02`, `OQ-03`, `OQ-06`, `OQ-07`; hỏi người dùng về `OQ-05` |
+| 2026-12-20 | 4 | Xin duyệt | Script kiểm 0 FAIL, 0 WARN; script render 0 nhãn chồng; 4 schema, 17 hợp đồng, 8 luồng, 31 mã lỗi; ADR `ADR-06` tới `ADR-12`; đóng `OQ-02`, `OQ-03`, `OQ-06`, `OQ-07`; hỏi người dùng về `OQ-05` |
 | 2026-12-20 | 4 | Duyệt | Đạt 10/10 tiêu chí; người dùng chọn Hoãn `OQ-05` sang phiên bản sau; ghi mục Bàn giao lập trình |

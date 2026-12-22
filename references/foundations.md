@@ -47,8 +47,8 @@ docs/design/
 ```
 
 **Câu hỏi treo** (`open-questions.md`) có 3 trạng thái: `Mở`; `Đã giải quyết — <ở đâu>` khi một bước
-giải quyết xong; `Hoãn — <lý do>` khi người dùng chọn để phiên bản sau, ngoài hồ sơ thiết kế này
-(người dùng chốt ngày 2026-12-20). Không xóa dòng nào. Cổng cuối Bước 4 đòi không còn câu `Mở`.
+giải quyết xong; `Hoãn — <lý do>` khi người dùng chọn để phiên bản sau, ngoài hồ sơ thiết kế này.
+Không xóa dòng nào. Cổng cuối Bước 4 đòi không còn câu `Mở`.
 
 **File trạng thái** `README.md` có dòng đánh dấu `<!-- software-design:state -->` ở đầu và bảng:
 
@@ -102,6 +102,10 @@ Chỗ nào phải đoán để dựng nháp thì gắn nhãn `[Giả định]` n
 ### 3.2. Hỏi theo cụm nhỏ
 - Mỗi lượt **tối đa 2–3 câu hỏi**. Không bao giờ đổ 8–10 câu một lượt. Ngoại lệ duy nhất: lượt đóng sổ
   câu hỏi treo cuối Bước 4, tối đa 4 câu (`step-4-detailed-design.md` mục 13).
+- **Cách đếm:** mỗi điều người dùng phải trả lời riêng là một câu. Gom nhiều câu hỏi dưới một số hay
+  một đề mục ("Quy mô: bao nhiêu đơn? bao nhiêu gian hàng?") thì vẫn đếm từng câu. Câu hỏi dạng danh
+  sách, câu hỏi phạm vi và câu xác nhận gộp (bên dưới) mỗi câu tính là một. Cần biết nhiều hơn 3 điều
+  thì hỏi điều quyết định nhất trước; phần còn lại dựng theo `[Giả định]` hoặc để lượt sau.
 - Chọn những điểm mờ ảnh hưởng lớn nhất tới đầu ra của bước hiện tại (mỗi file bước ghi thứ tự ưu tiên).
 - Mỗi câu hỏi kèm 2–4 phương án gợi ý phổ biến.
   - **Câu hỏi thu thập sự thật:** hỏi về điều **đã tồn tại**: quy trình đang chạy, hệ thống đang
@@ -167,7 +171,7 @@ không bỏ quên. Mã `OQ-01`, `OQ-02`… tăng dần, không dùng lại mã c
   (`[Giả định]` chưa hỏi thì báo WARN). Liệt kê nó ở cổng duyệt; ở Bước 4 ghi thêm vào dòng "Việc phải có
   trước khi viết code" của mục Bàn giao lập trình.
 - **Người dùng giao quyền** ("chưa biết, bạn đề xuất đi", "tùy bạn"): coi là đã chốt theo đề xuất
-  của Claude (người dùng chốt ngày 2026-12-18). Chọn phương án hợp lý nhất, nói lý do trong một
+  của Claude. Chọn phương án hợp lý nhất, nói lý do trong một
   câu, ghi vào tài liệu với nhãn `(Claude đề xuất)` thay cho `[Giả định]`, không hỏi lại. Mọi điểm
   `(Claude đề xuất)` được liệt kê lại ở cổng duyệt để người dùng xem một lần.
 - Tên và nhãn Claude ghép từ dữ kiện đã được xác nhận thì không cần nhãn. Riêng **tên hệ thống
@@ -177,7 +181,7 @@ không bỏ quên. Mã `OQ-01`, `OQ-02`… tăng dần, không dùng lại mã c
 - Không dùng hai tên cho một khái niệm. Tên chuẩn là tên trong Từ điển (mục 5).
 
 ### 3.6. Đặt nhãn `[Giả định]` và `(Claude đề xuất)` ở đâu
-**Mỗi điểm chỉ gắn nhãn ở một chỗ chính** (người dùng chốt ngày 2026-12-18). Các chỗ khác nhắc tới
+**Mỗi điểm chỉ gắn nhãn ở một chỗ chính.** Các chỗ khác nhắc tới
 điểm đó viết bình thường. Nhờ vậy sơ đồ gọn và nhãn mũi tên ít chồng hơn. Chỗ chính chọn theo thứ
 tự ưu tiên:
 1. ô **Định nghĩa** của dòng Từ điển nói về điểm đó, nếu có;
@@ -210,7 +214,7 @@ không bắt tên cũ còn sót trong câu chữ.
 
 ## 4. Cổng duyệt cuối bước
 
-Áp dụng cho **mọi** bước (người dùng chốt ngày 2026-12-18).
+Áp dụng cho **mọi** bước.
 
 1. **Tự kiểm.** Chạy script kiểm và script render của bước (nếu có), rồi tự rà các tiêu chí cần
    đánh giá nghĩa trong checklist của bước. Sửa hết lỗi tìm được. Còn `[Giả định]` thì hỏi cho xong
@@ -237,16 +241,14 @@ không bắt tên cũ còn sót trong câu chữ.
    nhưng ghi các tiêu chí đó vào cột Ghi chú của nhật ký.
 6. **Sau khi duyệt:** đổi trạng thái thành `Đã duyệt (YYYY-MM-DD)`. Các điểm `(Claude đề xuất)` nay
    là quyết định đã được duyệt: **bỏ nhãn khỏi tài liệu** và liệt kê chúng trong cột Ghi chú của dòng
-   nhật ký `Duyệt` (người dùng chốt ngày 2026-12-18). Rồi dừng. Không tự bắt đầu bước sau trong cùng
+   nhật ký `Duyệt`. Rồi dừng. Không tự bắt đầu bước sau trong cùng
    lượt.
-   - Bước sau **đã có** trong skill: gợi ý người dùng mở phiên chat mới để bắt đầu nó (Phase Reset:
+   - **Duyệt xong Bước 1, 2 hay 3:** gợi ý người dùng mở phiên chat mới để bắt đầu bước sau (Phase Reset:
      ngữ cảnh sạch; phiên mới đọc `README.md` là biết làm tiếp từ đâu). Người dùng muốn làm tiếp
      ngay trong phiên này thì được.
-   - Bước sau **chưa có** đặc tả: báo bước đó chưa có trong skill. Khi skill có bước đó thì mở
-     phiên mới để bắt đầu.
    - **Bước 4 là bước cuối.** Duyệt xong là khép hồ sơ thiết kế: ghi mục "Bàn giao lập trình" vào
-     `README.md` và luật dùng từ điển vào `CLAUDE.md` ở gốc dự án (`step-4-detailed-design.md`
-     mục 13), gợi ý mở phiên mới để viết code, rồi dừng. Skill không viết code.
+     `README.md` và hai khối luật (dùng từ điển, giữ thiết kế đồng bộ) vào `CLAUDE.md` ở gốc dự án
+     (`step-4-detailed-design.md` mục 13), gợi ý mở phiên mới để viết code, rồi dừng. Skill không viết code.
 
 ## 5. Cơ chế A — Từ điển phân tầng có kế thừa
 
@@ -259,11 +261,11 @@ không bắt tên cũ còn sót trong câu chữ.
 | 3 | Từ điển Cục bộ | Bước 4 | ngay dưới từng `sequenceDiagram` của `04-flows.md` | Lệnh, sự kiện, tham số kỹ thuật chỉ xuất hiện trong sơ đồ đó |
 
 Bảng kỹ thuật Nhóm 3 (chống trùng, Outbox…) không vào Từ điển: định nghĩa và hạn dọn của chúng nằm ở
-bảng vòng đời bảng Nhóm 3 của `04-data.md` (tin #75), để Từ điển giữ thuần khái niệm nghiệp vụ.
+bảng vòng đời bảng Nhóm 3 của `04-data.md`, để Từ điển giữ thuần khái niệm nghiệp vụ.
 
 **Sau khi thiết kế khép**, từ điển (ba tầng, cùng bảng vòng đời Nhóm 3 và tên trạng thái) là từ vựng
 bắt buộc của giai đoạn triển khai: luật nằm ở `CLAUDE.md` của dự án, do Bước 4 ghi khi được duyệt
-(`step-4-detailed-design.md` mục 13; người dùng chốt ngày 2026-12-20).
+(`step-4-detailed-design.md` mục 13).
 
 Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước lập ra tầng đó quy định.
 
@@ -287,7 +289,7 @@ Khuôn bảng cụ thể của mỗi tầng do file hướng dẫn của bước
 
 **Khi khái niệm thay đổi ở bước sau** (đổi tên, tách nhỏ, gộp, hạ cấp thành công thức, nâng một
 khái niệm thành thực thể): không xóa
-dòng từ điển cũ một cách im lặng. Làm cả hai việc (người dùng chốt ngày 2026-12-18):
+dòng từ điển cũ một cách im lặng. Làm cả hai việc:
 1. **Ghi chú trỏ tới** ở cuối ô Định nghĩa của dòng cũ, dạng `→ Bước N: <thay bằng gì, ở đâu>`.
    Ví dụ: `→ Bước 2: tách thành LEDGER_ENTRY và BALANCE_HOLD, số dư khả dụng thành công thức
    AVAILABLE_BALANCE (vùng LEDGER)`. Ghi chú này không đổi nghĩa đã duyệt nên **không phải mở lại**
@@ -344,7 +346,7 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 - Chuỗi hiển thị đặt trong `"..."`. Bên trong chuỗi không dùng dấu `"`. Cần trích dẫn thì dùng `'...'` hoặc `«...»`.
 - **Tên chuẩn** (tên thực thể `erDiagram`, cột Thuật ngữ chuẩn của Từ điển) viết bằng **tiếng
   Anh, chỉ ký tự ASCII**, không dấu cách, thống nhất một kiểu cho cả dự án: `UPPER_SNAKE_CASE`
-  (mặc định) hoặc `PascalCase`. Người dùng chốt ngày 2026-12-18, vì các bước sau ánh xạ tên này
+  (mặc định) hoặc `PascalCase`, vì các bước sau ánh xạ tên này
   sang code. Tên tiếng Việt đặt ở cột Tên hiển thị. Riêng bảng và cột vật lý ở Chặng 3 (Bước 4)
   viết `snake_case`.
 - Không dùng thẻ HTML (`<br>`) trong nhãn. Nhãn dài thì rút gọn câu. Ngoại lệ duy nhất:
@@ -369,7 +371,7 @@ dưới dạng công thức. Mỗi lần như vậy phải cập nhật Từ đi
 
 ## 8. Quy mô dự án và đầu ra không áp dụng
 
-Skill co giãn theo quy mô dự án (người dùng chốt ngày 2026-12-20). **Hạng quy mô** quyết định khung:
+Skill co giãn theo quy mô dự án. **Hạng quy mô** quyết định khung:
 số cổng duyệt, sơ đồ nào bắt buộc, cách chia file. **Công tắc "Giao dịch nhạy cảm"** quyết định bộ luật
 chống rủi ro của Bước 4. Cả hai ghi ở mục "Hồ sơ quy mô" của `README.md`; mọi bước và mọi script kiểm đọc
 chúng. Chưa có mục đó (dự án làm từ trước khi skill có hạng) thì coi như hạng Chuẩn, có giao dịch nhạy cảm.
@@ -436,8 +438,8 @@ ghi. Số đo vượt ngưỡng hạng đã ghi thì báo "cần nâng hạng": 
 `check_all.py`. **Script báo lúc nào thì nâng hạng lúc đó**, kể cả giữa thủ tục mục 9 (thường lộ ra ngay
 khi dựng nháp Bước 1 vừa mở lại), không đợi tới cổng hay cuối thủ tục.
 
-**Nâng hạng** (người dùng chốt ngày 2026-12-20: skill tự nhận diện, tự nâng hạng, bổ sung tài liệu còn
-thiếu rồi báo người dùng). Ngay trong lượt phát hiện:
+**Nâng hạng:** skill tự nhận diện, tự nâng hạng, bổ sung tài liệu còn
+thiếu rồi báo người dùng. Ngay trong lượt phát hiện:
 1. Ghi hạng mới vào Hồ sơ quy mô. Thêm một dòng vào bảng "Lịch sử đổi hạng" (thay dòng "chưa có"), cột:
    Ngày, Từ, Sang, Lý do (số đo vượt ngưỡng), Đầu ra bổ sung. Ghi nhật ký cổng duyệt `Đổi hạng`.
 2. Lập danh sách bổ sung **từ bảng khung** (mục 8.1, 8.6): những gì hạng mới đòi mà hạng cũ không có, đối
@@ -503,8 +505,8 @@ lại điểm duyệt Mục 1 (chỉ trình phần chia nhóm; ranh giới vùng
 
 ## 9. Thay đổi sau khi thiết kế khép — giữ hồ sơ đồng bộ
 
-Hồ sơ trong `docs/design` là **nguồn sự thật** của thiết kế suốt đời dự án, không chỉ tới lúc khép
-(người dùng chốt ngày 2026-12-20). Mục này áp dụng khi mọi bước đã duyệt mà dự án còn thay đổi, và cho mọi
+Hồ sơ trong `docs/design` là **nguồn sự thật** của thiết kế suốt đời dự án, không chỉ tới lúc khép.
+Mục này áp dụng khi mọi bước đã duyệt mà dự án còn thay đổi, và cho mọi
 lần mở lại một bước đã duyệt.
 
 **9.1. Thay đổi tới từ đâu.** Người dùng yêu cầu đổi thiết kế hay thêm tính năng; phiên viết code gặp
@@ -553,12 +555,11 @@ khi đang làm một bước sau mà lộ ra một chi tiết nhỏ của bướ
 7. **Đo lại quy mô lần cuối** (mục 8): hạng đã nâng giữa chừng thì xác nhận bảng "Lịch sử đổi hạng" ghi đủ
    đầu ra bổ sung; chưa nâng mà số đo vượt ngưỡng thì nâng ngay theo mục 8.4.
 
-**9.5. Dữ liệu thật đã có.** Thay đổi chạm bảng đang có dữ liệu (cột mới `NOT NULL`, tách bảng, đổi kiểu,
-ràng buộc chặt hơn) thì hỏi một câu thu thập sự thật: hệ thống đã chạy với dữ liệu thật chưa, dòng cũ xử
-lý thế nào (giá trị mặc định, điền tay, bỏ). Ghi cách xử lý vào "Việc phải có trước khi viết code" của mục
-Bàn giao lập trình; migration dữ liệu là việc của phiên viết code.
-
 **9.4. Code đã lệch hồ sơ.** Skill không đọc mã nguồn để so. Phiên viết code theo luật trong `CLAUDE.md`
 báo chỗ lệch; khi đó hỏi một câu lựa chọn: `Đưa thay đổi của code vào hồ sơ` (đi thủ tục 9.3) / `Sửa code
 theo hồ sơ`. Không tự chọn thay người dùng.
 
+**9.5. Dữ liệu thật đã có.** Thay đổi chạm bảng đang có dữ liệu (cột mới `NOT NULL`, tách bảng, đổi kiểu,
+ràng buộc chặt hơn) thì hỏi một câu thu thập sự thật: hệ thống đã chạy với dữ liệu thật chưa, dòng cũ xử
+lý thế nào (giá trị mặc định, điền tay, bỏ). Ghi cách xử lý vào "Việc phải có trước khi viết code" của mục
+Bàn giao lập trình; migration dữ liệu là việc của phiên viết code.
