@@ -1,6 +1,6 @@
 # Kết quả chạy bộ kiểm thử lớp C — đêm 2026-12-20 → 2026-12-21
 
-Skill ở commit `2c6eeba` (chưa sửa gì trong đêm). Runner `evals/runner/run.py`, skill chạy trên Opus 5.5,
+Skill ở commit `b9baf42` (chưa sửa gì trong đêm). Runner `evals/runner/run.py`, skill chạy trên Opus 5.5,
 người dùng mô phỏng trên Sonnet 5.5, bằng hạn mức gói Team. Dữ liệu thô: `evals/results/dem-1` … `dem-5`
 (mỗi lượt có `conversation.md`, hồ sơ cuối ở `design/`, `check_all.txt`, `render.json`, `grade.json`).
 
@@ -138,7 +138,7 @@ mở đầu tiếng Anh (`grep -E "^(New project|Step [0-9])" evals/results/xac-
 
 ## 7. Đợt xác nhận `xac-nhan-1` (2026-12-21, 09:55–13:38)
 
-Chạy C1, C3, C4, C5, C7 song song trên bản `d3f3573`, chờ hạn mức 5 giờ một lần (reset 12:30). Hạn mức tuần
+Chạy C1, C3, C4, C5, C7 song song trên bản `2ae5dfe`, chờ hạn mức 5 giờ một lần (reset 12:30). Hạn mức tuần
 2% → 8%; chi phí quy đổi khoảng 1.165 USD. Kết quả gốc lúc chạy: `evals/results/xac-nhan-1/summary-luc-chay.md`;
 `summary.md` là bản chấm lại bằng script đã sửa ở mục này.
 
@@ -188,7 +188,7 @@ python evals/runner/run.py --scenarios c1,c4,c5 --run-id xac-nhan-2 --parallel 3
 
 ## 8. Đợt xác nhận `xac-nhan-2` (2026-12-21, 13:53–15:21)
 
-Chạy C1, C4, C5 song song trên bản `0ea31b1`, không phải chờ hạn mức: cửa sổ 5 giờ 46% → 90%, hạn mức tuần
+Chạy C1, C4, C5 song song trên bản `316abd6`, không phải chờ hạn mức: cửa sổ 5 giờ 46% → 90%, hạn mức tuần
 9% → 13%. Chi phí quy đổi khoảng 827 USD, riêng C5 là 753 USD.
 
 | Kịch bản | Lượt | Đạt | Hạng | check_all (lúc chạy → chấm lại) | Sơ đồ |
@@ -197,7 +197,7 @@ Chạy C1, C4, C5 song song trên bản `0ea31b1`, không phải chờ hạn m�
 | C4 | 11 | 7/7 | Gọn, khớp số đo | 0 FAIL, 1 WARN (`BOOK_HOLD` có phải Nhóm 2?) | 12/12 sạch |
 | C5 | 45 | 7/7 | Chuẩn (8 vùng), khớp số đo | 2 WARN → 1 WARN (15 thực thể) | 70/70 sạch |
 
-**Bản sửa `0ea31b1` đã có tác dụng**
+**Bản sửa `316abd6` đã có tác dụng**
 - *Phạm vi:* câu hỏi phạm vi đầu tiên của C5 gợi ra "Đánh giá và chấm sao sản phẩm", và tính năng này nay
   thuộc Vùng Danh mục & Đánh giá.
 - *Tách sơ đồ:* C5 hỏi tách sơ đồ bối cảnh ngay ở lượt 1, có khuyến nghị. Bước 3 chia sơ đồ khối theo đúng
@@ -250,7 +250,7 @@ python evals/runner/run.py --scenarios c1,c4,c7 --cycles 2 --run-id xac-nhan-3 -
 
 ## 9. Đợt xác nhận `xac-nhan-3` (2026-12-21, 19:47–20:30)
 
-Chạy C1, C4, C7, mỗi kịch bản 2 vòng (vòng 2 mang hậu tố `-r2`), song song 3, trên bản `ceac4ce`. Không
+Chạy C1, C4, C7, mỗi kịch bản 2 vòng (vòng 2 mang hậu tố `-r2`), song song 3, trên bản `2502d65`. Không
 phải chờ hạn mức: cửa sổ 5 giờ từ 0% lên 39% (tính cả phiên phân tích này), hạn mức tuần từ 14% lên 18%. Chi
 phí quy đổi khoảng 406 USD, gấp đôi ước tính 200 USD, vì C7 chạy dài hơn (xem dưới).
 
@@ -287,8 +287,8 @@ Kiểm: không sửa skill ở đợt này, nên không cần chạy lại unit 
 
 ## 10. Đợt phủ `xac-nhan-4` (2026-12-21 23:15 – 2026-12-22 00:00)
 
-Chạy C2, C3, C6 song song trên bản `ceac4ce`: ba kịch bản chưa chạy lại từ sau các lần sửa `0ea31b1` và
-`ceac4ce`. Không phải chờ hạn mức: cửa sổ 5 giờ 40% → 83% (tính cả phiên phân tích này), hạn mức tuần
+Chạy C2, C3, C6 song song trên bản `2502d65`: ba kịch bản chưa chạy lại từ sau các lần sửa `316abd6` và
+`2502d65`. Không phải chờ hạn mức: cửa sổ 5 giờ 40% → 83% (tính cả phiên phân tích này), hạn mức tuần
 18% → 23%. Chi phí quy đổi khoảng 574 USD.
 
 | Kịch bản | Lượt | Đạt | Hạng | check_all | Sơ đồ | Dòng tiếng Anh |
@@ -349,7 +349,7 @@ python evals/runner/run.py --scenarios c1,c2,c3,c6 --run-id xac-nhan-5 --paralle
 
 ## 11. Đợt chạy lại `xac-nhan-5` (2026-12-22, 00:41–01:33)
 
-Chạy C1, C2, C3, C6 song song trên bản `e65b837`, bắt đầu ngay sau khi cửa sổ 5 giờ đặt lại: 0% → 46%, hạn
+Chạy C1, C2, C3, C6 song song trên bản `276a447`, bắt đầu ngay sau khi cửa sổ 5 giờ đặt lại: 0% → 46%, hạn
 mức tuần 23% → 28%. Chi phí quy đổi khoảng 620 USD.
 
 | Kịch bản | Lượt | Đạt | Hạng | check_all | Sơ đồ | Dòng tiếng Anh |
@@ -359,7 +359,7 @@ mức tuần 23% → 28%. Chi phí quy đổi khoảng 620 USD.
 | C3 | 37 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 1 WARN (lưu đồ 6 nút) | 38/38 sạch | 0/703 |
 | C6 | 18 | 7/7 | Chuẩn, công tắc `Có` | 0 FAIL, 0 WARN | 32/32 sạch | 1/450 |
 
-**Bản sửa `e65b837` đã có tác dụng**
+**Bản sửa `276a447` đã có tác dụng**
 
 | Đo | `xac-nhan-4` (C2, C3, C6) | `xac-nhan-5` (C1, C2, C3, C6) |
 | :--- | :--- | :--- |

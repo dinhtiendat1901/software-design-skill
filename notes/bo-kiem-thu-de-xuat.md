@@ -1,6 +1,6 @@
 # Bộ kiểm thử cho skill software-design — đề xuất phạm vi
 
-Ngày 2026-12-20, ở commit `2c6eeba`. Chưa viết dòng code kiểm thử nào. File này để bạn chọn phạm vi;
+Ngày 2026-12-20, ở commit `b9baf42`. Chưa viết dòng code kiểm thử nào. File này để bạn chọn phạm vi;
 các điểm cần chốt ở mục 6.
 
 ## 1. Đang có gì

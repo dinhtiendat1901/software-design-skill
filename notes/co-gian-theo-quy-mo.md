@@ -1,7 +1,7 @@
 # Co giãn theo quy mô dự án — rà soát và phương án
 
 Ngày 2026-12-20. Bản rà soát dựa trên việc đọc hướng dẫn (`references/`), mẫu (`assets/templates/`) và
-code các script kiểm (`scripts/`) ở commit `0edf386`. Chưa chạy thử một dự án rất nhỏ hay rất lớn qua cả
+code các script kiểm (`scripts/`) ở commit `5339e86`. Chưa chạy thử một dự án rất nhỏ hay rất lớn qua cả
 4 bước; các con số về số lượt hỏi là ước lượng từ hướng dẫn và từ các lần chạy thử trước.
 
 ## 1. Kết luận

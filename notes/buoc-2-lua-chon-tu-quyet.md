@@ -7,7 +7,7 @@ sửa sau hai lần chạy thử. Mỗi điểm ghi: **đã chọn**, *phương 
 Không liệt kê ở đây: 5 điểm bạn đã tự chốt trước khi triển khai (mỗi vùng một file; 1A và 1B chung
 `02-domains.md`; ghi chú trỏ tới ở Tầng 1; cột Trạng thái của Câu hỏi treo; xác nhận nhẹ khi khóa vùng).
 
-Commit: `5eca9d9` (bản đầu), `2257ea3` (sau chạy thử 1), `4cdcec3` (sau chạy thử 2).
+Commit: `07c8916` (bản đầu), `958cb58` (sau chạy thử 1), `3a88666` (sau chạy thử 2).
 
 **Nên xem lại trước tiên** (ảnh hưởng lớn nhất nếu bạn muốn khác): mục 1.2, 2.2, 3.1, 4.1, 5.2,
 6.1, 6.2.

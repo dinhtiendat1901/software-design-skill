@@ -8,7 +8,7 @@ Không liệt kê ở đây: 4 điểm bạn đã tự chốt trước khi tri�
 dùng chung; điểm dừng 3.1–3.3 là câu hỏi lựa chọn ghi ADR, chỉ cổng cuối là cổng duyệt; phải tách vùng
 thì hỏi rồi mở lại Bước 2; triển khai đầy đủ với 2 lần chạy thử).
 
-Commit: `e918545` (bản đầu), `f646fd6` (sau chạy thử 1), `dd8fd27` và `de5378f` (sau hai phần của
+Commit: `3c591ab` (bản đầu), `b915738` (sau chạy thử 1), `ee9ba60` và `f39a890` (sau hai phần của
 chạy thử 2).
 
 **Nên xem lại trước tiên** (ảnh hưởng lớn nhất nếu bạn muốn khác): mục 6.1 (chạm vào Bước 1 đã duyệt),
@@ -276,16 +276,16 @@ thiếu `Schema:`/`Database:` → FAIL khi 3.2 đã chốt.
 
 ## 10. Chỗ mình đã làm lệch đặc tả rồi sửa lại
 
-10.1. Ở `f646fd6` mình bỏ mất ngoại lệ "hạ xuống mức 1 khi hệ quản trị không tách được schema (như
-SQLite)" — điểm `[ĐÃ CHỐT]` của đặc tả — trong lúc làm rõ chuyện MySQL. Đã thêm lại ở `dd8fd27`.
+10.1. Ở `b915738` mình bỏ mất ngoại lệ "hạ xuống mức 1 khi hệ quản trị không tách được schema (như
+SQLite)" — điểm `[ĐÃ CHỐT]` của đặc tả — trong lúc làm rõ chuyện MySQL. Đã thêm lại ở `ee9ba60`.
 
 ## 11. Kết quả chạy thử
 
 - **Chạy thử 1 (chuỗi nha khoa, 21 lượt):** được duyệt; 13 phát hiện về hướng dẫn, 2 về render (nặng
-  nhất: tải lại tab làm sơ đồ C4 thành một cột), 10 chỗ script báo sót. Sửa hết ở `f646fd6`.
+  nhất: tải lại tab làm sơ đồ C4 thành một cột), 10 chỗ script báo sót. Sửa hết ở `b915738`.
 - **Chạy thử 2 (nhà xe, hai phiên):** phần 1 (3.1 → 3.2) tìm ra lỗi bố cục ở màn 1280 px (nặng) cùng 13
-  điểm khác, sửa ở `dd8fd27`. Phần 2 do một phiên mới không nhớ gì làm tiếp: tìm đúng chỗ làm tiếp chỉ
-  từ tài liệu, không mất dữ kiện, được duyệt ngay lần đầu; 12 phát hiện, sửa ở `de5378f`.
+  điểm khác, sửa ở `ee9ba60`. Phần 2 do một phiên mới không nhớ gì làm tiếp: tìm đúng chỗ làm tiếp chỉ
+  từ tài liệu, không mất dữ kiện, được duyệt ngay lần đầu; 12 phát hiện, sửa ở `f39a890`.
 - **Script kiểm:** chạy lại 46 lỗi cài sẵn của phần 2 trên bản cuối: bắt 42 (trước khi sửa: 33/45).
   4 ca còn lại: 2 ca thuộc phần Claude tự xét, 1 ca chỉ cần INFO (script đã báo INFO), 1 ca là giới
   hạn đã ghi rõ (câu giao tiếp đóng bằng ADR mà không có dòng ma trận).

@@ -8,7 +8,7 @@ Không liệt kê ở đây: 6 điểm bạn đã tự chốt trước khi tri�
 `04-contracts.md`, `04-flows.md`, `04-errors.md`; giữ Từ điển Tầng 3 gọn dưới mỗi luồng; trạng thái
 `Hoãn`; thêm câu xác nhận sau 4.3; ký pháp hợp đồng kiểu TypeScript; mục "Bàn giao lập trình").
 
-Commit: `7105e27` (bản đầu), `a21706a` (sau chạy thử 1), `1c1b31f` và `a81a9cf` (sau hai phần của
+Commit: `658cb75` (bản đầu), `6301f29` (sau chạy thử 1), `fab63b3` và `a2c6a6f` (sau hai phần của
 chạy thử 2).
 
 **Nên xem lại trước tiên** (ảnh hưởng lớn nhất nếu bạn muốn khác):
@@ -103,7 +103,7 @@ nhắc mục bàn giao.
 một chỗ hở của Bước 3 (bộ chuyển Outbox của `payment` chạy ở đâu) bằng "Bổ sung ADR-03" thay vì mở lại
 Bước 3. `OQ-05` (hồ sơ do quầy lập) minh họa trạng thái `Hoãn`.
 
-## 8. Sau lần chạy thử 1 (nhà xe khách, MySQL; commit `a21706a`)
+## 8. Sau lần chạy thử 1 (nhà xe khách, MySQL; commit `6301f29`)
 
 Lần chạy thử 1 tới được cổng duyệt sau 10 lượt, script bắt 59/71 lỗi cài sẵn, và tìm ra 21 phát hiện
 (2 mức cao). Cách sửa từng điểm do mình chọn:
@@ -199,7 +199,7 @@ gọi hợp lệ nào vi phạm được thì ghi `— không mã lỗi: chỉ c
 Lần chạy thử 2 (chuỗi nha khoa, PostgreSQL) chia hai phần để thử việc nối phiên. Phần A làm 4.1–4.2
 rồi dừng phiên. Phần B do một agent khác làm tiếp, chỉ đọc tài liệu, qua 4.3, 4.4 và cổng duyệt.
 
-**Sửa theo phần A (commit `1c1b31f`, 20 phát hiện, 1 mức cao):**
+**Sửa theo phần A (commit `fab63b3`, 20 phát hiện, 1 mức cao):**
 
 9.1. **Ô mầm Nhóm 3 nêu nhiều schema** (cao): script ghép mầm với schema trong cùng cụm (tách theo
 `;`), thay vì ghép chéo mọi mầm với mọi schema. Lỗi cũ sinh 2 FAIL vĩnh viễn, làm cổng duyệt không qua

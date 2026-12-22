@@ -12,9 +12,9 @@ Không liệt kê ở đây, vì bạn đã tự chốt:
   cổng Bước 3 và 4; làm và commit giai đoạn 1 trước.
 - Hướng vá đồng bộ mình đề xuất (bạn đồng ý cả gói).
 
-Commit: `bf23ce3` (giai đoạn 1: dòng `Không áp dụng`, sửa chỗ hướng dẫn lệch script), `7cfc5e5` (đồng
-bộ sau khi khép), `28dc83f` (giai đoạn 2: hạng, công tắc, hạng Gọn, nâng hạng), `881ffa7` (giai đoạn 3:
-hạng Mở rộng), `f0f2f24` (sửa sau chạy thử 1), và commit cuối (sửa sau chạy thử 2, file này).
+Commit: `a6d5903` (giai đoạn 1: dòng `Không áp dụng`, sửa chỗ hướng dẫn lệch script), `854b78b` (đồng
+bộ sau khi khép), `60b90d7` (giai đoạn 2: hạng, công tắc, hạng Gọn, nâng hạng), `9c13249` (giai đoạn 3:
+hạng Mở rộng), `e60d7fa` (sửa sau chạy thử 1), và commit cuối (sửa sau chạy thử 2, file này).
 
 **Nên xem lại trước tiên** (ảnh hưởng lớn nhất nếu bạn muốn khác):
 - 5.2: nâng hạng tự động, không xin phép, chỉ báo;
